@@ -6,6 +6,12 @@ const crypto = require('node:crypto');
 const root = path.resolve(__dirname, '..');
 const src = path.join(root, 'src');
 const identidade = require('../src/nucleo/versao.cjs');
+/** Produção permanece bloqueada até a homologação independente. */
+function validarCanal(canal = identidade.canal) {
+  if (canal !== 'inspecao' || identidade.canal !== 'inspecao') throw new Error('BUILD_PRODUCAO_NAO_HOMOLOGADA');
+  return canal;
+}
+
 /** Percorre os módulos em ordem estável para garantir bytes reproduzíveis. */
 function arquivos(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap(e => e.isDirectory()
@@ -13,9 +19,14 @@ function arquivos(dir) {
 }
 /** Monta o carregador local sem dependências de rede. */
 function montar(expor = false) {
-  const modulos = arquivos(src).map(f => {
+  validarCanal();
+  const modulos = arquivos(src).filter(f => f !== path.join(src, 'relatorios/fonte-unicode.cjs')).map(f => {
     const id = path.relative(src, f).split(path.sep).join('/');
-    return JSON.stringify(id) + ': function(require, module) {\n/* EF_MODULO_INICIO:' + id + ' */\n' + fs.readFileSync(f, 'utf8') + '/* EF_MODULO_FIM */\n}';
+    // A fonte original permanece no repositório; apenas o recurso comprimido é distribuído.
+    const codigo = id === 'relatorios/recurso-fonte.cjs'
+      ? 'module.exports = Object.freeze(' + JSON.stringify(require(f)) + ');\n'
+      : fs.readFileSync(f, 'utf8');
+    return JSON.stringify(id) + ': function(require, module) {\n/* EF_MODULO_INICIO:' + id + ' */\n' + codigo + '/* EF_MODULO_FIM */\n}';
   }).join(',\n');
   return `(function () {
     'use strict';
@@ -64,10 +75,12 @@ function html(pwa = false, teste = false) {
     "; object-src 'none'; base-uri 'none'; form-action 'none'";
   template = template.replace(/content="default-src[^"]*"/, 'content="' + politica + '"');
   if (pwa) template = template.replace('content="html"', 'content="pwa"').replace('</head>', '  <link rel="manifest" href="./manifest.webmanifest">\n</head>');
-  return template.replace('<!-- EF_SCRIPT -->', '<script>' + script + '</script>');
+  // Função de substituição impede que sequências $ do recurso ASCII85 sejam interpretadas.
+  return template.replace('<!-- EF_SCRIPT -->', () => '<script>' + script + '</script>');
 }
 /** Grava os arquivos da entrega sem timestamps no conteúdo. */
-function build() {
+function build(canal = identidade.canal) {
+  validarCanal(canal);
   const dist = path.join(root, 'dist');
   fs.rmSync(dist, { recursive: true, force: true });
   fs.mkdirSync(path.join(dist, 'pwa'), { recursive: true });
@@ -84,5 +97,9 @@ function build() {
   if (!worker.includes("PREFIXO + '" + identidade.versao + "'")) throw new Error('VERSAO_WORKER_DIVERGENTE');
   fs.writeFileSync(path.join(dist, 'pwa/sw.js'), worker.replace('/* POLITICA */', politica));
 }
-if (require.main === module) build();
-module.exports = { build, montar, html };
+if (require.main === module) {
+  const args = process.argv.slice(2);
+  if (args.length > 1 || (args.length && !args[0].startsWith('--canal='))) throw new Error('ARGUMENTO_BUILD_INVALIDO');
+  build(args.length ? args[0].slice('--canal='.length) : identidade.canal);
+}
+module.exports = { build, montar, html, validarCanal };

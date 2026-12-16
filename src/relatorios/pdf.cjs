@@ -1,7 +1,7 @@
 // @ts-check
 'use strict';
 const {amostra}=require('../longitudinal/apresentacao.cjs');
-const fonteUnicode=require('./fonte-unicode.cjs');
+const fonteUnicode=require('./recurso-fonte.cjs');
 // PDF 1.4 com fontes padrão e codificação WinAnsi. O conteúdo é gerado localmente.
 // As coordenadas são em pontos A4 e cada página recebe cabeçalho e rodapé.
 // WinAnsi tem lacunas. Símbolos científicos conhecidos recebem equivalentes legíveis;
@@ -147,9 +147,11 @@ function gerar(dados,profissional){
     '/Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding'];
   let fonteId=0;
   if(glifosUsados.size){
-    const binario=atob(fonteUnicode.dados),hex=Array.from(binario,c=>c.charCodeAt(0).toString(16).padStart(2,'0')).join('')+'>';
+    // A fonte é compactada na geração do recurso, não a cada PDF.
+    // ASCII85 mantém os offsets do PDF em bytes ASCII; FlateDecode recupera o TTF original.
+    const compactado=fonteUnicode.dadosCompactados;
     const arquivo=objetos.length+1;
-    objetos.push(`<< /Length ${hex.length} /Length1 ${binario.length} /Filter /ASCIIHexDecode >>\nstream\n${hex}\nendstream`);
+    objetos.push(`<< /Length ${compactado.length} /Length1 ${fonteUnicode.tamanhoOriginal} /Filter [/ASCII85Decode /FlateDecode] >>\nstream\n${compactado}\nendstream`);
     const descriptor=objetos.length+1;
     objetos.push(`<< /Type /FontDescriptor /FontName /EvoluForceUnicode /Flags 32 /FontBBox [-1021 -463 1793 1233] /ItalicAngle 0 /Ascent 928 /Descent -236 /CapHeight 729 /StemV 80 /FontFile2 ${arquivo} 0 R >>`);
     const cid=objetos.length+1;

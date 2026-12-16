@@ -5,7 +5,7 @@
 const contexto = /** @type {ServiceWorkerGlobalScope} */ (/** @type {unknown} */ (self));
 const ESCOPO = contexto.registration.scope;
 const PREFIXO = prefixoCache(ESCOPO);
-const CACHE = PREFIXO + '0.20.49-cont.11';
+const CACHE = PREFIXO + '0.20.49-cont.12';
 
 // A instalação só é confirmada se todos os recursos locais estiverem disponíveis.
 contexto.addEventListener('install', evento => {

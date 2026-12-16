@@ -37,4 +37,4 @@ test('Duas sessões não produzem ramificação concorrente de correções',asyn
   assert.equal(r.filter(x=>x.status==='fulfilled').length,1);await s.atualizar();assert.equal(s.listarAvaliacoes(p.id).length,2);
   await assert.rejects(s.alterar(c=>c.revisarAvaliacao(p.id,1,a.id,'anulacao','Nova anulação')),/AUDITORIA_INVALIDA/);
 });
-test('Catálogo de revisão completo e sem falhas',()=>{const d=diagnostico();assert.equal(d.resultados.filter(r=>!/^VIS2[5678]$/.test(r.id)&&!/^(EQ|PERF|CIT|SES|MUS|FNAVA|LON|POS|SFT|ESTAB|MIGPARES)/.test(r.id)).length,302);assert.equal(d.fail,0);assert.equal(d.resultados.filter(r=>r.id.startsWith('REVF')).length,17);});
+test('Catálogo de revisão completo e sem falhas',()=>{const d=diagnostico();assert.equal(d.resultados.filter(r=>!/^VIS2[5678]$/.test(r.id)&&!r.id.startsWith('OTIM')&&!/^(EQ|PERF|CIT|SES|MUS|FNAVA|LON|POS|SFT|ESTAB|MIGPARES)/.test(r.id)).length,302);assert.equal(d.fail,0);assert.equal(d.resultados.filter(r=>r.id.startsWith('REVF')).length,17);});

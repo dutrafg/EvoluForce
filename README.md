@@ -101,3 +101,7 @@ Repositório oficial: https://github.com/dutrafg/EvoluForce. Branch de trabalho:
 ## CONT11 — estrutura, rotas e abas
 
 Configurações declaradas no HTML por grupo sem reparentar controles; componente comum de abas com ARIA e teclado; painéis `avaliar` e `biblioteca` canônicos com aliases históricos; ação central de nova avaliação protege sessão aberta. Sete módulos preservados.
+
+## CONT12 — Biblioteca, fonte e build
+
+A Biblioteca tolera áreas ausentes ou adicionais e mantém as seções disponíveis se a navegação de abas faltar. A fonte Unicode original é preservada no repositório; a compilação embute somente seu recurso compactado com Flate/ASCII85, sem dependência de rede e sem remover glifos. O PDF usa o recurso já comprimido. A build de produção é recusada até homologação independente (`node tools/build.cjs --canal=producao`); a build de inspeção conserva o diagnóstico integral. Consulte `docs/RELATORIO-EVOLUFORCE-CONT12.md`. Reproduza com `npm run build`, `node --test tests/cont12.test.cjs` e `python tools/validar-navegacao-cont12.py` em ambiente com Playwright e Chromium. Não utilize dados reais. A branch `desenvolvimento` é a referência de inspeção.
