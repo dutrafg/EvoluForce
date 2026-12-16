@@ -2,6 +2,7 @@
 'use strict';
 
 const { exigirElemento } = require('./dom.cjs');
+const {CONSULTAS}=require('./layout.cjs');
 
 /** Controla apenas a apresentação do menu; as rotas continuam no núcleo da aplicação.
  * Em telas estreitas, recolhe a navegação após selecionar um módulo ou pressionar Escape.
@@ -14,7 +15,7 @@ function iniciarMenuCompacto(doc, ambiente) {
   const contenedor = menu.closest('.lateral');
   if (!(contenedor instanceof HTMLElement)) throw new Error('MENU_SEM_CONTEXTO');
   const lateral = contenedor;
-  const estreito = ambiente.matchMedia('(max-width: 760px), (max-width: 950px) and (max-height: 500px)');
+  const estreito = ambiente.matchMedia(CONSULTAS.compacto);
   /** @param {boolean} aberto */
   function aplicar(aberto) {
     botao.setAttribute('aria-expanded', String(aberto));

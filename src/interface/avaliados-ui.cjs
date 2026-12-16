@@ -1,67 +1,43 @@
 // @ts-check
 'use strict';
-const {criarAbas}=require('./abas.cjs');
-const {normalizarMotivo}=require('../fisica/contrato.cjs');
-const { mostrarFuncionais } = require('./funcional-ui.cjs');
-const { mostrarMuscular } = require('./muscular-ui.cjs');
+const {criarPerfil}=require('./avaliados/perfil-ui.cjs');
+const {criarRelatorioSessao}=require('./avaliados/relatorio-ui.cjs');
+const {criarEditor}=require('./avaliados/editor-ui.cjs');
+const {criarCsv}=require('./avaliados/csv-ui.cjs');
+const {criarArquivoTrabalho}=require('./avaliados/arquivo-trabalho-ui.cjs');
+const {filtrarTurma,contarNomes}=require('./avaliados/lista.cjs');
 const { exigirElemento } = require('./dom.cjs');
 const { confirmarAcao } = require('./dialogos.cjs');
 const { criarCadastro } = require('../avaliados/cadastro.cjs');
 const { abrirBanco, criarPersistenciaCadastro } = require('../avaliados/persistencia.cjs');
 const { abrirLocal, migrarLocal, geradorTemporario, resgatarLocal, abrirProtegido, protegerLocal } = require('../avaliados/acesso-local.cjs');
 const { abrirServico } = require('../avaliados/servico.cjs');
-const {abrirEnsaioInterface}=require('../avaliados/acesso-incremental-ensaio.cjs');
-const {salvarArquivo,abrirArquivo,LIMITE_ARQUIVO}=require('../avaliados/arquivo-trabalho.cjs');
+const {abrirEnsaioInterface}=require('../avaliados/ensaio/index.cjs');
+const {abrirArquivo,LIMITE_ARQUIVO}=require('../avaliados/arquivo-trabalho.cjs');
 const {senhaValida}=require('../seguranca/envelope.cjs');
-const { CAMPOS, hojeCivil } = require('../avaliados/contrato.cjs');
-const { resumoPerfil } = require('../avaliados/perfil-resumo.cjs');
+const { hojeCivil } = require('../avaliados/contrato.cjs');
 const { formatarData } = require('../datas.cjs');
 const { POLITICA } = require('../seguranca/envelope.cjs');
-const {csvAvaliados,csvResultados}=require('../relatorios/csv.cjs');
-const {prepararImportacao,LIMITE_CSV}=require('../relatorios/csv-importacao.cjs');
-const {linhas}=require('../longitudinal/motor.cjs');
-const {baixarLocal}=require('./download-local.cjs');
-const {montarCompleto,montarResumo}=require('../relatorios/sessao-completa.cjs');
-const {mostrarPerfilSft}=require('./sft-perfil-ui.cjs');
-const {SFT_ATUAIS}=require('../funcional/contrato.cjs');
-const {gerar}=require('../relatorios/pdf.cjs');
-const {padrao}=require('../relatorios/preferencias.cjs');
 /** @typedef {import('../avaliados/cadastro.cjs').Avaliado} Avaliado */
 /** @typedef {ReturnType<typeof criarCadastro>} Cadastro */
-/** @typedef {Awaited<ReturnType<typeof abrirServico>>|Awaited<ReturnType<import('../avaliados/servico-incremental.cjs').abrirServicoIncremental>>} Servico */
+/** @typedef {Awaited<ReturnType<typeof abrirServico>>|Awaited<ReturnType<import('../avaliados/ensaio/servico-incremental.cjs').abrirServicoIncremental>>} Servico */
 
 /** Conecta o cadastro de ensaio ao cofre, com confirmação de gravação antes de atualizar a UI. @param {Document} doc @param {()=>void} [mudou] @param {(id:string,historico:boolean)=>void} [abrirFisica] @param {(id:string,sessao:import('../sessoes/contrato.cjs').Sessao,motivo:string)=>void} [abrirRevisao] @param {(id:string,destino:string,raiz:HTMLElement)=>void} [abrirAnalise] @param {(id:string,rascunhoId:string)=>void} [abrirRascunho] @param {(modulo:string,event:string)=>void} [registrar] @param {()=>boolean} [podeGerenciarArquivo] */
 function iniciarAvaliados(doc, mudou = () => {}, abrirFisica = () => {}, abrirRevisao = () => {}, abrirAnalise = () => {}, abrirRascunho = () => {}, registrar = () => {}, podeGerenciarArquivo=()=>true) {
   const el = (/** @type {string} */ id) => exigirElemento(doc,'av-'+id,HTMLElement);
   const bot = (/** @type {string} */ id) => exigirElemento(doc,'av-'+id,HTMLButtonElement);
   const inp = (/** @type {string} */ id) => exigirElemento(doc,'av-'+id,HTMLInputElement);
-  const form = exigirElemento(doc,'av-form',HTMLFormElement);
   const novo = bot('novo'), busca = inp('busca'), senha = inp('senha');
-  const filtro = exigirElemento(doc,'av-filtro',HTMLSelectElement), turmaFiltro=exigirElemento(doc,'av-turma-filtro',HTMLSelectElement);let urlCsv='';
-  function limparCsv(){if(urlCsv)URL.revokeObjectURL(urlCsv);urlCsv='';el('csv-download').replaceChildren();el('csv-download').hidden=true;}
-  const lista = el('lista'), status = el('status'), titulo = el('form-titulo'), resumo = el('resumo');
-  const painel = el('perfil'), painelDados = el('perfil-dados');
-  // O editor usa um diálogo dedicado; os mesmos campos e ouvintes permanecem ativos.
-  const editor=doc.createElement('dialog');editor.className='av-editor';
-  form.before(editor);editor.append(form);
-  editor.addEventListener('cancel',evento=>{evento.preventDefault();fechar();});
-  const campos = CAMPOS.map(chave => {
-    const campo = doc.getElementById('av-'+chave);
-    if (!(campo instanceof HTMLInputElement || campo instanceof HTMLSelectElement || campo instanceof HTMLTextAreaElement)) throw new Error('CONTRATO_CADASTRO');
-    return {chave,el:campo};
-  });
-  const nome = inp('nome'), hoje = () => hojeCivil(new Date());
+  const filtro = exigirElemento(doc,'av-filtro',HTMLSelectElement), turmaFiltro=exigirElemento(doc,'av-turma-filtro',HTMLSelectElement);
+  const lista = el('lista'), status = el('status'), resumo = el('resumo');
+  const hoje = () => hojeCivil(new Date());
   /** @type {Cadastro|null} */ let memoria = null;
   /** @type {Servico|null} */ let servico = null;
   /** @type {IDBDatabase|null} */ let banco = null;
-  /** @type {Avaliado|null} */ let selecionado = null;
   let ocupado = false, geracao = 0, pagina = 0, protegido=false, ensaioIncremental=false;
-  let trabalhoSujo=false, urlTrabalho='', ultimaConferencia='', urlBackup='';
+  let trabalhoSujo=false, ultimaConferencia='', urlBackup='';
   const arquivoSuportado=!!globalThis.crypto?.subtle&&typeof globalThis.crypto?.randomUUID==='function';
   const trabalho=exigirElemento(doc,'av-trabalho',HTMLDetailsElement);
-  /** Exibe somente o estado confirmado; preparar download não comprova gravação. */
-  function estadoTrabalho(){el('trabalho-estado').textContent=!arquivoSuportado?'Este navegador não oferece criptografia necessária. Abra o HTML no navegador completo ou use a PWA.':trabalhoSujo?'Há alterações na memória ainda não confirmadas em arquivo. Salve uma cópia antes de fechar.':'Nenhuma alteração pendente desde a última abertura ou gravação direta confirmada.';}
-  function limparArquivoPreparado(){if(urlTrabalho)URL.revokeObjectURL(urlTrabalho);urlTrabalho='';el('trabalho-download').replaceChildren();el('trabalho-download').hidden=true;}
   window.addEventListener('beforeunload',evento=>{if(memoria&&trabalhoSujo){evento.preventDefault();evento.returnValue='';}});
   const porPagina = 50;
   /** @type {HTMLElement|null} */ let focoPendente = null;
@@ -71,19 +47,6 @@ function iniciarAvaliados(doc, mudou = () => {}, abrirFisica = () => {}, abrirRe
   const uuidDisponivel = typeof globalThis.crypto?.getRandomValues === 'function';
   /** Publica o mesmo estado na tela e na seção de backup. @param {string} texto */
   function informar(texto) { status.textContent=texto; el('backup-status').textContent=texto; }
-  function limparErroNome() { nome.removeAttribute('aria-invalid'); el('nome-erro').textContent=''; }
-  nome.addEventListener('input',limparErroNome);
-  /** Fecha o editor e remove dados transitórios dos campos. */
-  function fechar() { if(editor.open)editor.close();form.reset(); form.hidden = true; selecionado = null; limparErroNome(); el('identidade').textContent = ''; }
-  /** Libera o relatório temporário antes de abrir outra ficha ou bloquear o cadastro. */
-  let urlRelatorio='';
-  function limparRelatorio(){
-    if(urlRelatorio){URL.revokeObjectURL(urlRelatorio);urlRelatorio='';}
-    el('pdf-acoes').replaceChildren();el('pdf-status').textContent='';el('pdf-pronto').hidden=true;
-  }
-  /** @type {((nome:string)=>boolean)|null} */ let navegarPerfil=null;
-  /** @type {(()=>void)|null} */ let atualizarPerfilAberto=null;
-  function fecharPerfil() { navegarPerfil=null;atualizarPerfilAberto=null;bot('trabalho-atalho').hidden=true;el('confirmacao-sessao').hidden=true;limparRelatorio();painel.hidden = true; painelDados.replaceChildren(); }
   /** Reflete o estado da sessão e elimina conteúdo quando bloqueado. */
   function mostrarCapacidade(){
     const uso=servico?.capacidade();
@@ -117,229 +80,30 @@ function iniciarAvaliados(doc, mudou = () => {}, abrirFisica = () => {}, abrirRe
   }
   /** Aplica somente a ação de negócio, com ou sem armazenamento persistente. @param {(c:Cadastro)=>unknown} fn */
   async function alterar(fn) { if (servico) {const r=await servico.alterar(fn);ultimaConferencia='';mostrarCapacidade();return r;} if (memoria) {const r=fn(memoria);trabalhoSujo=true;limparArquivoPreparado();estadoTrabalho();return r;} throw new Error('COFRE_BLOQUEADO'); }
-  /** Abre uma inclusão ou edição identificada pela revisão selecionada. @param {Avaliado|null} registro */
-  function abrir(registro) {
-    if (ocupado || !(servico || memoria)) return;
-    fechar(); fecharPerfil(); selecionado = registro;
-    titulo.textContent = registro ? 'Editar cadastro' : 'Novo avaliado';
-    for (const {chave,el:c} of campos) c.value = registro ? (registro.perfil[/** @type {keyof typeof registro.perfil} */ (chave)] || '') : '';
-    el('identidade').textContent = registro ? 'Editando cadastro' : 'Novo cadastro';
-    form.querySelectorAll('details.cadastro-secao').forEach((secao,i)=>{if(secao instanceof HTMLDetailsElement)secao.open=i===0;});
-    form.hidden = false;editor.showModal();nome.focus();
-  }
   /** Gera botão com texto seguro e ação vinculada ao UUID. @param {string} texto @param {()=>void} acao */
   function botao(texto, acao) { const b=doc.createElement('button'); b.type='button'; b.className='secundario'; b.textContent=texto; b.addEventListener('click',acao); return b; }
-  /** Prepara o PDF da sessão confirmada e oferece ações explícitas de download.
-   * Alguns navegadores bloqueiam downloads após a gravação assíncrona; o link
-   * permanece disponível até fechar/trocar o perfil, sem revogação prematura.
-   * @param {string} id @param {string} sessaoId
-   */
-  function pdfSessao(id,sessaoId,resumido=false){
-    limparRelatorio();
-    const caixa=el('pdf-pronto'),mensagem=el('pdf-status'),acoes=el('pdf-acoes');
-    caixa.hidden=false;
-    try{
-      const c=servico||memoria;
-      if(!c)throw Error('COFRE_INDISPONIVEL');
-      const aluno=c.consultar(id);
-      const sessoes=c.listarSessoes(id),s=sessoes.find(x=>x.id===sessaoId);
-      if(!aluno||!s||s.estado!=='concluida'||sessoes.some(x=>x.auditoria?.anteriorId===s.id))throw Error('RELATORIO_SESSAO_INVALIDA');
-      const bytes=gerar((resumido?montarResumo:montarCompleto)(s,aluno,c.listarEquipamentos(true)),c.preferenciasRelatorio()||padrao());
-      const arquivo=new Blob([new Uint8Array(bytes)],{type:'application/pdf'});
-      const nome=(resumido?'EvoluForce-resumo-':'EvoluForce-avaliacao-')+s.data+'-'+s.id.slice(-6)+'.pdf';
-      urlRelatorio=URL.createObjectURL(arquivo);
-      const baixar=doc.createElement('a');baixar.href=urlRelatorio;baixar.download=nome;baixar.className='botao';baixar.textContent='Baixar PDF';
-      const abrir=doc.createElement('a');abrir.href=urlRelatorio;abrir.target='_blank';abrir.rel='noopener noreferrer';abrir.className='botao secundario';abrir.textContent='Abrir PDF';
-      acoes.append(baixar,abrir);
-      if(typeof navigator.share==='function'&&typeof navigator.canShare==='function'&&typeof File==='function'){
-        const ficheiro=new File([arquivo],nome,{type:'application/pdf'});
-        try{if(navigator.canShare({files:[ficheiro]}))acoes.append(botao('Compartilhar PDF',()=>{void navigator.share({files:[ficheiro]}).catch(()=>{mensagem.textContent='Compartilhamento cancelado ou indisponível. Use Baixar PDF.';});}));}catch{/* compartilhamento opcional */}
-      }
-      acoes.append(botao('Fechar relatório',limparRelatorio));
-      mensagem.textContent='Avaliação concluída. PDF preparado: '+nome+' · '+Math.ceil(arquivo.size/1024)+' KiB. Se o download automático não iniciar, toque em Baixar PDF ou Abrir PDF.';
-      informar('Relatório disponível no perfil.');
-      // O navegador pode recusar a tentativa automática sem lançar exceção.
-      try{baixar.click();}catch{/* As ações manuais continuam disponíveis. */}
-      baixar.focus();
-      return true;
-    }catch{
-      mensagem.textContent='Não foi possível preparar o PDF. A avaliação concluída permanece no histórico. Tente gerar novamente.';
-      acoes.append(botao('Tentar novamente',()=>{pdfSessao(id,sessaoId);}),botao('Fechar relatório',limparRelatorio));
-      informar('Não foi possível preparar o PDF.');return false;
-    }
-  }
-  /** Exibe perfil integral sem interpretar textos como HTML ou inferir diagnóstico. @param {Avaliado} registro */
-  function mostrarPerfil(registro) {
-    el('confirmacao-sessao').hidden=true;limparRelatorio();fechar(); painelDados.replaceChildren();
-    const h=doc.createElement('h3'); h.textContent=registro.perfil.nome; const avatar=doc.createElement('span');avatar.className='perfil-avatar';avatar.setAttribute('aria-hidden','true');avatar.textContent=registro.perfil.nome.split(/\s+/).slice(0,2).map(n=>Array.from(n)[0]||'').join('').toLocaleUpperCase('pt-BR');const cab=doc.createElement('div');cab.className='perfil-identidade';cab.append(avatar,h);painelDados.append(cab);
-    const id=doc.createElement('p'); id.className='muted av-id'; id.textContent=registro.arquivado?'Arquivado':'Ativo'; painelDados.append(id);
-    // Os atalhos recebem somente o UUID da ficha que está aberta.
-    const resumo = resumoPerfil(registro, (servico || memoria)?.listarAvaliacoes(registro.id) || []);
-    const sessoes = (servico || memoria)?.listarSessoes(registro.id) || [];
-    const antigas=new Set(sessoes.flatMap(s=>s.auditoria?[s.auditoria.anteriorId]:[]));
-    const vigentes=sessoes.filter(s=>s.estado==='concluida'&&!antigas.has(s.id));
-    const ultima=[resumo.ultimaData||'',...vigentes.map(s=>s.data)].sort().at(-1)||'';
-    const indicadores = doc.createElement('div'); indicadores.className = 'perfil-indicadores';
-    for (const [rotulo, valor] of [['Sessões concluídas vigentes',vigentes.length],['Rascunhos',sessoes.filter(s=>s.estado==='rascunho').length],['Última avaliação',ultima?formatarData(ultima):'Sem avaliação']]) {
-      const card=doc.createElement('div'), label=doc.createElement('small'), numero=doc.createElement('strong');
-      label.textContent=String(rotulo); numero.textContent=String(valor); card.append(label,numero); indicadores.append(card);
-    }
-    const acoes=doc.createElement('div'); acoes.className='actions';
-    const principais=doc.createElement('div');principais.className='actions perfil-acoes-principais';
-    if (!registro.arquivado) {
-      const nova = botao('Nova avaliação', () => { if (!ocupado) abrirFisica(registro.id, false); });
-      nova.className = '';
-      principais.append(nova, botao('Editar cadastro', () => abrir(registro)));
-    }
-    const rascunhos=sessoes.filter(s=>s.estado==='rascunho').sort((a,b)=>b.alteradaEm.localeCompare(a.alteradaEm));
-    if(rascunhos.length&&!registro.arquivado){
-      const painelR=doc.createElement('details'),tituloR=doc.createElement('summary');tituloR.textContent='Rascunhos · '+rascunhos.length;painelR.append(tituloR);
-      let pos=0;
-      const maisR=botao('Mostrar mais rascunhos',listarR);
-      function listarR(){
-        maisR.remove();
-        for(const r of rascunhos.slice(pos,pos+10)){
-          const ficha=doc.createElement('article'),texto=doc.createElement('p');texto.textContent=r.data+' · '+'Avaliação em andamento';ficha.append(texto);
-          ficha.append(botao('Retomar rascunho',()=>{if(!ocupado)abrirRascunho(registro.id,r.id);}),botao('Descartar rascunho',async()=>{
-            const ciclo=geracao;
-            if(!await confirmarAcao(doc,'Descartar definitivamente este rascunho?','Descartar rascunho')||ciclo!==geracao)return;
-            void operar(async()=>{await alterar(c=>c.salvarSessao(registro.id,registro.revisao,r.data,{},'cancelada',r));mudou();abrirPerfilPorId(registro.id);informar('Rascunho descartado.');});
-          }));painelR.append(ficha);
-        }
-        pos+=10;if(pos<rascunhos.length)painelR.append(maisR);
-      }
-      listarR();acoes.append(painelR);
-    }
-    const superadas = new Set(sessoes.flatMap(s=>s.auditoria?[s.auditoria.anteriorId]:[]));
-    const concluidas = sessoes.filter(s => s.estado === 'concluida'||s.estado==='anulada');
-    if (concluidas.length) {
-      const grupo = doc.createElement('details');
-      const titulo = doc.createElement('summary');
-      titulo.textContent = 'Sessões concluídas · ' + concluidas.length;
-      grupo.append(titulo);
-      const ordenadas = concluidas.sort((a,b)=>b.data.localeCompare(a.data)||b.alteradaEm.localeCompare(a.alteradaEm));
-      let posicao = 0;
-      const mais=botao('Mostrar mais sessões',listar);
-      function listar() {
-        mais.remove();
-        for (const sessao of ordenadas.slice(posicao,posicao+10)) {
-          const ficha=doc.createElement('article');
-          const item=doc.createElement('p');
-          const superada=superadas.has(sessao.id);
-          item.textContent=[sessao.data, sessao.estado==='anulada'?'Anulada':superada?'Versão anterior':'Vigente',
-            sessao.auditoria?.motivo].filter(Boolean).join(' · ');
-          ficha.append(item);
-          mostrarMuscular(ficha,sessao.musculares||[],sessao.campos.peso);
-          mostrarFuncionais(ficha,sessao.funcionais||[],sessao.campos.sftNorma==='pdf-v1'?Number(sessao.campos.idade||NaN):null,sessao.campos.sexoSft||'');
-          if(!superada&&sessao.estado==='concluida'&&(sessao.funcionais||[]).some(t=>t.protocolo.startsWith('sft-'))&&(!sessao.campos.idade||!sessao.campos.sexoSft)){
-            const aviso=doc.createElement('p');aviso.className='muted';aviso.textContent='Referência SFT incompleta na data da sessão. Confira o nascimento e o sexo de referência no cadastro; use Revisar sessão com justificativa para atualizar a classificação sem apagar o original.';ficha.append(aviso);
-          }
-          if(sessao.campos.relatoProfissional){const relato=doc.createElement('p');relato.className='relato-profissional';relato.textContent='Observações do profissional: '+sessao.campos.relatoProfissional;ficha.append(relato);}
-          if(!superada&&sessao.estado==='concluida')ficha.append(botao('PDF completo da avaliação',()=>{void pdfSessao(registro.id,sessao.id);selecionarAba(4); }),botao('PDF resumido',()=>{void pdfSessao(registro.id,sessao.id,true);selecionarAba(4);}));
-          if (!registro.arquivado && !superada && sessao.estado==='concluida') {
-            const motivo=doc.createElement('input'), rotulo=doc.createElement('label');
-            motivo.maxLength=300;
-            rotulo.append('Motivo da alteração',motivo);
-            ficha.append(rotulo);
-            function justificativa(){
-              const texto=normalizarMotivo(motivo.value);
-              if(!texto){informar('Informe o motivo da alteração com pelo menos 3 caracteres.');motivo.focus();}
-              return texto;
-            }
-            ficha.append(botao('Revisar sessão',()=>{
-              if(ocupado)return;
-              const texto=justificativa();
-              if(texto)abrirRevisao(registro.id,sessao,texto);
-            }),botao('Anular sessão',async()=>{
-              if(ocupado)return;
-              const texto=justificativa();
-              const ciclo=geracao;
-              if(!texto||!await confirmarAcao(doc,'Anular esta sessão completa e retirar os registros físicos dos resultados vigentes?','Anular sessão')||ciclo!==geracao)return;
-              void operar(async()=>{
-                await alterar(c=>c.salvarSessao(registro.id,registro.revisao,sessao.data,{},'anulada',null,[],[],{anteriorId:sessao.id,motivo:texto}));
-                mudou();
-                abrirPerfilPorId(registro.id);
-                informar('Sessão anulada. O registro original foi preservado no histórico.');
-              });
-            }));
-          }
-          grupo.append(ficha);
-        }
-        posicao+=10;
-        if(posicao<ordenadas.length)grupo.append(mais);
-      }
-      listar();
-      acoes.append(grupo);
-    }
-    if(resumo.total)acoes.append(botao('Histórico de medidas anteriores',()=>{if(!ocupado) abrirFisica(registro.id,true);}));
-    // Um perfil sem histórico deve explicar o estado vazio, sem repetir as abas.
-    if(!acoes.childElementCount){
-      const vazio=doc.createElement('p');vazio.className='muted';
-      vazio.textContent=registro.arquivado?'Nenhuma avaliação registrada neste perfil.':'Nenhuma avaliação registrada. Use Nova avaliação para começar.';
-      acoes.append(vazio);
-    }
-    const registros=doc.createElement('p'); registros.className='muted'; registros.textContent=`${resumo.total} registros de medidas anteriores.`;
-    painelDados.append(principais,indicadores,acoes);
-    const ultimaSft=[...vigentes].filter(s=>s.funcionais?.some(t=>(/** @type {readonly string[]} */(SFT_ATUAIS)).includes(t.protocolo))).sort((a,b)=>b.data.localeCompare(a.data)||b.alteradaEm.localeCompare(a.alteradaEm))[0];
-    if(ultimaSft){const bloco=doc.createElement('section');bloco.className='card';const data=doc.createElement('p');data.className='muted';data.textContent='Última sessão com SFT · '+formatarData(ultimaSft.data);bloco.append(data);mostrarPerfilSft(bloco,ultimaSft.funcionais||[],ultimaSft.campos.sftNorma==='pdf-v1'?Number(ultimaSft.campos.idade||NaN):null,ultimaSft.campos.sexoSft||'');painelDados.append(bloco);}
-    if(resumo.total)painelDados.append(registros);
-    const anamnese = doc.createElement('details'); anamnese.className = 'perfil-anamnese';
-    const secao = doc.createElement('summary'); secao.textContent = 'Cadastro e anamnese';
-    anamnese.append(secao); painelDados.append(anamnese);
-    for (const {chave,el:c} of campos) {
-      if (chave==='nome'||chave==='objetivo') continue;
-      const p=doc.createElement('p'), b=doc.createElement('strong');
-      b.textContent=c.closest('label')?.childNodes[0]?.textContent?.trim() || chave;
-      const valor=registro.perfil[/** @type {keyof typeof registro.perfil} */ (chave)];
-      p.append(b,doc.createTextNode(': '+(chave==='nascimento' ? formatarData(valor)||'Não informado' : valor||'Não informado'))); anamnese.append(p);
-    }
-    const nav=doc.createElement('nav');nav.className='perfil-abas';nav.setAttribute('aria-label','Áreas do perfil');
-    const nomes=['Resumo','Avaliações','Evolução','Estatísticas','Relatórios'];
-    const areas=nomes.map((nome,i)=>{const s=doc.createElement('section');s.className='perfil-area';s.id='perfil-area-'+i;s.setAttribute('aria-label',nome);painelDados.append(s);return s;});
-    let abaAtual=0;
-    // A renderização clínica continua independente do componente de navegação.
-    const abas=criarAbas(doc,nav,nomes.map((nome,i)=>({nome,painel:areas[i]})),{aoSelecionar(i){
-      abaAtual=i;
-      if(i>=2)abrirAnalise(registro.id,i===2?'evolucao':i===3?'estatistica':'relatorios',raizesAnalise[i-2]);
-    }});
-    /** @param {number} i */
-    function selecionarAba(i){abas.selecionar(i);}
-    navegarPerfil=nome=>{const indice=new Map([['resumo',0],['avaliacoes',1],['evolucao',2],['estatistica',3],['relatorios',4]]).get(nome);if(indice===undefined)return false;selecionarAba(indice);return true;};
-    atualizarPerfilAberto=()=>selecionarAba(abaAtual);
-    painelDados.insertBefore(nav,areas[0]);
-    // Reaproveita os elementos já ligados ao serviço; nenhum dado ou ouvinte é copiado.
-    areas[0].append(indicadores,anamnese);
-    if(ultimaSft){const sft=Array.from(painelDados.children).find(e=>e instanceof HTMLElement&&e.classList.contains('card'));if(sft)areas[0].append(sft);}
-    areas[1].append(acoes);if(resumo.total)areas[1].append(registros);
-    // Contêineres próprios da ficha: nunca deslocam a análise de outro módulo.
-    const raizesAnalise=['evolucao','estatistica','relatorios'].map((tipo,j)=>{
-      const raiz=doc.createElement('div');raiz.id='perfil-analise-'+tipo;
-      raiz.dataset.analisePerfil=tipo;areas[j+2].append(raiz);return raiz;
-    });
-    areas[4].append(botao('Abrir avaliações para emitir PDF',()=>selecionarAba(1)));
-    selecionarAba(0);painel.hidden=false; focar(el('perfil-titulo'));
-  }
-  /** Abre a ficha confirmada mais recente, por UUID. @param {string} id */
-  function abrirPerfilPorId(id) {
-    const registro=(servico||memoria)?.consultar(id);
-    if (!registro) { fecharPerfil(); return false; }
-    mostrarPerfil(registro); return true;
-  }
+  const {form,editor,campos,abrir,fechar}=criarEditor(doc,()=>!ocupado&&!!(servico||memoria),()=>fecharPerfil(),(entrada,alvo)=>{
+    void operar(async()=>{ let salvoId=''; await alterar(c=>{ const r=alvo ? c.editar(alvo.id,alvo.revisao,entrada) : c.incluir(entrada); salvoId=r.id; return r; }); status.textContent=alvo?'Cadastro atualizado.':'Cadastro criado.'; fechar(); busca.value=''; filtro.value='ativos'; pagina=0; renderizar(); abrirPerfilPorId(salvoId); });
+  });
+  const {limparRelatorio,pdfSessao}=criarRelatorioSessao(doc,()=>servico||memoria,informar,botao);
+  const perfil=criarPerfil(doc,{base:()=>servico||memoria,ocupado:()=>ocupado,geracao:()=>geracao,campos,botao,fechar,limparRelatorio,pdfSessao,focar,informar,mudou,abrir,abrirFisica,abrirRevisao,abrirAnalise,abrirRascunho,operar,alterar});
+  const {fecharPerfil,abrirPerfilPorId}=perfil;
   /** Atualiza a listagem a partir do serviço confirmado. */
   function renderizar() {
     mostrarCapacidade();
     const c = servico || memoria; if (!c) return;
     const r=c.resumo(); resumo.textContent=`${r.ativos} ativos · ${r.arquivados} arquivados`;
-    limparCsv();lista.replaceChildren();const todas=c.listar('',filtro.value==='arquivados'), escolhida=turmaFiltro.value;turmaFiltro.replaceChildren(new Option('Todas',''),...Array.from(new Set(todas.map(r=>r.perfil.turma||'').filter(Boolean))).sort((a,b)=>a.localeCompare(b,'pt-BR')).map(t=>new Option(t,t)));turmaFiltro.value=Array.from(turmaFiltro.options).some(o=>o.value===escolhida)?escolhida:'';const registros=c.listar(busca.value,filtro.value==='arquivados').filter(r=>!turmaFiltro.value||r.perfil.turma===turmaFiltro.value);
+    limparCsv();lista.replaceChildren();const todas=c.listar('',filtro.value==='arquivados'), escolhida=turmaFiltro.value;turmaFiltro.replaceChildren(new Option('Todas',''),...Array.from(new Set(todas.map(r=>r.perfil.turma||'').filter(Boolean))).sort((a,b)=>a.localeCompare(b,'pt-BR')).map(t=>new Option(t,t)));turmaFiltro.value=Array.from(turmaFiltro.options).some(o=>o.value===escolhida)?escolhida:'';const registros=filtrarTurma(c.listar(busca.value,filtro.value==='arquivados'),turmaFiltro.value);
     if (!registros.length) { const p=doc.createElement('p'); p.className='muted'; p.textContent='Nenhum avaliado encontrado.'; lista.append(p); }
     const totalPaginas = Math.max(1, Math.ceil(registros.length/porPagina));
     pagina = Math.min(pagina,totalPaginas-1);
     el('paginacao').hidden=totalPaginas===1; el('pagina').textContent=`Página ${pagina+1} de ${totalPaginas}`;
     bot('prev').disabled=pagina===0; bot('next').disabled=pagina+1>=totalPaginas;
+    const contagem=contarNomes(registros);
     for (const registro of registros.slice(pagina*porPagina,(pagina+1)*porPagina)) {
       const item=doc.createElement('article'); item.className='av-item';
       const h=doc.createElement('h3'); h.textContent=registro.perfil.nome;
-      const meta=doc.createElement('p'); meta.className='muted av-id'; meta.textContent=(registro.arquivado?'Arquivado':'Ativo')+(registros.filter(r=>r.perfil.nome===registro.perfil.nome).length>1?' · Ficha '+registro.id.slice(-6).toUpperCase():'');
+      const meta=doc.createElement('p'); meta.className='muted av-id'; meta.textContent=(registro.arquivado?'Arquivado':'Ativo')+((contagem.get(registro.perfil.nome)||0)>1?' · Ficha '+registro.id.slice(-6).toUpperCase():'');
       const detalhe=doc.createElement('p'); detalhe.className='muted'; detalhe.textContent=`Nascimento: ${formatarData(registro.perfil.nascimento)||'Não informado'}`+(registro.perfil.turma?' · '+registro.perfil.turma:'');
       const acoes=doc.createElement('div'); acoes.className='actions';
       acoes.append(botao('Ver perfil',()=>abrirPerfilPorId(registro.id)));
@@ -450,66 +214,13 @@ function iniciarAvaliados(doc, mudou = () => {}, abrirFisica = () => {}, abrirRe
     if(trabalhoSujo&&!await confirmarAcao(doc,'Há alterações não confirmadas em arquivo. Encerrar descarta os dados da memória. Salve antes de sair se quiser preservá-los.','Descartar e encerrar'))return;
     if(ocupado||!memoria)return;encerrarSessao(); bot('temporario').hidden=false; informar('Teste encerrado. Dados temporários descartados.'); focar(bot('temporario'));
   });
-  /** A escolha do destino deve ocorrer durante o toque, antes de cifrar assincronamente. */
-  bot('trabalho-salvar').addEventListener('click',()=>{void operar(async()=>{
-    if(!memoria||!arquivoSuportado)return;
-    if(!podeGerenciarArquivo()){el('trabalho-estado').textContent='Conclua a avaliação ou salve o rascunho e volte ao perfil antes de exportar.';return;}
-    const senhaArquivo=inp('trabalho-senha').value;
-    if(!senhaValida(senhaArquivo)){el('trabalho-estado').textContent='Informe uma senha válida com pelo menos 12 caracteres.';return;}
-    const ciclo=geracao, base=memoria.snapshot();
-    const nomeArquivo='EvoluForce-trabalho-'+hoje()+'.json';
-    /** @type {{createWritable:()=>Promise<{write:(v:Blob)=>Promise<void>,close:()=>Promise<void>,abort:()=>Promise<void> }>,getFile:()=>Promise<File>}|null} */ let destino=null;
-    const escolher=/** @type {Window & {showSaveFilePicker?:(opcoes:unknown)=>Promise<NonNullable<typeof destino>>}} */(window).showSaveFilePicker;
-    if(typeof escolher==='function'){
-      try{destino=await escolher.call(window,{suggestedName:nomeArquivo,types:[{description:'Arquivo de trabalho EvoluForce',accept:{'application/json':['.json']}}]});}
-      catch(e){if(e instanceof DOMException&&e.name==='AbortError'){el('trabalho-estado').textContent='Escolha cancelada. Nenhum arquivo foi gravado.';return;}}
-    }
-    const texto=await salvarArquivo(crypto,hoje,base,senhaArquivo);
-    if(ciclo!==geracao||!memoria)throw Error('COFRE_BLOQUEADO');
-    const blob=new Blob([texto],{type:'application/json'});limparArquivoPreparado();
-    if(destino){
-      try{const escritor=await destino.createWritable();try{await escritor.write(blob);await escritor.close();}catch(e){try{await escritor.abort();}catch{}throw e;}
-        if(await (await destino.getFile()).text()!==texto)throw Error('ARQUIVO_NAO_CONFIRMADO');
-        if(ciclo!==geracao||!memoria)return;
-        // Uma cópia de uma revisão anterior não confirma o estado atual.
-        if(!podeGerenciarArquivo()||JSON.stringify(base)!==JSON.stringify(memoria.snapshot())){el('trabalho-estado').textContent='A cópia foi gravada, mas a base mudou. Salve novamente antes de fechar.';return;}
-        trabalhoSujo=false;ultimaConferencia=new Date().toLocaleString('pt-BR');mudou();inp('trabalho-senha').value='';el('trabalho-estado').textContent='Arquivo cifrado gravado e conferido. Abra este arquivo na próxima versão.';return;
-      }catch{el('trabalho-estado').textContent='Não foi possível confirmar a gravação direta. Use o download abaixo.';}
-    }
-    // Download é uma segunda ação explícita, compatível com Android e webviews que bloqueiam o seletor.
-    urlTrabalho=URL.createObjectURL(blob);const link=doc.createElement('a');link.href=urlTrabalho;link.download=nomeArquivo;link.className='botao';link.textContent='Baixar arquivo de trabalho (.json)';el('trabalho-download').append(link);el('trabalho-download').hidden=false;
-    inp('trabalho-senha').value='';el('trabalho-estado').textContent='Arquivo cifrado preparado. Toque em Baixar e confirme que ele aparece em Downloads ou na pasta escolhida. Não feche antes de conferir.';
-  });});
-  bot('trabalho-ver-senha').onclick=()=>{const campo=inp('trabalho-senha');campo.type=campo.type==='password'?'text':'password';bot('trabalho-ver-senha').textContent=campo.type==='password'?'Mostrar senha':'Ocultar senha';bot('trabalho-ver-senha').setAttribute('aria-pressed',String(campo.type==='text'));};
-  bot('trabalho-abrir').addEventListener('click',()=>{void operar(async()=>{
-    if(!memoria||!arquivoSuportado)return;
-    if(!podeGerenciarArquivo()){el('trabalho-estado').textContent='Conclua a avaliação ou salve o rascunho e volte ao perfil antes de abrir outra base.';return;}
-    const arquivo=inp('trabalho-arquivo').files?.[0],senhaArquivo=inp('trabalho-senha').value,ciclo=geracao;
-    if(!arquivo||arquivo.size>LIMITE_ARQUIVO||!senhaValida(senhaArquivo)){el('trabalho-estado').textContent='Selecione o arquivo cifrado e informe sua senha.';return;}
-    let estado;try{estado=await abrirArquivo(crypto,hoje,await arquivo.text(),senhaArquivo);}catch{el('trabalho-estado').textContent='Não foi possível autenticar o arquivo. Confira a senha e o arquivo; a base aberta permanece intacta.';return;}
-    if(ciclo!==geracao||!memoria)throw Error('COFRE_BLOQUEADO');
-    // Não mesclar nem substituir silenciosamente outra base, mesmo da mesma linhagem.
-    if(trabalhoSujo||memoria.snapshot().fundacao.revisao>0||memoria.listarEquipamentos(true).length||memoria.snapshot().sessoes?.length){
-      if(!await confirmarAcao(doc,'Abrir este arquivo substitui a base em memória, não os arquivos no dispositivo. Salve a base atual antes se precisar preservá-la.','Substituir base aberta'))return;
-    }
-    if(ciclo!==geracao||!memoria||!podeGerenciarArquivo())return;
-    const novo=criarCadastro(geradorTemporario(crypto),hoje,estado);
-    memoria=novo;trabalhoSujo=false;ultimaConferencia=new Date().toLocaleString('pt-BR');limparArquivoPreparado();inp('trabalho-senha').value='';inp('trabalho-arquivo').value='';fechar();fecharPerfil();renderSessao();el('trabalho-estado').textContent='Arquivo autenticado e aberto. Cadastros, avaliações e revisões foram preservados.';
-  });});
-  /** Confirma que uma cópia baixada contém exatamente o estado atual, sem importar ou sobrescrever. */
-  bot('trabalho-verificar').onclick=()=>{void operar(async()=>{
-    if(!memoria||!arquivoSuportado||!podeGerenciarArquivo())return;
-    const arquivo=inp('trabalho-arquivo').files?.[0],segredo=inp('trabalho-senha').value,ciclo=geracao;
-    if(!arquivo||arquivo.size>LIMITE_ARQUIVO||!senhaValida(segredo)){el('trabalho-estado').textContent='Selecione o arquivo que baixou e informe a senha para verificar.';return;}
-    try{
-      const estado=await abrirArquivo(crypto,hoje,await arquivo.text(),segredo);
-      if(ciclo!==geracao||!memoria)return;
-      if(JSON.stringify(estado)!==JSON.stringify(memoria.snapshot())){el('trabalho-estado').textContent='O arquivo é autêntico, mas não corresponde à base atual. Salve uma nova cópia.';return;}
-      trabalhoSujo=false;ultimaConferencia=new Date().toLocaleString('pt-BR');mudou();inp('trabalho-senha').value='';el('trabalho-estado').textContent='Arquivo autenticado e conferido: contém a base atual. Pode fechar o HTML.';
-    }catch{el('trabalho-estado').textContent='Não foi possível verificar. Confira o arquivo e a senha. Nenhum dado foi alterado.';}
-  });};
-  bot('trabalho-atalho').onclick=()=>{trabalho.open=true;trabalho.scrollIntoView({block:'start'});inp('trabalho-senha').focus();};
-  exigirElemento(doc,'inicio-arquivo-trabalho',HTMLElement).onclick=()=>{trabalho.open=true;};
+  const {estadoTrabalho,limparArquivoPreparado}=criarArquivoTrabalho(doc,{
+    get memoria(){return memoria;},set memoria(valor){memoria=valor;},
+    get geracao(){return geracao;},
+    get trabalhoSujo(){return trabalhoSujo;},set trabalhoSujo(valor){trabalhoSujo=valor;},
+    get ultimaConferencia(){return ultimaConferencia;},set ultimaConferencia(valor){ultimaConferencia=valor;},
+    arquivoSuportado,trabalho,hoje,podeGerenciarArquivo,operar,mudou,fechar,fecharPerfil,renderSessao
+  });
   bot('tentar').addEventListener('click',abrirCadastroLocal);
   window.addEventListener('pagehide',encerrarSessao);
   window.addEventListener('pageshow',e=>{if(e.persisted && seguro && !servico) abrirCadastroLocal();});
@@ -517,32 +228,9 @@ function iniciarAvaliados(doc, mudou = () => {}, abrirFisica = () => {}, abrirRe
   novo.addEventListener('click',()=>abrir(null)); bot('cancelar').addEventListener('click',()=>{ fechar(); focar(novo); });
   bot('perfil-fechar').addEventListener('click',()=>{ fecharPerfil(); focar(novo); });
   turmaFiltro.addEventListener('change',()=>{pagina=0;renderizar();});
-  // Importação exclusivamente de novos cadastros: prévia e confirmação antes de uma única transação.
-  bot('csv-importar').onclick=()=>void operar(async()=>{
-    const c=servico||memoria, entrada=inp('csv-entrada'), arquivo=entrada.files?.[0];entrada.value='';
-    if(!c||!arquivo||arquivo.size>LIMITE_CSV||!podeGerenciarArquivo())throw Error('CSV_INDISPONIVEL');
-    const lote=prepararImportacao(new TextDecoder('utf-8',{fatal:true}).decode(await arquivo.arrayBuffer()),hoje());
-    const amostra=lote.slice(0,5).map(p=>p.nome+' · '+(p.nascimento||'Sem nascimento')+' · '+(p.turma||'Sem turma')).join('\n');
-    if(!await confirmarAcao(doc,'Importar '+lote.length+' novos cadastros? Nomes iguais não serão mesclados. Prévia (até 5):\n'+amostra,'Importar lote',false))return;
-    if(c!==(servico||memoria)||!podeGerenciarArquivo())throw Error('CSV_INDISPONIVEL');
-    await alterar(base=>base.incluirLote(lote));renderizar();mudou();informar(lote.length+' cadastros importados em lote.');
-  });
-  bot('csv-resultados').onclick=()=>void operar(async()=>{
-    const c=servico||memoria;if(!c||!await confirmarAcao(doc,'Exportar resultados numéricos vigentes da lista filtrada? O CSV não é cifrado.','Exportar resultados'))return;
-    if(c!==(servico||memoria))return;
-    const registros=c.listar(busca.value,filtro.value==='arquivados').filter(r=>!turmaFiltro.value||r.perfil.turma===turmaFiltro.value);
-    const texto=csvResultados(registros.map(r=>({id:r.id,turma:r.perfil.turma||'',linhas:linhas(r.id,c.listarSessoes(r.id),c.listarAvaliacoes(r.id),'','',r.perfil.nascimento)})));
-    baixarLocal(doc,new Blob([texto],{type:'text/csv;charset=utf-8'}),'EvoluForce-resultados.csv');
-  });
-  bot('csv').onclick=()=>void operar(async()=>{const c=servico||memoria;if(!c||!await confirmarAcao(doc,'Exportar a lista filtrada em CSV sem criptografia? Use apenas dados fictícios neste ambiente.','Preparar CSV'))return;if(c!==(servico||memoria))return;limparCsv();const registros=c.listar(busca.value,filtro.value==='arquivados').filter(r=>!turmaFiltro.value||r.perfil.turma===turmaFiltro.value);urlCsv=URL.createObjectURL(new Blob([csvAvaliados(registros)],{type:'text/csv;charset=utf-8'}));const link=doc.createElement('a');link.href=urlCsv;link.download='EvoluForce-lista.csv';link.className='botao';link.textContent='Baixar CSV';el('csv-download').append(link);el('csv-download').hidden=false;});
+  const {limparCsv}=criarCsv(doc,{base:()=>servico||memoria,hoje,podeGerenciarArquivo,operar,alterar,renderizar,mudou,informar,busca,filtro,turmaFiltro});
   busca.addEventListener('input',()=>{pagina=0;renderizar();}); filtro.addEventListener('change',()=>{pagina=0;renderizar();});
   bot('prev').addEventListener('click',()=>{if(pagina>0){pagina--;renderizar();}}); bot('next').addEventListener('click',()=>{pagina++;renderizar();});
-  form.addEventListener('submit',evento=>{
-    evento.preventDefault();
-    if (nome.value.trim().length<2) { nome.setAttribute('aria-invalid','true'); el('nome-erro').textContent='Informe pelo menos dois caracteres.'; status.textContent='Informe um nome com pelo menos dois caracteres.'; nome.focus(); return; }
-    const entrada=Object.fromEntries(campos.map(({chave,el:c})=>[chave,c.value])), alvo=selecionado;
-    void operar(async()=>{ let salvoId=''; await alterar(c=>{ const r=alvo ? c.editar(alvo.id,alvo.revisao,entrada) : c.incluir(entrada); salvoId=r.id; return r; }); status.textContent=alvo?'Cadastro atualizado.':'Cadastro criado.'; fechar(); busca.value=''; filtro.value='ativos'; pagina=0; renderizar(); abrirPerfilPorId(salvoId); });
-  });
   /** Exporta somente conteúdo cifrado. @param {string} texto @param {string} arquivo */
   function baixarBackup(texto, arquivo) {
     limparBackup();urlBackup=URL.createObjectURL(new Blob([texto],{type:'application/json'}));
@@ -595,8 +283,8 @@ function iniciarAvaliados(doc, mudou = () => {}, abrirFisica = () => {}, abrirRe
   return Object.freeze({
     abrirPerfilPorId,
     /** @param {string} nome */
-    abrirAbaPerfil(nome){return !painel.hidden&&!!navegarPerfil?.(nome);},
-    atualizarPerfilAberto(){if(!painel.hidden)atualizarPerfilAberto?.();},
+    abrirAbaPerfil: perfil.abrirAbaPerfil,
+    atualizarPerfilAberto: perfil.atualizarPerfilAberto,
     pdfSessao,
     abrirPainelArquivo(){const b=doc.querySelector('.config-navegacao button[aria-controls="config-secao-2"]');if(b instanceof HTMLButtonElement)b.click();if(memoria)trabalho.open=true;},
     estadoArquivo(){

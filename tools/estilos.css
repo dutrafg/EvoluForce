@@ -306,12 +306,12 @@ footer {
 .pular:focus {
   top: 12px;
 }
-@media (max-width: 1050px) {
+@media --ef-medio {
   .equipamentos {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-@media (max-width: 760px), (max-width: 950px) and (max-height: 500px) {
+@media --ef-compacto {
   .shell {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -452,7 +452,7 @@ h1, h2, .marca, button, .botao, label, summary {
 #ses-campos fieldset legend {font-weight:600;padding:0 6px;}
 #ses-campos .teste-disponivel button {flex:0 0 auto;min-width:100px;white-space:nowrap;padding:10px 12px;overflow-wrap:normal;}
 #ses-campos .teste-disponivel strong {min-width:0;overflow-wrap:normal;}
-@media (max-width: 760px), (max-width: 950px) and (max-height: 500px) {
+@media --ef-compacto {
   #ses-etapas {display:none;}
   #ses-salto-label {display:grid;gap:6px;}
   #ses-salto {width:100%;}
@@ -579,11 +579,11 @@ label:has(>input[type="checkbox"]), label:has(>input[type="radio"]) { display: f
 #painel-configuracoes details > button { margin: 4px 6px 4px 0; }
 footer { font-size: .75rem; }
 #versao-rodape { display: none; }
-@media (max-width: 1050px) {
+@media --ef-medio {
   .destaque { display: block; }
   .destaque .actions { margin-top: 16px; justify-content: flex-start; }
 }
-@media (max-width: 760px), (max-width: 950px) and (max-height: 500px) {
+@media --ef-compacto {
   .lateral { position: static; height: auto; overflow: visible; padding: 12px 16px; }
   .marca { margin: 0; gap: 9px; }
   .marca strong { font-size: 1.09rem; }
@@ -645,7 +645,7 @@ footer { font-size: .75rem; }
 .av-editor::backdrop { background:rgba(4,12,25,.68); }
 .av-editor .av-form { margin:0; border:0; box-shadow:none; }
 #ses-salto-label { display:none; }
-@media (min-width: 1051px) {
+@media --ef-largo {
   #painel-avaliados { display:grid; grid-template-columns:minmax(280px,1fr) minmax(0,1.5fr); gap:16px; align-items:start; }
   #painel-avaliados > .cadastro-toolbar, #painel-avaliados > .av-form { grid-column:1 / -1; }
   #av-listagem { grid-column:1; grid-row:3; }
@@ -685,7 +685,7 @@ dialog .actions { justify-content: flex-end; margin-bottom: 0; }
 @media (min-width: 951px) and (min-height: 650px) {
   .sessao-topo { position: sticky; top: 0; z-index: 3; }
 }
-@media (max-width: 760px), (max-width: 950px) and (max-height: 500px) {
+@media --ef-compacto {
   /* Menu flutuante: lista única, rótulos completos e área de toque confortável. */
   #menu-compacto { display:inline-flex; position:fixed; right:16px; bottom:calc(16px + env(safe-area-inset-bottom,0px)); z-index:12; min-height:48px; padding:12px 18px; background:var(--realce); color:var(--realce-texto); border:1px solid var(--realce-texto); border-radius:28px; box-shadow:0 6px 24px #0003; }
   #menu-compacto[aria-expanded="true"] { background:var(--superficie); color:var(--texto); border-color:var(--controle-borda); }
@@ -719,7 +719,7 @@ dialog .actions { justify-content: flex-end; margin-bottom: 0; }
 #ses-estado[data-gravacao="pendente"]::before { background: var(--acento); }
 #ses-campos fieldset fieldset { border-width: 0 0 1px; border-radius: 0; background: transparent; }
 #ses-campos fieldset fieldset:last-of-type { border-bottom-width: 0; }
-@media (max-width: 760px), (max-width: 950px) and (max-height: 500px) {
+@media --ef-compacto {
   #ses-acoes > button, #ses-acoes > .sessao-opcoes { flex: 1 1 calc(50% - 8px); min-width: 0; }
   #ses-acoes > button:not(.secundario):not(.perigo) { flex: 1 1 calc(50% - 8px); min-width: 0; }
   .sessao-opcoes summary { padding: 11px 8px; text-align: center; }
@@ -744,14 +744,14 @@ dialog .actions { justify-content: flex-end; margin-bottom: 0; }
 /* F20-r15 — acabamento da experiência: regras de apresentação, sem alterar o domínio. */
 #lateral-recolher { display:flex; align-items:center; justify-content:flex-start; gap:10px; width:100%; margin:0 0 12px; border-color:var(--borda); background:transparent; color:var(--muted); font-size:.82rem; }
 #lateral-recolher svg { width:21px; height:21px; flex:none; }
-@media (min-width:761px) and (min-height:501px), (min-width:951px) {
+@media --ef-nao-compacto {
   .shell[data-lateral="recolhida"] { grid-template-columns:76px minmax(0,1fr); }
   .shell[data-lateral="recolhida"] .lateral { padding:18px 10px; }
   .shell[data-lateral="recolhida"] .marca { justify-content:center; margin:0 0 20px; }
   .shell[data-lateral="recolhida"] :is(.marca-texto,.grupo-menu,.versao,#menu a span,#menu .menu-nova span,#lateral-recolher span) { display:none; }
   .shell[data-lateral="recolhida"] :is(#menu a,#menu .menu-nova,#lateral-recolher) { justify-content:center; padding:12px 6px; }
 }
-@media (max-width:760px), (max-width:950px) and (max-height:500px) { #lateral-recolher { display:none; } }
+@media --ef-compacto { #lateral-recolher { display:none; } }
 .cadastro-secao { border:1px solid var(--borda); border-radius:14px; background:var(--superficie); margin:12px 0; padding:0; }
 .cadastro-secao summary { padding:14px; font-weight:700; min-height:48px; cursor:pointer; }
 .cadastro-secao summary span { display:block; font-size:.79rem; color:var(--muted); font-weight:450; margin:3px 0 0 16px; }
@@ -781,7 +781,7 @@ dialog .actions { justify-content: flex-end; margin-bottom: 0; }
 #av-lista .av-item { background:var(--superficie); }
 #av-lista .av-item .actions button { flex:1 1 auto; }
 #ses-acoes { box-shadow:0 -8px 18px -16px #0007; }
-@media (max-width:760px), (max-width:950px) and (max-height:500px) {
+@media --ef-compacto {
   #ses-campos .forca-lado { padding:12px; }
   #ses-campos .teste-posicao .teste-disponivel { padding:10px; gap:8px; }
   #ses-campos .teste-posicao .teste-disponivel strong { gap:7px; }
@@ -797,7 +797,7 @@ dialog .actions { justify-content: flex-end; margin-bottom: 0; }
 .dashboard-semana span { color:var(--muted); font-size:.82rem; font-weight:600; }
 .dashboard-kpi { grid-template-rows:23px auto 1fr; gap:7px; }
 .destaque h2 { margin:0 0 6px; }
-@media(max-width:760px), (max-width:950px) and (max-height:500px) {
+@media --ef-compacto {
   .dashboard-kpi small { min-height:2.3em; }
   .dashboard-semana { padding:10px 12px; }
   .dashboard-semana span { font-size:.76rem; }
@@ -858,7 +858,7 @@ dialog .actions { justify-content: flex-end; margin-bottom: 0; }
 #ses-campos .forca-lado[data-lado="esquerdo"] { border-top:3px solid var(--acento); }
 #ses-campos .forca-lado[data-lado="esquerdo"] h3::before { background:var(--acento-suave); color:var(--texto); }
 #menu a[aria-current="page"] { box-shadow:inset 3px 0 0 var(--realce); }
-@media (max-width:760px), (max-width:950px) and (max-height:500px) { #ses-etapas { display:none; } #ses-salto-label { display:grid; gap:6px; } #ses-salto { width:100%; } .grafico-card { padding:12px; } }
+@media --ef-compacto { #ses-etapas { display:none; } #ses-salto-label { display:grid; gap:6px; } #ses-salto { width:100%; } .grafico-card { padding:12px; } }
 @media (prefers-reduced-motion:no-preference) {
   button,.botao,#menu a,input,select,textarea { transition:background-color .15s ease,border-color .15s ease; }
   button:not(:disabled):active,.botao:active { filter:brightness(.94); }

@@ -1,6 +1,6 @@
 # EvoluForce
 
-Versão de inspeção F20-CONT11, 0.20.49-cont.11. Aplicativo local de avaliação física, muscular e funcional com acompanhamento longitudinal e relatórios. O uso com dados pessoais e instrumentos reais permanece condicionado à homologação externa.
+Versão de inspeção F20-CONT13, 0.20.49-cont.13. Aplicativo local de avaliação física, muscular e funcional com acompanhamento longitudinal e relatórios. O uso com dados pessoais e instrumentos reais permanece condicionado à homologação externa.
 
 ## Inspeção
 
@@ -105,3 +105,7 @@ Configurações declaradas no HTML por grupo sem reparentar controles; component
 ## CONT12 — Biblioteca, fonte e build
 
 A Biblioteca tolera áreas ausentes ou adicionais e mantém as seções disponíveis se a navegação de abas faltar. A fonte Unicode original é preservada no repositório; a compilação embute somente seu recurso compactado com Flate/ASCII85, sem dependência de rede e sem remover glifos. O PDF usa o recurso já comprimido. A build de produção é recusada até homologação independente (`node tools/build.cjs --canal=producao`); a build de inspeção conserva o diagnóstico integral. Consulte `docs/RELATORIO-EVOLUFORCE-CONT12.md`. Reproduza com `npm run build`, `node --test tests/cont12.test.cjs` e `python tools/validar-navegacao-cont12.py` em ambiente com Playwright e Chromium. Não utilize dados reais. A branch `desenvolvimento` é a referência de inspeção.
+
+## CONT13 — Modularização e responsividade
+
+A interface de avaliados tem componentes próprios para editor, perfil, CSV, PDF, filtros e arquivo de trabalho. O armazenamento de ensaio e os casos do diagnóstico estão agrupados por responsabilidade, com fachadas para as importações antigas. A build expande as consultas de layout de `src/interface/layout.cjs`; não abra a folha CSS fonte como distribuição independente. O diagnóstico mantém todos os casos anteriores. Consulte `docs/RELATORIO-EVOLUFORCE-CONT13.md`. Valide com `npm run build`, `node --test tests/cont13.test.cjs` e `python tools/validar-navegacao-cont13.py`. Canal de inspeção, sem dados reais.

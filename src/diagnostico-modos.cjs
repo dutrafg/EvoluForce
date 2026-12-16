@@ -5,7 +5,7 @@ const {resumir}=require('./longitudinal/motor.cjs');
 const {ensaiarCadastroAtual}=require('./avaliados/ensaio-atual.cjs');
 const {ensaiarCofre}=require('./seguranca/ensaio.cjs');
 const {ensaiarArquivoTrabalho}=require('./avaliados/ensaio-arquivo.cjs');
-const {ensaiarIncremental}=require('./armazenamento/ensaio-incremental.cjs');
+const {ensaiarIncremental}=require('./armazenamento/ensaio/index.cjs');
 const {agrupar}=require('./verificacoes/dominios.cjs');
 const versao=require('./nucleo/versao.cjs');
 /** Executa casos sintéticos em lotes, cedendo a interface entre lotes.

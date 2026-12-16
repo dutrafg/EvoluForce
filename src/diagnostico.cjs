@@ -1,36 +1,36 @@
 // @ts-check
 'use strict';
 
-const verificacoesLongitudinal=require('./verificacoes/longitudinal.cjs');
-const verificacoesFuncional=require('./verificacoes/funcional.cjs');
-const verificacoesMuscular = require('./verificacoes/muscular.cjs');
-const verificacoesSessoes = require('./verificacoes/sessoes.cjs');
-const verificacoesComplementos=require('./verificacoes/complementos.cjs');
-const verificacoesPerfil=require('./verificacoes/perfil.cjs');
-const {casos:verificacoesEquipamentos}=require('./verificacoes/equipamentos.cjs');
-const verificacoesRevisaoFisica = require('./verificacoes/revisao-fisica.cjs');
-const verificacoesFisica = require('./verificacoes/fisica.cjs');
-const verificacoesCadastroPersistente = require('./verificacoes/cadastro-persistente.cjs');
-const verificacoesCadastro = require('./verificacoes/cadastro.cjs');
-const verificacoesFundacao = require('./verificacoes/fundacao.cjs');
-const verificacoesIdentidade = require('./verificacoes/identidade.cjs');
-const verificacoesCofre = require('./verificacoes/cofre.cjs');
-const { casos: verificacoesRelacionais } = require('./verificacoes/relacional.cjs');
-const verificacoesArmazenamento = require('./verificacoes/armazenamento.cjs');
-const verificacoesSeguranca = require('./verificacoes/seguranca.cjs');
-const verificacoesEngenharia = require('./verificacoes/engenharia.cjs');
+const verificacoesLongitudinal=require('./verificacoes/analises/longitudinal.cjs');
+const verificacoesFuncional=require('./verificacoes/avaliacao/funcional.cjs');
+const verificacoesMuscular = require('./verificacoes/avaliacao/muscular.cjs');
+const verificacoesSessoes = require('./verificacoes/avaliacao/sessoes.cjs');
+const verificacoesComplementos=require('./verificacoes/avaliacao/complementos.cjs');
+const verificacoesPerfil=require('./verificacoes/avaliacao/perfil.cjs');
+const {casos:verificacoesEquipamentos}=require('./verificacoes/avaliacao/equipamentos.cjs');
+const verificacoesRevisaoFisica = require('./verificacoes/avaliacao/revisao-fisica.cjs');
+const verificacoesFisica = require('./verificacoes/avaliacao/fisica.cjs');
+const verificacoesCadastroPersistente = require('./verificacoes/armazenamento/cadastro-persistente.cjs');
+const verificacoesCadastro = require('./verificacoes/avaliacao/cadastro.cjs');
+const verificacoesFundacao = require('./verificacoes/nucleo/fundacao.cjs');
+const verificacoesIdentidade = require('./verificacoes/nucleo/identidade.cjs');
+const verificacoesCofre = require('./verificacoes/seguranca/cofre.cjs');
+const { casos: verificacoesRelacionais } = require('./verificacoes/armazenamento/relacional.cjs');
+const verificacoesArmazenamento = require('./verificacoes/armazenamento/armazenamento.cjs');
+const verificacoesSeguranca = require('./verificacoes/seguranca/seguranca.cjs');
+const verificacoesEngenharia = require('./verificacoes/nucleo/engenharia.cjs');
 const versao = require('./nucleo/versao.cjs');
 const {agrupar}=require('./verificacoes/dominios.cjs');
-const verificacoesEstatistica = require('./verificacoes/estatistica.cjs');
-const verificacoesVisual = require('./verificacoes/visual.cjs');
-const verificacoesPwa = require('./verificacoes/pwa.cjs');
-const verificacoesArquitetura = require('./verificacoes/arquitetura.cjs');
+const verificacoesEstatistica = require('./verificacoes/analises/estatistica.cjs');
+const verificacoesVisual = require('./verificacoes/interface/visual.cjs');
+const verificacoesPwa = require('./verificacoes/interface/pwa.cjs');
+const verificacoesArquitetura = require('./verificacoes/nucleo/arquitetura.cjs');
 
-const verificacoesNumericas = require('./verificacoes/numeros.cjs');
-const verificacoesDatas = require('./verificacoes/datas.cjs');
-const verificacoesComparacao = require('./verificacoes/comparacao.cjs');
-const verificacoesContratos = require('./verificacoes/contratos.cjs');
-const verificacoesAntropometria = require('./verificacoes/antropometria.cjs');
+const verificacoesNumericas = require('./verificacoes/nucleo/numeros.cjs');
+const verificacoesDatas = require('./verificacoes/nucleo/datas.cjs');
+const verificacoesComparacao = require('./verificacoes/nucleo/comparacao.cjs');
+const verificacoesContratos = require('./verificacoes/nucleo/contratos.cjs');
+const verificacoesAntropometria = require('./verificacoes/avaliacao/antropometria.cjs');
 
 /**
  * Executa um caso isolado. Exceções contam como falhas e não vazam dados no JSON.
@@ -75,7 +75,7 @@ function catalogo() {
     ...verificacoesAntropometria,
     ...verificacoesNumericas.filter(([id]) => id === 'EST01'),
   ];
-  casos.push(...verificacoesArquitetura, ...verificacoesPwa, ...verificacoesVisual, ...verificacoesEstatistica, ...verificacoesEngenharia, ...verificacoesSeguranca, ...verificacoesArmazenamento, ...verificacoesRelacionais, ...verificacoesCofre, ...verificacoesIdentidade, ...verificacoesFundacao, ...verificacoesCadastro, ...verificacoesCadastroPersistente, ...verificacoesFisica, ...verificacoesRevisaoFisica, ...verificacoesEquipamentos, ...verificacoesPerfil, ...verificacoesComplementos, ...verificacoesSessoes, ...verificacoesMuscular, ...verificacoesFuncional, ...verificacoesLongitudinal,...require('./verificacoes/pos-f20.cjs'),...require('./verificacoes/avaliacao-atual.cjs'),...require('./verificacoes/avaliacao-r14.cjs'),...require('./verificacoes/sft.cjs'),...require('./verificacoes/pos-r18.cjs'),...require('./verificacoes/estabilizacao-r31.cjs'),...require('./verificacoes/estabilizacao-r32.cjs'),...require('./verificacoes/estabilizacao-r34.cjs'),...require('./verificacoes/estabilizacao-r35.cjs'),...require('./verificacoes/estabilizacao-r36.cjs'),...require('./verificacoes/estabilizacao-r40.cjs'),...require('./verificacoes/estabilizacao-r41.cjs'),...require('./verificacoes/estabilizacao-r42.cjs'),...require('./verificacoes/estabilizacao-r47.cjs'),...require('./verificacoes/estabilizacao-r50.cjs'),...require('./verificacoes/migracao-pares.cjs'),...require('./verificacoes/otimizacao.cjs'));
+  casos.push(...verificacoesArquitetura, ...verificacoesPwa, ...verificacoesVisual, ...verificacoesEstatistica, ...verificacoesEngenharia, ...verificacoesSeguranca, ...verificacoesArmazenamento, ...verificacoesRelacionais, ...verificacoesCofre, ...verificacoesIdentidade, ...verificacoesFundacao, ...verificacoesCadastro, ...verificacoesCadastroPersistente, ...verificacoesFisica, ...verificacoesRevisaoFisica, ...verificacoesEquipamentos, ...verificacoesPerfil, ...verificacoesComplementos, ...verificacoesSessoes, ...verificacoesMuscular, ...verificacoesFuncional, ...verificacoesLongitudinal,...require('./verificacoes/regressao/pos-f20.cjs'),...require('./verificacoes/avaliacao/avaliacao-atual.cjs'),...require('./verificacoes/avaliacao/avaliacao-r14.cjs'),...require('./verificacoes/avaliacao/sft.cjs'),...require('./verificacoes/regressao/pos-r18.cjs'),...require('./verificacoes/regressao/estabilizacao-r31.cjs'),...require('./verificacoes/regressao/estabilizacao-r32.cjs'),...require('./verificacoes/regressao/estabilizacao-r34.cjs'),...require('./verificacoes/regressao/estabilizacao-r35.cjs'),...require('./verificacoes/regressao/estabilizacao-r36.cjs'),...require('./verificacoes/regressao/estabilizacao-r40.cjs'),...require('./verificacoes/regressao/estabilizacao-r41.cjs'),...require('./verificacoes/regressao/estabilizacao-r42.cjs'),...require('./verificacoes/regressao/estabilizacao-r47.cjs'),...require('./verificacoes/regressao/estabilizacao-r50.cjs'),...require('./verificacoes/armazenamento/migracao-pares.cjs'),...require('./verificacoes/analises/otimizacao.cjs'),...require('./verificacoes/interface/organizacao.cjs'));
   return casos;
 }
 
