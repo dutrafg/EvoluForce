@@ -25,7 +25,7 @@ test('CONT13: fachadas históricas resolvem exatamente as mesmas implementaçõe
 test('CONT13: preserva todos os 482 IDs, nomes e ordem da CONT12',()=>{
   const antigos=catalogo().slice(0,482).map(([id,nome])=>[id,nome]);
   assert.equal(createHash('sha256').update(JSON.stringify(antigos)).digest('hex'),'f8287214cb7327f884f324be3b09b3cfba258544927d4b96218fd690ff40ab8a');
-  const d=diagnostico();assert.equal(d.fail,0);assert.equal(d.pass,485);
+  const d=diagnostico();assert.equal(d.fail,0);assert.ok(d.pass>=485);
 });
 test('CONT13: homônimos, filtros e lista original permanecem independentes',()=>{
   const itens=[{perfil:{nome:'A',turma:'1'}},{perfil:{nome:'A',turma:'2'}},{perfil:{nome:'B',turma:'1'}}];

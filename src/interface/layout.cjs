@@ -14,4 +14,16 @@ function expandirConsultas(css){return css.replace(/@media --ef-([a-z-]+)/g,(_,c
   if(!Object.hasOwn(CONSULTAS,chave))throw Error('BREAKPOINT_DESCONHECIDO');
   return '@media '+CONSULTAS[/** @type {keyof typeof CONSULTAS} */(chave)];
 });}
-module.exports={CONSULTAS,expandirConsultas};
+/** Sincroniza o perfil com seu contêiner sem depender de seletores relacionais.
+ * @param {Pick<HTMLElement,'hidden'>} painel @param {Pick<HTMLElement,'dataset'>} raiz
+ * @param {boolean} aberto
+ */
+function definirPerfilVisivel(painel,raiz,aberto){
+  painel.hidden=!aberto;
+  raiz.dataset.perfilAberto=String(aberto);
+}
+/** Estado explícito das ações expandidas; o evento toggle é emitido pelo details nativo.
+ * @param {Pick<HTMLElement,'dataset'>} acoes @param {boolean} aberto
+ */
+function definirOpcoesAbertas(acoes,aberto){acoes.dataset.opcoesAbertas=String(aberto);}
+module.exports={CONSULTAS,expandirConsultas,definirPerfilVisivel,definirOpcoesAbertas};

@@ -38,7 +38,7 @@
         </div>
         <div id="dashboard-resumo" aria-label="Resumo do acompanhamento"></div>
       </section>
-      <section id="painel-avaliados" class="painel" aria-labelledby="titulo" hidden>
+      <section id="painel-avaliados" data-perfil-aberto="false" class="painel" aria-labelledby="titulo" hidden>
 <div class="card cadastro-toolbar">
 <h2>Gerenciar avaliados</h2><div hidden="" id="av-acesso-atalho"><p>Abra o cadastro para consultar ou incluir avaliados.</p><a class="botao secundario" data-dados-seguranca="" href="#configuracoes">Abrir dados e segurança</a></div>
 
@@ -55,20 +55,20 @@
             <label for="av-nome">Nome * <input id="av-nome" type="text" maxlength="100" aria-describedby="av-nome-erro" required placeholder="Ex.: Pessoa Teste"><span id="av-nome-erro" class="muted"></span></label>
             <label for="av-turma">Turma ou grupo (opcional) <input id="av-turma" maxlength="80"></label><label for="av-nascimento">Data de nascimento (opcional) <input id="av-nascimento" type="date"></label>
             <label for="av-sexoSft">Sexo de referência para o SFT <select id="av-sexoSft"><option value="">Não informado</option><option value="masculino">Masculino</option><option value="feminino">Feminino</option></select></label>
-            <label for="av-objetivo" hidden>Objetivo anterior <textarea id="av-objetivo" maxlength="300" rows="2"></textarea></label>
+            <label class="campo-texto-longo" for="av-objetivo" hidden>Objetivo anterior <textarea id="av-objetivo" maxlength="300" rows="2"></textarea></label>
           </div></details>
           <details class="cadastro-secao"><summary>Saúde relatada <span>Condições e histórico</span></summary><div class="av-campos">
             <label for="av-dor">Relato de dor <select id="av-dor"><option value="">Não informado</option><option value="sim">Sim</option><option value="nao">Não</option></select></label>
-            <label for="av-restricoes">Restrições e condições relatadas <textarea id="av-restricoes" maxlength="1000" rows="3"></textarea></label>
-            <label for="av-medicamentos">Medicamentos relatados <textarea id="av-medicamentos" maxlength="1000" rows="3"></textarea></label>
-            <label for="av-historico">Histórico de atividade e condições relatadas <textarea id="av-historico" maxlength="1000" rows="3"></textarea></label>
-            <label for="av-cirurgias">Lesões e cirurgias relatadas <textarea id="av-cirurgias" maxlength="1000" rows="3"></textarea></label>
+            <label class="campo-texto-longo" for="av-restricoes">Restrições e condições relatadas <textarea id="av-restricoes" maxlength="1000" rows="3"></textarea></label>
+            <label class="campo-texto-longo" for="av-medicamentos">Medicamentos relatados <textarea id="av-medicamentos" maxlength="1000" rows="3"></textarea></label>
+            <label class="campo-texto-longo" for="av-historico">Histórico de atividade e condições relatadas <textarea id="av-historico" maxlength="1000" rows="3"></textarea></label>
+            <label class="campo-texto-longo" for="av-cirurgias">Lesões e cirurgias relatadas <textarea id="av-cirurgias" maxlength="1000" rows="3"></textarea></label>
           </div></details>
           <details class="cadastro-secao"><summary>Rotina e observações <span>Atividade e recuperação</span></summary><div class="av-campos">
             <label for="av-atividade">Nível de atividade <select id="av-atividade"><option value="">Não informado</option><option value="sedentario">Sedentário</option><option value="leve">Leve</option><option value="moderado">Moderado</option><option value="intenso">Intenso</option></select></label>
-            <label for="av-sono">Sono e recuperação relatados <textarea id="av-sono" maxlength="300" rows="2"></textarea></label>
-            <label for="av-rotina">Rotina e disponibilidade <textarea id="av-rotina" maxlength="1000" rows="3"></textarea></label>
-            <label for="av-observacoes">Observações <textarea id="av-observacoes" maxlength="1000" rows="3"></textarea></label>
+            <label class="campo-texto-longo" for="av-sono">Sono e recuperação relatados <textarea id="av-sono" maxlength="300" rows="2"></textarea></label>
+            <label class="campo-texto-longo" for="av-rotina">Rotina e disponibilidade <textarea id="av-rotina" maxlength="1000" rows="3"></textarea></label>
+            <label class="campo-texto-longo" for="av-observacoes">Observações <textarea id="av-observacoes" maxlength="1000" rows="3"></textarea></label>
           </div></details>
           <p class="muted">* Campo obrigatório. O registro de anamnese não representa diagnóstico, avaliação de risco ou liberação para exercício.</p>
           <div class="actions"><button type="submit">Salvar cadastro</button><button id="av-cancelar" type="button" class="secundario">Cancelar</button></div>

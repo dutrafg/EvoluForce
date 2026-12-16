@@ -4,6 +4,7 @@ const { clonar } = require('../nucleo/clonar.cjs');
 const { confirmarAcao } = require('./dialogos.cjs');
 
 const { exigirElemento } = require('./dom.cjs');
+const {definirOpcoesAbertas}=require('./layout.cjs');
 const { rotulo } = require('./fisica-ui.cjs');
 const { hojeCivil } = require('../avaliados/contrato.cjs');
 const { DOBRAS, CIRC, CAMPOS_BIA, idadeCivil, normalizar, calcular } = require('../fisica/contrato.cjs');
@@ -78,7 +79,7 @@ function iniciarSessao(doc, cadastro, voltar) {
     input.id = 'ses-campo-' + chave;
     input.type = tipo === 'decimal' ? 'text' : tipo;
     input.maxLength = tipo === 'decimal' ? 16 : 500;
-    if (tipo === 'decimal') input.inputMode = 'decimal';
+    if (tipo === 'decimal') {input.inputMode = 'decimal';label.classList.add('campo-decimal');}
     if (tipo === 'date' && chave==='data') input.max = hojeCivil(new Date());
     if(tipo==='date'&&chave==='proximaReavaliacao')input.min=c.data;
     input.value = chave === 'data' ? c.data : c.campos[chave] || '';
@@ -129,7 +130,7 @@ function iniciarSessao(doc, cadastro, voltar) {
     botao(grupo,'Somente observações',()=>{aplicar(Array.from({length:12},(_,i)=>COLETA_ATUAL.includes(i+2)?(usadas[i]?'1':'0'):base[i]).join(''));});
     for(const i of COLETA_ATUAL){
       const label=doc.createElement('label'),controle=doc.createElement('input');
-      controle.type='checkbox';controle.checked=m[i-2]==='1';controle.disabled=usadas[i-2]&&controle.checked;
+      label.classList.add('campo-opcao');controle.type='checkbox';controle.checked=m[i-2]==='1';controle.disabled=usadas[i-2]&&controle.checked;
       label.append(controle,ETAPAS[i]);grupo.append(label);
       controle.addEventListener('change',()=>{aplicar(m.slice(0,i-2)+(controle.checked?'1':'0')+m.slice(i-1));});
     }
@@ -243,6 +244,7 @@ function iniciarSessao(doc, cadastro, voltar) {
     }
     const acoes = el('acoes');
     acoes.replaceChildren();
+    definirOpcoesAbertas(acoes,false);
     botao(acoes, 'Voltar', () => navegar(ativas[indice - 1]), etapa > 0);
     if (indice < ativas.length - 1) {
       botao(acoes, 'Próximo', () => navegar(ativas[indice + 1])).className='';
@@ -252,6 +254,7 @@ function iniciarSessao(doc, cadastro, voltar) {
     }
     if (!c.auditoria) botao(acoes, 'Salvar rascunho', () => void gravar('rascunho'));
     const mais=doc.createElement('details');mais.className='sessao-opcoes';
+    mais.addEventListener('toggle',()=>{if(mais.parentElement===acoes)definirOpcoesAbertas(acoes,mais.open);});
     const resumo=doc.createElement('summary');resumo.textContent='Mais opções';mais.append(resumo);
     botao(mais, 'Voltar ao perfil', async () => {
       if (c.auditoria) {
@@ -280,7 +283,7 @@ function iniciarSessao(doc, cadastro, voltar) {
       configurarEtapas(c);
     } else if (etapa === 1) {
       const label=doc.createElement('label'),texto=doc.createElement('textarea');
-      texto.id='ses-campo-relatoProfissional';texto.rows=8;texto.maxLength=4000;
+      label.classList.add('campo-texto-longo');texto.id='ses-campo-relatoProfissional';texto.rows=8;texto.maxLength=4000;
       texto.value=c.campos.relatoProfissional||'';texto.placeholder='Registre os achados, condições de execução, limitações e seu parecer sobre a avaliação.';
       texto.oninput=()=>{c.campos.relatoProfissional=texto.value;alterou();};
       label.append('Relato e observações da avaliação',texto);conteudo.append(label);

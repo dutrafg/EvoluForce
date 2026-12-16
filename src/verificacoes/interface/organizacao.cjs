@@ -1,6 +1,6 @@
 // @ts-check
 'use strict';
-const {CONSULTAS,expandirConsultas}=require('../../interface/layout.cjs');
+const {CONSULTAS,expandirConsultas,definirPerfilVisivel,definirOpcoesAbertas}=require('../../interface/layout.cjs');
 const {filtrarTurma,contarNomes}=require('../../interface/avaliados/lista.cjs');
 const {criarCadastro}=require('../../avaliados/cadastro.cjs');
 const entrada=require('../../avaliados/ensaio/index.cjs');
@@ -16,5 +16,15 @@ module.exports=[
    return itens.length===3&&filtrados.length===2&&contarNomes(itens).get('Pessoa A')===2&&contarNomes(filtrados).get('Pessoa A')===1;
  }],
  ['OTIM04','CSS e navegação compartilham o breakpoint compacto',()=>expandirConsultas('@media --ef-compacto { a{} }')==='@media '+CONSULTAS.compacto+' { a{} }'],
- ['OTIM05','Entrada de ensaio mantém compatibilidade e isolamento',()=>entrada.abrirEnsaioInterface===legado.abrirEnsaioInterface&&entrada.ID_ENSAIO_INTERFACE===legado.ID_ENSAIO_INTERFACE]
+ ['OTIM05','Entrada de ensaio mantém compatibilidade e isolamento',()=>entrada.abrirEnsaioInterface===legado.abrirEnsaioInterface&&entrada.ID_ENSAIO_INTERFACE===legado.ID_ENSAIO_INTERFACE],
+ ['OTIM06','Interface sincroniza visibilidade do perfil sem seletor relacional',()=>{
+   const painel={hidden:true},raiz={dataset:{perfilAberto:'false'}};
+   definirPerfilVisivel(painel,raiz,true);const abriu=!painel.hidden&&raiz.dataset.perfilAberto==='true';
+   definirPerfilVisivel(painel,raiz,false);return abriu&&painel.hidden&&raiz.dataset.perfilAberto==='false';
+ }],
+ ['OTIM07','Interface sincroniza expansão das ações da avaliação',()=>{
+   const acoes={dataset:{opcoesAbertas:'false'}};definirOpcoesAbertas(acoes,true);
+   const abriu=acoes.dataset.opcoesAbertas==='true';definirOpcoesAbertas(acoes,false);
+   return abriu&&acoes.dataset.opcoesAbertas==='false';
+ }]
 ];

@@ -1,6 +1,7 @@
 // @ts-check
 'use strict';
 const {criarAbas}=require('../abas.cjs');
+const {definirPerfilVisivel}=require('../layout.cjs');
 const {normalizarMotivo}=require('../../fisica/contrato.cjs');
 const {mostrarFuncionais}=require('../funcional-ui.cjs');
 const {mostrarMuscular}=require('../muscular-ui.cjs');
@@ -29,10 +30,11 @@ function criarPerfil(doc,contexto){
   const {base,ocupado,geracao,campos,botao,fechar,limparRelatorio,pdfSessao,focar,informar,mudou,abrir,abrirFisica,abrirRevisao,abrirAnalise,abrirRascunho,operar,alterar}=contexto;
   const el=(/** @type {string} */ id)=>exigirElemento(doc,'av-'+id,HTMLElement);
   const bot=(/** @type {string} */ id)=>exigirElemento(doc,'av-'+id,HTMLButtonElement);
-  const painel=el('perfil'),painelDados=el('perfil-dados');
+  const painel=el('perfil'),painelDados=el('perfil-dados'),raiz=exigirElemento(doc,'painel-avaliados',HTMLElement);
+  definirPerfilVisivel(painel,raiz,false);
   /** @type {((nome:string)=>boolean)|null} */ let navegarPerfil=null;
   /** @type {(()=>void)|null} */ let atualizarPerfilAberto=null;
-  function fecharPerfil() { navegarPerfil=null;atualizarPerfilAberto=null;bot('trabalho-atalho').hidden=true;el('confirmacao-sessao').hidden=true;limparRelatorio();painel.hidden = true; painelDados.replaceChildren(); }
+  function fecharPerfil() { navegarPerfil=null;atualizarPerfilAberto=null;bot('trabalho-atalho').hidden=true;el('confirmacao-sessao').hidden=true;limparRelatorio();definirPerfilVisivel(painel,raiz,false); painelDados.replaceChildren(); }
   /** Exibe perfil integral sem interpretar textos como HTML ou inferir diagnóstico. @param {Avaliado} registro */
   function mostrarPerfil(registro) {
     el('confirmacao-sessao').hidden=true;limparRelatorio();fechar(); painelDados.replaceChildren();
@@ -182,7 +184,7 @@ function criarPerfil(doc,contexto){
       raiz.dataset.analisePerfil=tipo;areas[j+2].append(raiz);return raiz;
     });
     areas[4].append(botao('Abrir avaliações para emitir PDF',()=>selecionarAba(1)));
-    selecionarAba(0);painel.hidden=false; focar(el('perfil-titulo'));
+    selecionarAba(0);definirPerfilVisivel(painel,raiz,true); focar(el('perfil-titulo'));
   }
   /** Abre a ficha confirmada mais recente, por UUID. @param {string} id */
   function abrirPerfilPorId(id) {

@@ -67,8 +67,8 @@ function html(pwa = false, teste = false) {
   const tema = `(function(){try{const t=localStorage.getItem('evoluforce.aparencia.v1');if(['claro','escuro','sistema'].includes(t))document.documentElement.dataset.tema=t;}catch{}})();`;
   template=template.replace('<!-- EF_TEMA -->','<script>'+tema+'</script>');
   // Mantém os tokens escuros em uma fonte única, preservando a precedência original.
-  const temaEscuro = arquivo => { const tokens=fs.readFileSync(path.join(__dirname, arquivo),'utf8'); return '@media (prefers-color-scheme: dark) { :root:not([data-tema="claro"]) {\n'+tokens+'} }\n:root[data-tema="escuro"] {\n'+tokens+'}'; };
-  const estilo = expandirConsultas(fs.readFileSync(path.join(__dirname, 'estilos.css'), 'utf8')).replace('/* EF_TEMA_ESCURO */',temaEscuro('tema-escuro.css')).replace('/* EF_TEMA_ESCURO_ESTADOS */',temaEscuro('tema-escuro-estados.css'));
+  const temaEscuro = () => { const tokens=fs.readFileSync(path.join(__dirname, 'tema-escuro.css'),'utf8'); return '@media (prefers-color-scheme: dark) { :root:not([data-tema="claro"]) {\n'+tokens+'} }\n:root[data-tema="escuro"] {\n'+tokens+'}'; };
+  const estilo = expandirConsultas(fs.readFileSync(path.join(__dirname, 'estilos.css'), 'utf8')).replace('/* EF_TEMA_ESCURO */',temaEscuro());
   template = template.replace('<!-- EF_ESTILOS -->', estilo);
   const politica = "default-src 'none'; script-src 'sha256-" + hash(script) + "' 'sha256-" + hash(tema) + "'; style-src 'sha256-" + hash(estilo) +
     "'; connect-src " + (pwa || teste ? "'self'" : "'none'") + "; worker-src " + (pwa ? "'self'" : "'none'") +

@@ -1,6 +1,6 @@
 # EvoluForce
 
-Versão de inspeção F20-CONT13, 0.20.49-cont.13. Aplicativo local de avaliação física, muscular e funcional com acompanhamento longitudinal e relatórios. O uso com dados pessoais e instrumentos reais permanece condicionado à homologação externa.
+Versão de inspeção F20-CONT14, 0.20.49-cont.14. Aplicativo local de avaliação física, muscular e funcional com acompanhamento longitudinal e relatórios. O uso com dados pessoais e instrumentos reais permanece condicionado à homologação externa.
 
 ## Inspeção
 
@@ -109,3 +109,7 @@ A Biblioteca tolera áreas ausentes ou adicionais e mantém as seções disponí
 ## CONT13 — Modularização e responsividade
 
 A interface de avaliados tem componentes próprios para editor, perfil, CSV, PDF, filtros e arquivo de trabalho. O armazenamento de ensaio e os casos do diagnóstico estão agrupados por responsabilidade, com fachadas para as importações antigas. A build expande as consultas de layout de `src/interface/layout.cjs`; não abra a folha CSS fonte como distribuição independente. O diagnóstico mantém todos os casos anteriores. Consulte `docs/RELATORIO-EVOLUFORCE-CONT13.md`. Valide com `npm run build`, `node --test tests/cont13.test.cjs` e `python tools/validar-navegacao-cont13.py`. Canal de inspeção, sem dados reais.
+
+## CONT14 — Padronização visual e compatibilidade
+
+O tema escuro tem uma única fonte de tokens em `tools/tema-escuro.css`, aplicada na build aos modos automático e explícito. O perfil, os campos e o menu de ações usam estados/classes explícitos sem depender de `:has()`. Permanecem as regras de prioridade necessárias à ocultação, impressão e movimento reduzido. A navegação dos sete módulos foi preservada. Valide com `npm run build`, `node --test tests/cont14.test.cjs`, `python tools/validar-navegacao-cont14.py` e `python tools/validar-temas-cont14.py` (Playwright Python e Chromium). A comparação com a CONT13 recebe o caminho do HTML anterior como argumento opcional. Consulte `docs/RELATORIO-EVOLUFORCE-CONT14.md`. Canal de inspeção; produção bloqueada.

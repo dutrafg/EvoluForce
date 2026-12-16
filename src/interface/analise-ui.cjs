@@ -148,7 +148,7 @@ function criarAnalise(doc,cadastro,raiz,rota,modoPerfil=false,soRelatorio=false,
     const rel=doc.createElement('fieldset'),t=doc.createElement('legend');rel.className='analise-relatorio';t.textContent='Relatório PDF';rel.append(t);raiz.append(rel);
     const chave=aluno+'|'+rota;if(contextoParecer!==chave){parecer='';contextoParecer=chave;}
     const pl=doc.createElement('label'),pa=doc.createElement('textarea');pa.maxLength=3000;pa.value=parecer;pa.oninput=()=>{parecer=pa.value;};pl.append('Parecer técnico opcional',pa);rel.append(pl);
-    for(const grupo of areas){const l=doc.createElement('label'),c=doc.createElement('input');c.type='checkbox';c.checked=grupos.includes(grupo);c.onchange=()=>{grupos=c.checked?[...grupos,grupo]:grupos.filter(g=>g!==grupo);};l.append(c,nomeArea(grupo));rel.append(l);}
+    for(const grupo of areas){const l=doc.createElement('label'),c=doc.createElement('input');l.classList.add('campo-opcao');c.type='checkbox';c.checked=grupos.includes(grupo);c.onchange=()=>{grupos=c.checked?[...grupos,grupo]:grupos.filter(g=>g!==grupo);};l.append(c,nomeArea(grupo));rel.append(l);}
     const tipo=doc.createElement('select'),tl=doc.createElement('label');tl.append('Tipo de relatório',tipo);for(const [v,n] of [['periodo','Período selecionado'],['individual','Sessão atual'],['comparativo','Comparativo'],['forca','Força muscular'],['funcional','Funcional']])opcao(tipo,v,n);tipo.value=tipoRelatorio;tipo.onchange=()=>{tipoRelatorio=tipo.value;};rel.append(tl);
     const sessaoPdf=doc.createElement('select'),sl=doc.createElement('label');sl.append('Sessão para relatório individual',sessaoPdf);
     for(const d of dados)opcao(sessaoPdf,d.id,d.data+' · '+d.id.slice(-6));
@@ -157,7 +157,7 @@ function criarAnalise(doc,cadastro,raiz,rota,modoPerfil=false,soRelatorio=false,
     sessaoPdf.onchange=()=>{sessaoRelatorio=sessaoPdf.value;};rel.append(sl);
     const detalhes=doc.createElement('details'),titulo=doc.createElement('summary');titulo.textContent='Selecionar indicadores do PDF';detalhes.append(titulo);rel.append(detalhes);
     for(const g of todosGrupos){
-      const l=doc.createElement('label'),c=doc.createElement('input');c.type='checkbox';c.checked=indicadoresRelatorio===null||indicadoresRelatorio.has(g.indicador.chave);
+      const l=doc.createElement('label'),c=doc.createElement('input');l.classList.add('campo-opcao');c.type='checkbox';c.checked=indicadoresRelatorio===null||indicadoresRelatorio.has(g.indicador.chave);
       c.onchange=()=>{if(indicadoresRelatorio===null)indicadoresRelatorio=new Set(todosGrupos.map(x=>x.indicador.chave));
         if(c.checked)indicadoresRelatorio.add(g.indicador.chave);else indicadoresRelatorio.delete(g.indicador.chave);};
       l.append(c,g.indicador.nome+' · '+descreverOrigem(g.indicador.origem));detalhes.append(l);
