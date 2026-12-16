@@ -11,3 +11,4 @@ coverage/
 backups/
 .DS_Store
 Thumbs.db
+dist-candidato/

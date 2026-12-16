@@ -2,7 +2,7 @@
 'use strict';
 const { normalizarEnvelope, envelopesIguais, decodificar } = require('../seguranca/envelope.cjs');
 /** @typedef {import('../seguranca/envelope.cjs').Envelope} Envelope */
-const NOME = 'evoluforce-f05-cadastro-ensaio-v1';
+const NOME = require('../nucleo/distribuicao.cjs').bancoCadastro;
 const {idValido}=require('../armazenamento/contrato.cjs');
 const PREFIXO_ENSAIO=NOME+'-diagnostico-';
 /** Abre somente o banco de cadastro fictício estável. @param {IDBFactory} fabrica @param {string} [idEnsaio] @returns {Promise<IDBDatabase>} */

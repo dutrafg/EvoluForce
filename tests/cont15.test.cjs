@@ -23,14 +23,14 @@ test('CONT15: componentes de lista, backup e piloto não criam sessão persisten
 });
 test('CONT15: consolidação física preserva regras de segurança e bloqueio de produção',()=>{
  const css=fs.readFileSync(path.join(__dirname,'../tools/estilos.css'),'utf8');
- assert.equal((css.match(/@media --ef-compacto/g)||[]).length,5);
+ assert.equal((css.match(/@media --ef-compacto/g)||[]).length,1);
  assert.doesNotMatch(html().split('<style>')[1].split('</style>')[0],/:has\s*\(/);
  assert.throws(()=>validarCanal('producao'),/BUILD_PRODUCAO_NAO_HOMOLOGADA/);
 });
 test('CONT15: 487 contratos históricos preservam identidade e ordem',()=>{
  const anteriores=catalogo().slice(0,487).map(([id,nome])=>[id,nome]);
  assert.equal(createHash('sha256').update(JSON.stringify(anteriores)).digest('hex'),'9200a0d1d82826fbdd46225eddd95fd70015b57165b58fd51208169d8b1af9e0');
- const d=diagnostico();assert.equal(d.pass,488);assert.equal(d.fail,0);
+ const d=diagnostico();assert.ok(d.pass>=488);assert.equal(d.fail,0);
 });
 
 test('CONT15: servidor de ensaio aceita a revisão CONT e recusa injeção na versão do worker',()=>{

@@ -5,6 +5,8 @@ const {filtrarTurma,contarNomes,paginar}=require('../../interface/avaliados/list
 const {criarCadastro}=require('../../avaliados/cadastro.cjs');
 const entrada=require('../../avaliados/ensaio/index.cjs');
 const legado=require('../../avaliados/acesso-incremental-ensaio.cjs');
+const distribuicao=require('../../nucleo/distribuicao.cjs');
+const {NOME}=require('../../avaliados/persistencia.cjs');
 /** @type {[string,string,()=>boolean][]} */
 module.exports=[
  ['OTIM03','Interface filtra turmas sem alterar a lista e distingue homônimos',()=>{
@@ -30,5 +32,7 @@ module.exports=[
  ['OTIM08','Paginação recalcula a última página após remoção ou filtro',()=>{
    const cheia=paginar(51,1),reduzida=paginar(50,1),vazia=paginar(0,2);
    return cheia.paginas===2&&cheia.inicio===50&&reduzida.indice===0&&vazia.paginas===1&&vazia.indice===0;
- }]
+ }],
+ ['OTIM09','Canal de distribuição usa banco próprio e piloto restrito à inspeção',()=>Object.isFrozen(distribuicao)&&NOME===distribuicao.bancoCadastro&&
+   (distribuicao.canal==='inspecao'?distribuicao.piloto&&NOME==='evoluforce-f05-cadastro-ensaio-v1':!distribuicao.piloto&&NOME==='evoluforce-candidato-cadastro-v1')]
 ];

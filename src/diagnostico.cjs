@@ -84,7 +84,7 @@ function diagnostico() {
   const resultados = executarVerificacoes(catalogo());
 
   return {
-    ...versao,
+    ...versao, canal:require('./nucleo/distribuicao.cjs').canal,
     escopo: 'funções puras, núcleo de arquitetura e política PWA e preferências visuais e contratos e migrações relacionais em sandbox sintético; contratos de envelopes criptográficos; contratos de cadastro, anamnese, reserva permanente, avaliações físicas e restauração conservadora, catálogo de equipamentos e protocolos; Web Crypto e IndexedDB real testados separadamente',
     categorias: ['Núcleo', 'Cálculos', 'Navegação', 'Interface', 'Acessibilidade', 'Armazenamento', 'Integridade', 'Identidade', 'Migrações', 'Criptografia', 'Backup', 'Restauração', 'PWA', 'Desempenho', 'Segurança', 'Cadastro e anamnese', 'Bioimpedância', 'Adipometria e antropometria', 'Equipamentos e protocolos', 'Sessões e rascunhos', 'Força isométrica e preensão sintéticas', 'Simetria, motor científico, mobilidade, funcional e resistência', 'Mapas e questionários', 'Evolução e Estatística', 'Relatórios'],
     homologacaoExterna: { status: 'WARN', motivo: 'IndexedDB, acessibilidade, PWA e desempenho exigem os ensaios externos do projeto.' },

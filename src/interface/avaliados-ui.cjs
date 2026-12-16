@@ -13,7 +13,7 @@ const { criarCadastro } = require('../avaliados/cadastro.cjs');
 const { abrirBanco, criarPersistenciaCadastro } = require('../avaliados/persistencia.cjs');
 const { abrirLocal, migrarLocal, geradorTemporario, resgatarLocal, abrirProtegido, protegerLocal } = require('../avaliados/acesso-local.cjs');
 const { abrirServico } = require('../avaliados/servico.cjs');
-const {criarEnsaio}=require('./avaliados/ensaio-ui.cjs');
+const distribuicao=require('../nucleo/distribuicao.cjs');
 const {senhaValida}=require('../seguranca/envelope.cjs');
 const { hojeCivil } = require('../avaliados/contrato.cjs');
 /** @typedef {import('../avaliados/cadastro.cjs').Avaliado} Avaliado */
@@ -52,7 +52,7 @@ function iniciarAvaliados(doc, mudou = () => {}, abrirFisica = () => {}, abrirRe
   function renderSessao() {
     mostrarCapacidade();
     el('ensaio-banner').hidden=!ensaioIncremental;bot('ensaio-sair').hidden=!ensaioIncremental;
-    for(const id of ['ensaio-criar','ensaio-abrir','ensaio-migrar'])bot(id).hidden=ensaioIncremental||!seguro;
+    for(const id of ['ensaio-criar','ensaio-abrir','ensaio-migrar'])bot(id).hidden=!distribuicao.piloto||ensaioIncremental||!seguro;
     const aberta = !!(servico || memoria);
     el('acesso').hidden = aberta; el('acoes').hidden = !aberta; el('listagem').hidden = !aberta; el('backup').hidden = !servico;
     bot('atualizar').hidden = !servico; bot('bloquear').hidden = !memoria && !protegido&&!ensaioIncremental; bot('bloquear').textContent=ensaioIncremental?'Encerrar ensaio incremental':protegido?'Bloquear cadastro':'Encerrar teste temporário'; el('protecao').hidden=!servico||protegido;
@@ -145,9 +145,9 @@ function iniciarAvaliados(doc, mudou = () => {}, abrirFisica = () => {}, abrirRe
     for(const campo of ['senha','nova-senha','confirma-senha','senha-backup','senha-exportar','senha-resgate','arquivo','ensaio-senha','ensaio-origem','ensaio-arquivo']) inp(campo).value='';
     renderSessao();
   }
-  const {sairEnsaio}=criarEnsaio(doc,{seguro,ativo:()=>ensaioIncremental,ocupado:()=>ocupado,geracao:()=>geracao,podeGerenciarArquivo,editorAberto:()=>editor.open,trabalhoSujo:()=>trabalhoSujo,hoje,operar,
+  const {sairEnsaio}=distribuicao.piloto?require('./avaliados/ensaio-ui.cjs').criarEnsaio(doc,{seguro,ativo:()=>ensaioIncremental,ocupado:()=>ocupado,geracao:()=>geracao,podeGerenciarArquivo,editorAberto:()=>editor.open,trabalhoSujo:()=>trabalhoSujo,hoje,operar,
     selecionar(novo){encerrarSessao();servico=novo.servico;banco=novo.banco;ensaioIncremental=true;protegido=true;},
-    encerrarSessao,abrirCadastroLocal,renderSessao,informar});
+    encerrarSessao,abrirCadastroLocal,renderSessao,informar}):{sairEnsaio:()=>{}};
   function iniciarTemporario() {
     if(ocupado || seguro || !uuidDisponivel || memoria) return;
     memoria=criarCadastro(geradorTemporario(crypto),hoje); bot('temporario').hidden=true; renderSessao();

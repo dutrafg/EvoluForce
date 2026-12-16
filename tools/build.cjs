@@ -7,9 +7,14 @@ const root = path.resolve(__dirname, '..');
 const src = path.join(root, 'src');
 const identidade = require('../src/nucleo/versao.cjs');
 const {expandirConsultas}=require('../src/interface/layout.cjs');
-/** Produção permanece bloqueada até a homologação independente. */
+const perfilInspecao = require('../src/nucleo/distribuicao.cjs');
+const perfilCandidato = Object.freeze({canal:'candidato', piloto:false,
+  bancoCadastro:'evoluforce-candidato-cadastro-v1'});
+/** Produção permanece bloqueada até a homologação independente.
+ * O candidato é compilável para QA, não constitui autorização de produção.
+ */
 function validarCanal(canal = identidade.canal) {
-  if (canal !== 'inspecao' || identidade.canal !== 'inspecao') throw new Error('BUILD_PRODUCAO_NAO_HOMOLOGADA');
+  if (!['inspecao','candidato'].includes(canal) || identidade.canal !== 'inspecao') throw new Error('BUILD_PRODUCAO_NAO_HOMOLOGADA');
   return canal;
 }
 
@@ -19,12 +24,18 @@ function arquivos(dir) {
     ? arquivos(path.join(dir, e.name)) : e.name.endsWith('.cjs') ? [path.join(dir, e.name)] : []).sort();
 }
 /** Monta o carregador local sem dependências de rede. */
-function montar(expor = false) {
-  validarCanal();
-  const modulos = arquivos(src).filter(f => f !== path.join(src, 'relatorios/fonte-unicode.cjs')).map(f => {
+function montar(expor = false, canal = identidade.canal) {
+  validarCanal(canal);
+  if (expor && canal !== 'inspecao') throw new Error('HARNESS_RESTRITO_INSPECAO');
+  const perfil = canal === 'candidato' ? perfilCandidato : perfilInspecao;
+  const exclusivos = new Set(['interface/avaliados/ensaio-ui.cjs', 'interface/backup-ui.cjs', 'interface/armazenamento-ui.cjs']);
+  const modulos = arquivos(src).filter(f => f !== path.join(src, 'relatorios/fonte-unicode.cjs'))
+    .filter(f => perfil.piloto || !exclusivos.has(path.relative(src,f).split(path.sep).join('/'))).map(f => {
     const id = path.relative(src, f).split(path.sep).join('/');
     // A fonte original permanece no repositório; apenas o recurso comprimido é distribuído.
-    const codigo = id === 'relatorios/recurso-fonte.cjs'
+    const codigo = id === 'nucleo/distribuicao.cjs'
+      ? 'module.exports = Object.freeze(' + JSON.stringify(perfil) + ');\n'
+      : id === 'relatorios/recurso-fonte.cjs'
       ? 'module.exports = Object.freeze(' + JSON.stringify(require(f)) + ');\n'
       : fs.readFileSync(f, 'utf8');
     return JSON.stringify(id) + ': function(require, module) {\n/* EF_MODULO_INICIO:' + id + ' */\n' + codigo + '/* EF_MODULO_FIM */\n}';
@@ -57,9 +68,17 @@ function montar(expor = false) {
   })();`;
 }
 /** Atualiza os hashes CSP para o conteúdo exato de cada distribuição. */
-function html(pwa = false, teste = false) {
+function html(pwa = false, teste = false, canal = identidade.canal) {
+  validarCanal(canal);
   let template = fs.readFileSync(path.join(__dirname, 'template.html'), 'utf8');
-  const script = montar(teste).replace(/<\/script/gi, '<\\/script');
+  const script = montar(teste, canal).replace(/<\/script/gi, '<\\/script');
+  if (canal === 'candidato') {
+    template = template.replace('Versão de inspeção · somente dados fictícios · não utilizar para decisões clínicas',
+      'Candidato à produção · não homologado · somente dados fictícios');
+    // O piloto manual fica fora da navegação e sem listeners; os casos do diagnóstico permanecem.
+    template = template.replace('<details class="config-avancado" id="ensaios-manuais">',
+      '<details class="config-avancado" id="ensaios-manuais" hidden inert>');
+  }
   const hash = s => crypto.createHash('sha256').update(s).digest('base64');
   // Recusa IDs estáticos duplicados antes de gerar qualquer distribuição.
   const ids = [...template.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
@@ -82,21 +101,30 @@ function html(pwa = false, teste = false) {
 /** Grava os arquivos da entrega sem timestamps no conteúdo. */
 function build(canal = identidade.canal) {
   validarCanal(canal);
-  const dist = path.join(root, 'dist');
+  const dist = path.join(root, canal === 'candidato' ? 'dist-candidato' : 'dist');
   fs.rmSync(dist, { recursive: true, force: true });
   fs.mkdirSync(path.join(dist, 'pwa'), { recursive: true });
-  fs.writeFileSync(path.join(dist, `EvoluForce-${identidade.fase}-${identidade.revisao}-TESTE.html`), html());
-  fs.writeFileSync(path.join(dist, 'pwa/index.html'), html(true));
-  fs.writeFileSync(path.join(dist, 'harness.html'), html(false, true));
+  const rotulo = canal === 'candidato' ? 'CANDIDATO' : 'TESTE';
+  fs.writeFileSync(path.join(dist, `EvoluForce-${identidade.fase}-${identidade.revisao}-${rotulo}.html`), html(false,false,canal));
+  fs.writeFileSync(path.join(dist, 'pwa/index.html'), html(true,false,canal));
+  if (canal === 'inspecao') fs.writeFileSync(path.join(dist, 'harness.html'), html(false,true,canal));
   for (const nome of ['manifest.webmanifest', 'icone-192.png', 'icone-512.png', 'icone-maskable-512.png']) {
     fs.copyFileSync(path.join(root, 'public', nome), path.join(dist, 'pwa', nome));
+  }
+  if (canal === 'candidato') {
+    const manifesto = path.join(dist,'pwa','manifest.webmanifest');
+    const dados = JSON.parse(fs.readFileSync(manifesto,'utf8'));
+    dados.id='./candidato'; dados.name='EvoluForce — candidato não homologado';
+    dados.short_name='EF candidato';
+    fs.writeFileSync(manifesto, JSON.stringify(dados,null,2)+'\n');
   }
   // Compartilha a política já testada com o worker gerado, sem duplicar regras.
   const politica = fs.readFileSync(path.join(src, 'pwa/politica.cjs'), 'utf8')
     .replace(/^.*module\.exports.*$/m, '');
   const worker = fs.readFileSync(path.join(root, 'public/sw.js'), 'utf8');
   if (!worker.includes("PREFIXO + '" + identidade.versao + "'")) throw new Error('VERSAO_WORKER_DIVERGENTE');
-  fs.writeFileSync(path.join(dist, 'pwa/sw.js'), worker.replace('/* POLITICA */', politica));
+  fs.writeFileSync(path.join(dist, 'pwa/sw.js'), worker.replace('/* POLITICA */', politica).replace("PREFIXO + '" + identidade.versao + "'",
+    "PREFIXO + '" + identidade.versao + (canal === 'candidato' ? '-candidato' : '') + "'"));
 }
 if (require.main === module) {
   const args = process.argv.slice(2);

@@ -71,7 +71,7 @@ async function executarModo(modo,controle){
   const cancelado=resultados.length+externos.length!==total||controle.cancelado();
   const categorias=/** @type {Record<string,{pass:number,fail:number,blocked:number}>} */({});
   for(const r of [...resultados,...externos]){const grupo=r.id.replace(/[0-9]+$/,'');const c=categorias[grupo]||{pass:0,fail:0,blocked:0};if(r.status==='PASS')c.pass++;else if(r.status==='FAIL')c.fail++;else if(r.status==='BLOCKED')c.blocked++;categorias[grupo]=c;}
-  return {...versao,modo,cancelado,categorias,dominios:agrupar([...resultados,...externos]),executados:resultados.length+externos.length,total,resultados,externos,
+  return {...versao,canal:require('./nucleo/distribuicao.cjs').canal,modo,cancelado,categorias,dominios:agrupar([...resultados,...externos]),executados:resultados.length+externos.length,total,resultados,externos,
     pass:[...resultados,...externos].filter(r=>r.status==='PASS').length,fail:[...resultados,...externos].filter(r=>r.status==='FAIL').length,blocked:externos.filter(r=>r.status==='BLOCKED').length,
     limites:['Verificações internas sintéticas.','Instalação, leitores de tela e qualificação física exigem ensaios externos.']};
 }

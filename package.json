@@ -1,10 +1,11 @@
 {
   "name": "evoluforce",
-  "version": "0.20.49-cont.15",
+  "version": "0.20.49-cont.16",
   "private": true,
   "description": "Fundação modular de avaliação física",
   "scripts": {
     "build": "node tools/build.cjs",
+    "build:candidato": "node tools/build.cjs --canal=candidato",
     "test": "node --test --test-concurrency=1 tests/*.test.cjs",
     "lint": "eslint src tools tests",
     "typecheck": "tsc --noEmit && node tools/build.cjs && tsc --allowJs --checkJs --strict --noEmit --target ES2022 --lib ES2022,WebWorker --skipLibCheck dist/pwa/sw.js",
