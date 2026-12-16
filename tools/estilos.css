@@ -706,13 +706,7 @@ dialog .actions { justify-content: flex-end; margin-bottom: 0; }
 #ses-estado[data-gravacao="pendente"]::before { background: var(--acento); }
 #ses-campos fieldset fieldset { border-width: 0 0 1px; border-radius: 0; background: transparent; }
 #ses-campos fieldset fieldset:last-of-type { border-bottom-width: 0; }
-@media --ef-compacto {
-  #ses-acoes > button, #ses-acoes > .sessao-opcoes { flex: 1 1 calc(50% - 8px); min-width: 0; }
-  #ses-acoes > button:not(.secundario):not(.perigo) { flex: 1 1 calc(50% - 8px); min-width: 0; }
-  .sessao-opcoes summary { padding: 11px 8px; text-align: center; }
-  #ses-acoes[data-opcoes-abertas="true"] { position: static; }
-  :is(input,select,textarea,button,a[href],summary):focus-visible { scroll-margin-bottom: 170px; }
-}
+
 
 /* F20-r14: coleta bilateral e ordem fixa dos cartões SFT. */
 .forca-lados{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start;}
@@ -738,7 +732,7 @@ dialog .actions { justify-content: flex-end; margin-bottom: 0; }
   .shell[data-lateral="recolhida"] :is(.marca-texto,.versao,#menu a span,#menu .menu-nova span,#lateral-recolher span) { display:none; }
   .shell[data-lateral="recolhida"] :is(#menu a,#menu .menu-nova,#lateral-recolher) { justify-content:center; padding:12px 6px; }
 }
-@media --ef-compacto { #lateral-recolher { display:none; } }
+
 .cadastro-secao { border:1px solid var(--borda); border-radius:14px; background:var(--superficie); margin:12px 0; padding:0; }
 .cadastro-secao summary { padding:14px; font-weight:700; min-height:48px; cursor:pointer; }
 .cadastro-secao summary span { display:block; font-size:.79rem; color:var(--muted); font-weight:450; margin:3px 0 0 16px; }
@@ -768,15 +762,7 @@ dialog .actions { justify-content: flex-end; margin-bottom: 0; }
 #av-lista .av-item { background:var(--superficie); }
 #av-lista .av-item .actions button { flex:1 1 auto; }
 #ses-acoes { box-shadow:0 -8px 18px -16px #0007; }
-@media --ef-compacto {
-  #ses-campos .forca-lado { padding:12px; }
-  #ses-campos .teste-posicao .teste-disponivel { padding:10px; gap:8px; }
-  #ses-campos .teste-posicao .teste-disponivel strong { gap:7px; }
-  #ses-campos .teste-posicao[data-protocolo^="sft-"] .teste-disponivel strong::before { flex-basis:26px; height:26px; }
-  #ses-campos .teste-posicao .teste-disponivel button { min-width:76px; }
-  .cadastro-secao .av-campos { padding:12px; }
-  .relatorio-previa { padding:14px; }
-}
+
 
 /* Faixa semanal autônoma: evita esticar cartões de indicadores adjacentes. */
 .dashboard-semana { display:flex; align-items:center; justify-content:space-between; gap:12px; color:var(--ativo); padding:12px 16px; margin-bottom:14px; }
@@ -784,18 +770,7 @@ dialog .actions { justify-content: flex-end; margin-bottom: 0; }
 .dashboard-semana span { color:var(--muted); font-size:.82rem; font-weight:600; }
 .dashboard-kpi { grid-template-rows:23px auto 1fr; gap:7px; }
 .destaque h2 { margin:0 0 6px; }
-@media --ef-compacto {
-  .dashboard-kpi small { min-height:2.3em; }
-  .dashboard-semana { padding:10px 12px; }
-  .dashboard-semana span { font-size:.76rem; }
-  body[data-rota="avaliacao-unificada"] .cabecalho { margin-bottom:10px; }
-  body[data-rota="avaliacao-unificada"] #titulo { font-size:1.4rem; margin:4px 0; }
-  .sessao-identidade { gap:4px; }
-  .sessao-progresso { padding:8px 0; margin-bottom:8px; }
-  #ses-etapa { margin:12px 0 4px; }
-  #ses-campos .teste-posicao .teste-disponivel { min-height:60px; }
-  #ses-acoes { padding:8px 0; gap:6px; }
-}
+
 
 /* F20-r16 — componentes de leitura e hierarquia; tokens seguem a preferência do sistema. */
 :root {
@@ -841,7 +816,33 @@ dialog .actions { justify-content: flex-end; margin-bottom: 0; }
 #ses-campos .forca-lado[data-lado="esquerdo"] { border-top:3px solid var(--acento); }
 #ses-campos .forca-lado[data-lado="esquerdo"] h3::before { background:var(--acento-suave); color:var(--texto); }
 #menu a[aria-current="page"] { box-shadow:inset 3px 0 0 var(--realce); }
-@media --ef-compacto { #ses-etapas { display:none; } #ses-salto-label { display:grid; gap:6px; } #ses-salto { width:100%; } .grafico-card { padding:12px; } }
+@media --ef-compacto {
+  /* Ajustes finais de componentes: ordem relativa das regras preservada. */
+  #ses-acoes > button, #ses-acoes > .sessao-opcoes { flex: 1 1 calc(50% - 8px); min-width: 0; }
+  #ses-acoes > button:not(.secundario):not(.perigo) { flex: 1 1 calc(50% - 8px); min-width: 0; }
+  .sessao-opcoes summary { padding: 11px 8px; text-align: center; }
+  #ses-acoes[data-opcoes-abertas="true"] { position: static; }
+  :is(input,select,textarea,button,a[href],summary):focus-visible { scroll-margin-bottom: 170px; }
+  #lateral-recolher { display:none; }
+  #ses-campos .forca-lado { padding:12px; }
+  #ses-campos .teste-posicao .teste-disponivel { padding:10px; gap:8px; }
+  #ses-campos .teste-posicao .teste-disponivel strong { gap:7px; }
+  #ses-campos .teste-posicao[data-protocolo^="sft-"] .teste-disponivel strong::before { flex-basis:26px; height:26px; }
+  #ses-campos .teste-posicao .teste-disponivel button { min-width:76px; }
+  .cadastro-secao .av-campos { padding:12px; }
+  .relatorio-previa { padding:14px; }
+  .dashboard-kpi small { min-height:2.3em; }
+  .dashboard-semana { padding:10px 12px; }
+  .dashboard-semana span { font-size:.76rem; }
+  body[data-rota="avaliacao-unificada"] .cabecalho { margin-bottom:10px; }
+  body[data-rota="avaliacao-unificada"] #titulo { font-size:1.4rem; margin:4px 0; }
+  .sessao-identidade { gap:4px; }
+  .sessao-progresso { padding:8px 0; margin-bottom:8px; }
+  #ses-etapa { margin:12px 0 4px; }
+  #ses-campos .teste-posicao .teste-disponivel { min-height:60px; }
+  #ses-acoes { padding:8px 0; gap:6px; }
+  #ses-etapas { display:none; } #ses-salto-label { display:grid; gap:6px; } #ses-salto { width:100%; } .grafico-card { padding:12px; }
+}
 @media (prefers-reduced-motion:no-preference) {
   button,.botao,#menu a,input,select,textarea { transition:background-color .15s ease,border-color .15s ease; }
   button:not(:disabled):active,.botao:active { filter:brightness(.94); }

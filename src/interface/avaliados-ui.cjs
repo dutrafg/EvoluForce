@@ -5,19 +5,17 @@ const {criarRelatorioSessao}=require('./avaliados/relatorio-ui.cjs');
 const {criarEditor}=require('./avaliados/editor-ui.cjs');
 const {criarCsv}=require('./avaliados/csv-ui.cjs');
 const {criarArquivoTrabalho}=require('./avaliados/arquivo-trabalho-ui.cjs');
-const {filtrarTurma,contarNomes}=require('./avaliados/lista.cjs');
+const {criarBackup}=require('./avaliados/backup-ui.cjs');
+const {criarListagem}=require('./avaliados/listagem-ui.cjs');
 const { exigirElemento } = require('./dom.cjs');
 const { confirmarAcao } = require('./dialogos.cjs');
 const { criarCadastro } = require('../avaliados/cadastro.cjs');
 const { abrirBanco, criarPersistenciaCadastro } = require('../avaliados/persistencia.cjs');
 const { abrirLocal, migrarLocal, geradorTemporario, resgatarLocal, abrirProtegido, protegerLocal } = require('../avaliados/acesso-local.cjs');
 const { abrirServico } = require('../avaliados/servico.cjs');
-const {abrirEnsaioInterface}=require('../avaliados/ensaio/index.cjs');
-const {abrirArquivo,LIMITE_ARQUIVO}=require('../avaliados/arquivo-trabalho.cjs');
+const {criarEnsaio}=require('./avaliados/ensaio-ui.cjs');
 const {senhaValida}=require('../seguranca/envelope.cjs');
 const { hojeCivil } = require('../avaliados/contrato.cjs');
-const { formatarData } = require('../datas.cjs');
-const { POLITICA } = require('../seguranca/envelope.cjs');
 /** @typedef {import('../avaliados/cadastro.cjs').Avaliado} Avaliado */
 /** @typedef {ReturnType<typeof criarCadastro>} Cadastro */
 /** @typedef {Awaited<ReturnType<typeof abrirServico>>|Awaited<ReturnType<import('../avaliados/ensaio/servico-incremental.cjs').abrirServicoIncremental>>} Servico */
@@ -34,12 +32,11 @@ function iniciarAvaliados(doc, mudou = () => {}, abrirFisica = () => {}, abrirRe
   /** @type {Cadastro|null} */ let memoria = null;
   /** @type {Servico|null} */ let servico = null;
   /** @type {IDBDatabase|null} */ let banco = null;
-  let ocupado = false, geracao = 0, pagina = 0, protegido=false, ensaioIncremental=false;
-  let trabalhoSujo=false, ultimaConferencia='', urlBackup='';
+  let ocupado = false, geracao = 0, protegido=false, ensaioIncremental=false;
+  let trabalhoSujo=false, ultimaConferencia='';
   const arquivoSuportado=!!globalThis.crypto?.subtle&&typeof globalThis.crypto?.randomUUID==='function';
   const trabalho=exigirElemento(doc,'av-trabalho',HTMLDetailsElement);
   window.addEventListener('beforeunload',evento=>{if(memoria&&trabalhoSujo){evento.preventDefault();evento.returnValue='';}});
-  const porPagina = 50;
   /** @type {HTMLElement|null} */ let focoPendente = null;
   /** Solicita foco depois que os controles voltarem a ficar disponíveis. @param {HTMLElement} elemento */
   function focar(elemento) { if (ocupado) focoPendente=elemento; else elemento.focus(); }
@@ -60,7 +57,7 @@ function iniciarAvaliados(doc, mudou = () => {}, abrirFisica = () => {}, abrirRe
     el('acesso').hidden = aberta; el('acoes').hidden = !aberta; el('listagem').hidden = !aberta; el('backup').hidden = !servico;
     bot('atualizar').hidden = !servico; bot('bloquear').hidden = !memoria && !protegido&&!ensaioIncremental; bot('bloquear').textContent=ensaioIncremental?'Encerrar ensaio incremental':protegido?'Bloquear cadastro':'Encerrar teste temporário'; el('protecao').hidden=!servico||protegido;
     trabalho.hidden=!memoria;exigirElemento(doc,'inicio-arquivo-trabalho',HTMLElement).hidden=!memoria;estadoTrabalho();bot('trabalho-salvar').disabled=!arquivoSuportado;bot('trabalho-abrir').disabled=!arquivoSuportado;bot('trabalho-verificar').disabled=!arquivoSuportado;
-    if (!aberta) { fechar(); fecharPerfil(); busca.value=''; pagina=0; lista.replaceChildren(); resumo.textContent=''; }
+    if (!aberta) { fechar(); fecharPerfil(); busca.value=''; listagem.reiniciar(); lista.replaceChildren(); resumo.textContent=''; }
     else { renderizar(); }
     if (!aberta) mudou();
   }
@@ -76,49 +73,20 @@ function iniciarAvaliados(doc, mudou = () => {}, abrirFisica = () => {}, abrirRe
       const codigo = e instanceof Error ? e.message : '';
       if (codigo === 'COFRE_CHAVE_ALTERADA') { const eraEnsaio=ensaioIncremental; encerrarSessao(); if(eraEnsaio)el('ensaio-status').textContent='Ensaio bloqueado. Reabra com a senha vigente.'; informar('O armazenamento mudou em outra aba. Tente abrir novamente.'); bot('tentar').hidden=false; return; }
       informar(codigo === 'AVALIACOES_EXISTENTES' ? 'Cadastro com avaliações: mantenha arquivado para preservar o histórico.' : codigo === 'QUOTA_EXCEDIDA' ? 'Armazenamento cheio. Nenhuma alteração foi confirmada. Exporte um backup e libere espaço antes de tentar novamente.' : codigo === 'CONFLITO_REVISAO' ? 'Alteração não salva: outra aba modificou os dados. Atualize a lista e tente novamente.' : codigo === 'CONFLITO_IDENTIDADE' || codigo === 'CONFLITO_LINHAGEM' ? 'Importação recusada: conflito de identidade ou de origem. Nenhum cadastro foi alterado.' : 'Operação não concluída. Confira os campos, a compatibilidade do arquivo e o armazenamento. Para arquivos cifrados, confira a senha.');
-    } finally { ocupado=false; controles.forEach(b=>{ if(b instanceof HTMLButtonElement) b.disabled=false; }); focoPendente?.focus(); focoPendente=null; }
+    } finally { ocupado=false; controles.forEach(b=>{ if(b instanceof HTMLButtonElement) b.disabled=false; }); listagem.sincronizarPaginacao(); focoPendente?.focus(); focoPendente=null; }
   }
   /** Aplica somente a ação de negócio, com ou sem armazenamento persistente. @param {(c:Cadastro)=>unknown} fn */
   async function alterar(fn) { if (servico) {const r=await servico.alterar(fn);ultimaConferencia='';mostrarCapacidade();return r;} if (memoria) {const r=fn(memoria);trabalhoSujo=true;limparArquivoPreparado();estadoTrabalho();return r;} throw new Error('COFRE_BLOQUEADO'); }
   /** Gera botão com texto seguro e ação vinculada ao UUID. @param {string} texto @param {()=>void} acao */
   function botao(texto, acao) { const b=doc.createElement('button'); b.type='button'; b.className='secundario'; b.textContent=texto; b.addEventListener('click',acao); return b; }
   const {form,editor,campos,abrir,fechar}=criarEditor(doc,()=>!ocupado&&!!(servico||memoria),()=>fecharPerfil(),(entrada,alvo)=>{
-    void operar(async()=>{ let salvoId=''; await alterar(c=>{ const r=alvo ? c.editar(alvo.id,alvo.revisao,entrada) : c.incluir(entrada); salvoId=r.id; return r; }); status.textContent=alvo?'Cadastro atualizado.':'Cadastro criado.'; fechar(); busca.value=''; filtro.value='ativos'; pagina=0; renderizar(); abrirPerfilPorId(salvoId); });
+    void operar(async()=>{ let salvoId=''; await alterar(c=>{ const r=alvo ? c.editar(alvo.id,alvo.revisao,entrada) : c.incluir(entrada); salvoId=r.id; return r; }); status.textContent=alvo?'Cadastro atualizado.':'Cadastro criado.'; fechar(); busca.value=''; filtro.value='ativos'; listagem.reiniciar(); renderizar(); abrirPerfilPorId(salvoId); });
   });
   const {limparRelatorio,pdfSessao}=criarRelatorioSessao(doc,()=>servico||memoria,informar,botao);
   const perfil=criarPerfil(doc,{base:()=>servico||memoria,ocupado:()=>ocupado,geracao:()=>geracao,campos,botao,fechar,limparRelatorio,pdfSessao,focar,informar,mudou,abrir,abrirFisica,abrirRevisao,abrirAnalise,abrirRascunho,operar,alterar});
   const {fecharPerfil,abrirPerfilPorId}=perfil;
-  /** Atualiza a listagem a partir do serviço confirmado. */
-  function renderizar() {
-    mostrarCapacidade();
-    const c = servico || memoria; if (!c) return;
-    const r=c.resumo(); resumo.textContent=`${r.ativos} ativos · ${r.arquivados} arquivados`;
-    limparCsv();lista.replaceChildren();const todas=c.listar('',filtro.value==='arquivados'), escolhida=turmaFiltro.value;turmaFiltro.replaceChildren(new Option('Todas',''),...Array.from(new Set(todas.map(r=>r.perfil.turma||'').filter(Boolean))).sort((a,b)=>a.localeCompare(b,'pt-BR')).map(t=>new Option(t,t)));turmaFiltro.value=Array.from(turmaFiltro.options).some(o=>o.value===escolhida)?escolhida:'';const registros=filtrarTurma(c.listar(busca.value,filtro.value==='arquivados'),turmaFiltro.value);
-    if (!registros.length) { const p=doc.createElement('p'); p.className='muted'; p.textContent='Nenhum avaliado encontrado.'; lista.append(p); }
-    const totalPaginas = Math.max(1, Math.ceil(registros.length/porPagina));
-    pagina = Math.min(pagina,totalPaginas-1);
-    el('paginacao').hidden=totalPaginas===1; el('pagina').textContent=`Página ${pagina+1} de ${totalPaginas}`;
-    bot('prev').disabled=pagina===0; bot('next').disabled=pagina+1>=totalPaginas;
-    const contagem=contarNomes(registros);
-    for (const registro of registros.slice(pagina*porPagina,(pagina+1)*porPagina)) {
-      const item=doc.createElement('article'); item.className='av-item';
-      const h=doc.createElement('h3'); h.textContent=registro.perfil.nome;
-      const meta=doc.createElement('p'); meta.className='muted av-id'; meta.textContent=(registro.arquivado?'Arquivado':'Ativo')+((contagem.get(registro.perfil.nome)||0)>1?' · Ficha '+registro.id.slice(-6).toUpperCase():'');
-      const detalhe=doc.createElement('p'); detalhe.className='muted'; detalhe.textContent=`Nascimento: ${formatarData(registro.perfil.nascimento)||'Não informado'}`+(registro.perfil.turma?' · '+registro.perfil.turma:'');
-      const acoes=doc.createElement('div'); acoes.className='actions';
-      acoes.append(botao('Ver perfil',()=>abrirPerfilPorId(registro.id)));
-      const mudar=()=>{ void operar(async()=>{ await alterar(c=>c.arquivar(registro.id,registro.revisao,!registro.arquivado)); fechar(); fecharPerfil(); renderizar(); focar(novo); status.textContent=registro.arquivado?'Cadastro reativado.':'Cadastro arquivado.'; }); };
-      if (!registro.arquivado) acoes.append(botao('Editar',()=>abrir(registro)),botao('Arquivar',mudar));
-      else acoes.append(botao('Reativar',mudar),botao('Excluir definitivamente',async()=>{
-        const ciclo=geracao;
-        if (!await confirmarAcao(doc,'Excluir definitivamente este cadastro? No armazenamento local, todas as cópias anteriores de recuperação também serão descartadas para não preservar seus dados. Arquivos externos não serão apagados. No modo arquivo, salve a nova versão e gerencie as cópias antigas separadamente.','Excluir cadastro')||ciclo!==geracao) return;
-        void operar(async()=>{ await alterar(c=>c.excluir(registro.id,registro.revisao)); fecharPerfil(); renderizar(); focar(novo); status.textContent='Cadastro excluído.'; });
-      }));
-      item.append(h,meta,detalhe,acoes); lista.append(item);
-    }
-    mudou();
-  }
-  /** Abre automaticamente a base local. Não cria sessão vazia em caso de erro de disco. */
+  const listagem=criarListagem(doc,{base:()=>servico||memoria,geracao:()=>geracao,mostrarCapacidade,limparCsv:()=>limparCsv(),mudou,operar,alterar,abrir,fechar,fecharPerfil,abrirPerfilPorId,focar,botao});
+  const {renderizar}=listagem;
   function abrirCadastroLocal() { void operar(async () => {
     const ciclo=geracao;
     /** @type {IDBDatabase|null} */ let db=null;
@@ -177,29 +145,9 @@ function iniciarAvaliados(doc, mudou = () => {}, abrirFisica = () => {}, abrirRe
     for(const campo of ['senha','nova-senha','confirma-senha','senha-backup','senha-exportar','senha-resgate','arquivo','ensaio-senha','ensaio-origem','ensaio-arquivo']) inp(campo).value='';
     renderSessao();
   }
-  /** Seleção explícita, sem copiar ou apagar o cadastro legado. Só troca a sessão
-   * depois da confirmação da nova base. A senha nunca é persistida na interface.
-   * @param {'criar'|'abrir'|'migrar'} modo */
-  function iniciarEnsaio(modo){void operar(async()=>{
-    if(!seguro||ensaioIncremental||!podeGerenciarArquivo()||editor.open||trabalhoSujo)throw Error('COFRE_INDISPONIVEL');
-    const segredo=inp('ensaio-senha').value,senhaOrigem=inp('ensaio-origem').value,arquivo=inp('ensaio-arquivo').files?.[0],ciclo=geracao;
-    for(const id of ['ensaio-senha','ensaio-origem','ensaio-arquivo'])inp(id).value='';
-    const msg=el('ensaio-status');msg.textContent='';
-    if(!senhaValida(segredo)){msg.textContent='Informe uma senha válida de pelo menos 12 caracteres.';return;}
-    if(modo==='migrar'&&(!arquivo||arquivo.size>LIMITE_ARQUIVO||!senhaValida(senhaOrigem))){msg.textContent='Selecione o backup fictício e informe sua senha.';return;}
-    if(!await confirmarAcao(doc,'Abrir o ensaio isolado? Use somente dados fictícios. O cadastro original não será copiado nem modificado.','Abrir ensaio')||ciclo!==geracao||!podeGerenciarArquivo())return;
-    msg.textContent='Autenticando armazenamento de ensaio…';
-    try{
-      const origem=modo==='migrar'&&arquivo?{texto:await arquivo.text(),senha:senhaOrigem}:undefined;
-      const novo=await abrirEnsaioInterface(indexedDB,crypto,hoje,segredo,modo,origem);
-      if(ciclo!==geracao||!podeGerenciarArquivo()||editor.open){novo.servico.bloquear();novo.banco.close();msg.textContent='Sessão não selecionada. O ensaio pode ser reaberto com a senha.';return;}
-      encerrarSessao();servico=novo.servico;banco=novo.banco;ensaioIncremental=true;protegido=true;
-      el('legado').hidden=true;bot('tentar').hidden=true;renderSessao();msg.textContent='Ensaio incremental aberto. Cadastros e avaliações serão gravados somente nesta base isolada.';informar(msg.textContent);
-    }catch(e){msg.textContent='Não foi possível abrir o ensaio. Confira senha, existência da base e arquivo. A sessão original não foi substituída.';throw e;}
-  });}
-  for(const [id,modo] of /** @type {const} */([['ensaio-criar','criar'],['ensaio-abrir','abrir'],['ensaio-migrar','migrar']]))bot(id).onclick=()=>iniciarEnsaio(modo);
-  function sairEnsaio(){if(ocupado||!ensaioIncremental||!podeGerenciarArquivo()||editor.open)return;encerrarSessao();el('ensaio-status').textContent='Ensaio encerrado. Os dados fictícios cifrados permanecem disponíveis para reabertura.';abrirCadastroLocal();}
-  bot('ensaio-sair').onclick=sairEnsaio;
+  const {sairEnsaio}=criarEnsaio(doc,{seguro,ativo:()=>ensaioIncremental,ocupado:()=>ocupado,geracao:()=>geracao,podeGerenciarArquivo,editorAberto:()=>editor.open,trabalhoSujo:()=>trabalhoSujo,hoje,operar,
+    selecionar(novo){encerrarSessao();servico=novo.servico;banco=novo.banco;ensaioIncremental=true;protegido=true;},
+    encerrarSessao,abrirCadastroLocal,renderSessao,informar});
   function iniciarTemporario() {
     if(ocupado || seguro || !uuidDisponivel || memoria) return;
     memoria=criarCadastro(geradorTemporario(crypto),hoje); bot('temporario').hidden=true; renderSessao();
@@ -227,54 +175,14 @@ function iniciarAvaliados(doc, mudou = () => {}, abrirFisica = () => {}, abrirRe
   bot('atualizar').addEventListener('click',()=>{ void operar(async()=>{ if(!servico) return; await servico.atualizar(); fechar(); fecharPerfil(); renderizar(); status.textContent='Lista atualizada.'; }); });
   novo.addEventListener('click',()=>abrir(null)); bot('cancelar').addEventListener('click',()=>{ fechar(); focar(novo); });
   bot('perfil-fechar').addEventListener('click',()=>{ fecharPerfil(); focar(novo); });
-  turmaFiltro.addEventListener('change',()=>{pagina=0;renderizar();});
   const {limparCsv}=criarCsv(doc,{base:()=>servico||memoria,hoje,podeGerenciarArquivo,operar,alterar,renderizar,mudou,informar,busca,filtro,turmaFiltro});
-  busca.addEventListener('input',()=>{pagina=0;renderizar();}); filtro.addEventListener('change',()=>{pagina=0;renderizar();});
-  bot('prev').addEventListener('click',()=>{if(pagina>0){pagina--;renderizar();}}); bot('next').addEventListener('click',()=>{pagina++;renderizar();});
   /** Exporta somente conteúdo cifrado. @param {string} texto @param {string} arquivo */
-  function baixarBackup(texto, arquivo) {
-    limparBackup();urlBackup=URL.createObjectURL(new Blob([texto],{type:'application/json'}));
-    const painel=el(arquivo.includes('RESGATE')?'resgate-download':'backup-download');
-    const link=doc.createElement('a');link.href=urlBackup;link.download=arquivo;link.className='botao';link.textContent='Baixar arquivo cifrado';painel.append(link);painel.hidden=false;
-    try{link.click();}catch{/* Link manual permanece disponível. */}
-  }
-  /** Libera a URL somente ao substituir o arquivo ou encerrar a sessão. */
-  function limparBackup(){if(urlBackup)URL.revokeObjectURL(urlBackup);urlBackup='';for(const id of ['backup-download','resgate-download']){el(id).replaceChildren();el(id).hidden=true;}}
-  /** Exporta envelope autenticado, sem conteúdo aberto no arquivo. @param {boolean} anterior */
-  function exportar(anterior,indice=0) { void operar(async()=>{
-    if(!servico) return;
-    const ciclo=geracao, segredo=inp('senha-exportar').value; inp('senha-exportar').value=''; const texto=await servico.exportarPortatil(segredo,anterior,indice);
-    if(ciclo!==geracao) throw new Error('COFRE_BLOQUEADO');
-    baixarBackup(texto, anterior?'EVOLUFORCE-CADASTRO-ANTERIOR.json':'EVOLUFORCE-CADASTRO-BACKUP.json');
-    informar('Backup cifrado preparado. Use Baixar arquivo cifrado e confirme a cópia pelo verificador.');
-  }); }
-  bot('resgatar').addEventListener('click', () => { void operar(async () => {
-    if (!seguro) return;
-    const ciclo=geracao, segredo=senha.value, senhaArquivo=inp('senha-resgate').value; senha.value=''; inp('senha-resgate').value='';
-    const db=await abrirBanco(indexedDB);
-    try {
-      const texto=await resgatarLocal(criarPersistenciaCadastro(db),crypto,hoje,segredo,senhaArquivo);
-      if(ciclo!==geracao) throw new Error('COFRE_BLOQUEADO');
-      baixarBackup(texto,'EVOLUFORCE-CADASTRO-RESGATE.json');
-      informar('Cópia anterior autenticada e preparada para download. O armazenamento local não foi modificado.');
-    } finally { db.close(); }
-  }); });
-  bot('listar-historico').onclick=()=>{void operar(async()=>{
-    if(!servico)return;
-    const versoes=await servico.historicoLocal(),lista=exigirElemento(doc,'av-versao-anterior',HTMLSelectElement);
-    lista.replaceChildren();
-    versoes.forEach((v,i)=>lista.append(new Option('Revisão '+v,String(i))));
-    if(!versoes.length)informar('Nenhuma versão histórica disponível.');
-  });};
-  bot('exportar-historico').onclick=()=>exportar(true,Number(exigirElemento(doc,'av-versao-anterior',HTMLSelectElement).value));
-  bot('exportar').addEventListener('click',()=>exportar(false)); bot('anterior').addEventListener('click',()=>exportar(true));
-  bot('verificar-backup').onclick=()=>{void operar(async()=>{if(!servico)return;const arquivo=inp('arquivo').files?.[0],segredo=inp('senha-backup').value;inp('senha-backup').value='';if(!arquivo||arquivo.size>LIMITE_ARQUIVO)throw Error('BACKUP_INVALIDO');await abrirArquivo(crypto,hoje,await arquivo.text(),segredo);informar('Arquivo autenticado e estruturalmente válido. Nenhum dado foi importado. A atualidade da cópia não foi comprovada.');});};
-  bot('importar').addEventListener('click',()=>{ void operar(async()=>{ if(!servico) return; const arquivo=inp('arquivo').files?.[0], segredo=inp('senha-backup').value; inp('senha-backup').value=''; inp('arquivo').value=''; if(!arquivo || arquivo.size>Math.ceil((POLITICA.limiteBytes+16)*4/3)+2048) throw new Error('BACKUP_INVALIDO'); if(!await confirmarAcao(doc,'Validar e importar o arquivo sem sobrescrever identidades existentes?','Importar backup')) return; await servico.importar(await arquivo.text(),segredo); fechar(); fecharPerfil(); renderizar(); informar('Backup autenticado e importado.'); }); });
-  bot('descartar-anterior').addEventListener('click', () => { void operar(async () => {
-    if (!servico || !await confirmarAcao(doc,'Descartar todas as cópias anteriores locais? A versão atual e os arquivos externos serão preservados.','Descartar histórico')) return;
-    await servico.descartarAnterior(); informar('Histórico local descartado. A versão atual foi preservada.');
-  }); });
-  for(const id of ['senha-exportar','senha-backup','senha-resgate']){const campo=inp(id),alternar=botao('Mostrar senha',()=>{const mostrar=campo.type==='password';campo.type=mostrar?'text':'password';alternar.textContent=mostrar?'Ocultar senha':'Mostrar senha';alternar.setAttribute('aria-pressed',String(mostrar));});alternar.setAttribute('aria-pressed','false');campo.parentElement?.after(alternar);campo.addEventListener('blur',()=>{if(campo.value===''){campo.type='password';alternar.textContent='Mostrar senha';alternar.setAttribute('aria-pressed','false');}});}
+  const {limparBackup}=criarBackup(doc,{base:()=>servico,geracao:()=>geracao,seguro,hoje,operar,informar,fechar,fecharPerfil,renderizar,botao,
+    async resgatar(segredo,senhaArquivo){
+      const db=await abrirBanco(indexedDB);
+      try{return await resgatarLocal(criarPersistenciaCadastro(db),crypto,hoje,segredo,senhaArquivo);}
+      finally{db.close();}
+    }});
   inp('nascimento').max=hoje(); renderSessao();
   if(seguro) { bot('tentar').hidden=false; abrirCadastroLocal(); }
   else if(uuidDisponivel) iniciarTemporario();

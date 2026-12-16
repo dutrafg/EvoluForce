@@ -1,6 +1,6 @@
 # EvoluForce
 
-Versão de inspeção F20-CONT14, 0.20.49-cont.14. Aplicativo local de avaliação física, muscular e funcional com acompanhamento longitudinal e relatórios. O uso com dados pessoais e instrumentos reais permanece condicionado à homologação externa.
+Versão de inspeção F20-CONT15, 0.20.49-cont.15. Aplicativo local de avaliação física, muscular e funcional com acompanhamento longitudinal e relatórios. O uso com dados pessoais e instrumentos reais permanece condicionado à homologação externa.
 
 ## Inspeção
 
@@ -113,3 +113,9 @@ A interface de avaliados tem componentes próprios para editor, perfil, CSV, PDF
 ## CONT14 — Padronização visual e compatibilidade
 
 O tema escuro tem uma única fonte de tokens em `tools/tema-escuro.css`, aplicada na build aos modos automático e explícito. O perfil, os campos e o menu de ações usam estados/classes explícitos sem depender de `:has()`. Permanecem as regras de prioridade necessárias à ocultação, impressão e movimento reduzido. A navegação dos sete módulos foi preservada. Valide com `npm run build`, `node --test tests/cont14.test.cjs`, `python tools/validar-navegacao-cont14.py` e `python tools/validar-temas-cont14.py` (Playwright Python e Chromium). A comparação com a CONT13 recebe o caminho do HTML anterior como argumento opcional. Consulte `docs/RELATORIO-EVOLUFORCE-CONT14.md`. Canal de inspeção; produção bloqueada.
+
+## CONT15 — Fechamento da modularização e homologação
+
+A listagem renderizada, o backup e a interface de ensaio incremental foram extraídos do coordenador. A sessão e o resgate do banco permanecem sob seu controle. A paginação recalcula a última página, e o backup verifica se a sessão ainda é a mesma após operações assíncronas. Cinco blocos finais de CSS compacto foram consolidados em um; restam cinco ocorrências totais, separadas pela precedência da cascata. A atualização de ensaio do Service Worker aceita versões CONT válidas.
+
+Para reproduzir: `npm ci`, `npm run typecheck`, `npm test`, `npm run check`, `node --expose-gc --max-old-space-size=2400 tools/estresse-publicacao-cont07.cjs 50000`. Os testes Python `tools/validar-navegacao-cont15.py`, `tools/validar-temas-cont15.py` e `tools/validar-nativo-cont15.py` precisam de Playwright Python e Chromium. Crie `evidencias/` antes dos ensaios. O último usa um servidor de loopback e registra bloqueios sem confundi-los com aprovação. Os resultados disponíveis e limites estão em `docs/RELATORIO-EVOLUFORCE-CONT15.md`. A produção permanece bloqueada e a migração definitiva desativada. Não utilize dados reais.

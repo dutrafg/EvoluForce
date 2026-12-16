@@ -1,7 +1,7 @@
 // @ts-check
 'use strict';
 const {CONSULTAS,expandirConsultas,definirPerfilVisivel,definirOpcoesAbertas}=require('../../interface/layout.cjs');
-const {filtrarTurma,contarNomes}=require('../../interface/avaliados/lista.cjs');
+const {filtrarTurma,contarNomes,paginar}=require('../../interface/avaliados/lista.cjs');
 const {criarCadastro}=require('../../avaliados/cadastro.cjs');
 const entrada=require('../../avaliados/ensaio/index.cjs');
 const legado=require('../../avaliados/acesso-incremental-ensaio.cjs');
@@ -26,5 +26,9 @@ module.exports=[
    const acoes={dataset:{opcoesAbertas:'false'}};definirOpcoesAbertas(acoes,true);
    const abriu=acoes.dataset.opcoesAbertas==='true';definirOpcoesAbertas(acoes,false);
    return abriu&&acoes.dataset.opcoesAbertas==='false';
+ }],
+ ['OTIM08','Paginação recalcula a última página após remoção ou filtro',()=>{
+   const cheia=paginar(51,1),reduzida=paginar(50,1),vazia=paginar(0,2);
+   return cheia.paginas===2&&cheia.inicio===50&&reduzida.indice===0&&vazia.paginas===1&&vazia.indice===0;
  }]
 ];
