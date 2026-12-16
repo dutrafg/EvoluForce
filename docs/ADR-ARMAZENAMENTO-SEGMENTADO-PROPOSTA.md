@@ -1,0 +1,13 @@
+# ADR — Persistência segmentada (proposta; NÃO ativada)
+
+## Contexto
+F20-r02 demonstrou 100 e 1.000 sessões completas no snapshot cifrado. 10.000 sessões ultrapassaram 24 MiB; 50.000 ultrapassaram também o limite de 50.000 registros físicos. O ensaio usou composição sintética documentada. A r10 mantém o formato autenticado original, o CAS e a limitação por segurança. O alerta de capacidade mede bytes do último snapshot confirmado, não quota real do navegador. Não apagar dados para tentar liberar espaço sem backup externo autenticado.
+
+## Proposta para a próxima revisão
+- Projetar formato versionado com manifesto autenticado (linhagem, revisão, inventário dos segmentos, versão de contratos, hash/cifra dos segmentos) e segmentos imutáveis por entidade/partição, chave não exportável, IV independente e AAD vinculando tipo, revisão e identidade. Não reutilizar IV. Não armazenar dados pessoais em índices não cifrados sem revisão de privacidade.
+- Adicionar armazenamento novo em migração controlada. Ler/autenticar todo snapshot legado, validar identidades, registros vigentes, cadeias de revisão, equipamentos e tombstones. Construir a nova versão em área de preparação; autenticar cada segmento, comparar inventário e resultados com a origem antes de publicar. A troca de manifesto deve ser CAS atômico; em falha preservar a versão anterior. Não apagar legado até verificação explícita de backup, reabertura e integridade. Gerenciar espaço para coexistência temporária.
+- Consultas paginadas por aluno e data, sem carregar todas as sessões; transações de gravação e tombstones não podem atravessar fronteiras sem verificação global. Resolver limites de registros e reservas com contrato explícito, não retirar o limite sem ensaios. Exportação portátil deverá autenticar manifesto e inventário completo e detectar ausência, duplicação, adulteração ou reordenação de segmentos. Restauração não pode ressuscitar registros anulados.
+- Testar concorrência, quota, cancelamento, interrupção antes/durante/depois da publicação, rollback, backup adulterado, segmento ausente/trocado, migração de formatos antigos, capacidade real no Android/Windows e desempenho de consultas. Testar 100/1.000/10.000/50.000 sessões completas e relatórios grandes. O protótipo precisa de validação nativa antes de ser ativado.
+
+## Decisão desta revisão
+Não alterar o formato do cofre sem capacidade de homologar migração nativa. A r07 foi atendida parcialmente: indicador exato de uso, alerta a 80%, reserva de identidades de registros removidos e reparo do servidor portátil. Limite e arquitetura segmentada permanecem pendentes.

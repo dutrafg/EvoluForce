@@ -1,0 +1,25 @@
+{
+  "name": "evoluforce",
+  "version": "0.20.49-cont.11",
+  "private": true,
+  "description": "Fundação modular de avaliação física",
+  "scripts": {
+    "build": "node tools/build.cjs",
+    "test": "node --test --test-concurrency=1 tests/*.test.cjs",
+    "lint": "eslint src tools tests",
+    "typecheck": "tsc --noEmit && node tools/build.cjs && tsc --allowJs --checkJs --strict --noEmit --target ES2022 --lib ES2022,WebWorker --skipLibCheck dist/pwa/sw.js",
+    "check": "node tools/check.cjs",
+    "coverage": "node tools/cobertura.cjs",
+    "serve": "node tools/servidor.cjs",
+    "test:core": "node --test --test-concurrency=1 tests/nucleo.test.cjs tests/cadastro.test.cjs tests/worker-regressao.test.cjs tests/fisica.test.cjs tests/equipamentos.test.cjs tests/complementos.test.cjs"
+  },
+  "devDependencies": {
+    "@bcoe/v8-coverage": "1.0.2",
+    "axe-core": "4.14.1",
+    "eslint": "10.17.0",
+    "istanbul-lib-coverage": "3.2.2",
+    "playwright": "1.66.0",
+    "typescript": "5.9.3",
+    "v8-to-istanbul": "9.3.0"
+  }
+}

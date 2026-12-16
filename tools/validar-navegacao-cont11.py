@@ -1,0 +1,95 @@
+"""Regressão da navegação unificada no HTML distribuído (sem banco real)."""
+from pathlib import Path
+import json
+from playwright.sync_api import sync_playwright, expect
+root=Path(__file__).resolve().parents[1]
+html=(root/'dist/EvoluForce-F20-r50-cont11-TESTE.html').read_text()
+rotas=[('inicio','Início'),('avaliados','Avaliados'),('avaliacoes','Avaliações'),('evolucao','Evolução'),('estatistica','Estatística'),('biblioteca','Biblioteca'),('configuracoes','Configurações')]
+result=[]
+with sync_playwright() as p:
+    browser=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
+    for width,height in [(320,700),(390,844),(844,390),(768,1024),(1366,768)]:
+        page=browser.new_page(viewport={'width':width,'height':height});page.set_default_timeout(4000)
+        erros=[];page.on('pageerror',lambda e:erros.append(str(e)))
+        page.set_content(html,wait_until='domcontentloaded')
+        menu=page.locator('#menu');trigger=page.locator('#menu-compacto');mobile=trigger.is_visible()
+        def abrir_menu():
+            if mobile and not menu.is_visible():trigger.click();expect(menu).to_be_visible()
+        def ir(rota,titulo):
+            abrir_menu();link=menu.locator(f'a[href="#{rota}"]');link.click();expect(page.locator('#titulo')).to_have_text(titulo);expect(link).to_have_attribute('aria-current','page');assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'),(width,rota);assert not erros,erros
+            if mobile:expect(menu).to_be_hidden()
+        for rota,titulo in rotas:
+            ir(rota,titulo)
+            expect(page.locator('.aviso-global')).to_be_visible()
+            assert page.locator('.aviso-global').count()==1
+        ir('inicio','Início');assert page.locator('.hero-copy').count()==0
+        expect(page.locator('.dashboard-arquivo')).to_be_visible()
+        assert page.evaluate("document.querySelector('.dashboard-arquivo').compareDocumentPosition(document.querySelector('.dashboard-kpis')) & Node.DOCUMENT_POSITION_FOLLOWING")
+        page.evaluate("window.raizesOriginais = [document.getElementById('analise-evolucao'),document.getElementById('analise-estatistica')]")
+        # Atalhos históricos usam a avaliação real, não uma tela vazia.
+        for legado in ['muscular','funcional','avaliacao-unificada']:
+            page.evaluate('(r)=>location.hash=r',legado);expect(page.locator('#titulo')).to_have_text('Nova Avaliação');expect(page.locator('#ses-sair')).to_be_visible();expect(page.locator('#menu-compacto')).to_be_hidden();assert page.locator('#painel-planejado').count()==0
+            page.locator('#ses-sair').click();expect(page.locator('#titulo')).to_have_text('Avaliações')
+            if mobile:expect(trigger).to_be_visible()
+        abrir_menu();assert menu.locator('a').count()==7
+        if mobile:
+            page.keyboard.press('Escape');expect(menu).to_be_hidden();expect(trigger).to_be_focused()
+        if width==390:
+            ir('biblioteca','Biblioteca')
+            tabs=page.locator('.abas-biblioteca [role=tab]');expect(tabs.nth(0)).to_have_attribute('aria-selected','true');tabs.nth(0).focus();page.keyboard.press('ArrowLeft');expect(tabs.nth(2)).to_be_focused();expect(tabs.nth(2)).to_have_attribute('aria-selected','true');expect(page.locator('#biblioteca-area-2')).to_be_visible();page.keyboard.press('Home');expect(tabs.nth(0)).to_be_focused()
+            ir('configuracoes','Configurações');tabs=page.locator('.config-navegacao [role=tab]');tabs.nth(0).focus();page.keyboard.press('ArrowDown');expect(tabs.nth(1)).to_be_focused();expect(tabs.nth(1)).to_have_attribute('aria-selected','true');page.keyboard.press('End');expect(tabs.nth(4)).to_have_attribute('aria-selected','true')
+            assert page.locator('#painel-configuracoes #av-trabalho').count()==1
+            assert page.locator('#painel-avaliados #av-trabalho').count()==0
+            ir('inicio','Início');page.locator('#inicio-nova').click();expect(page.locator('#selecionar-avaliado')).to_be_visible();page.keyboard.press('Escape');expect(page.locator('#selecionar-avaliado')).to_be_hidden()
+            abrir_menu();menu.get_by_role('button',name='Nova avaliação',exact=True).click();expect(page.locator('#selecionar-avaliado')).to_be_visible();page.keyboard.press('Escape')
+            ir('inicio','Início');page.screenshot(path='/mnt/data/CONT11-inicio-mobile.png');abrir_menu();page.screenshot(path='/mnt/data/CONT11-menu-mobile.png');page.keyboard.press('Escape')
+            ir('avaliados','Avaliados');expect(page.locator('#av-novo')).to_be_visible()
+            page.locator('#av-novo').click();page.locator('#av-nome').fill('Pessoa Sintética A');page.locator('#av-form button[type=submit]').click();expect(page.locator('#av-perfil')).to_be_visible()
+            expect(page.locator('#av-listagem')).to_be_hidden()
+            assert page.locator('#av-perfil button').filter(has_text='Evolução').count()==1
+            assert page.locator('#av-perfil button').filter(has_text='Estatística').count()==1
+            assert 'fictício' not in page.locator('#av-form-titulo').inner_text()
+            tabs=page.locator('.perfil-abas [role=tab]');tabs.nth(0).focus();page.keyboard.press('ArrowRight');expect(tabs.nth(1)).to_be_focused();expect(tabs.nth(1)).to_have_attribute('aria-selected','true');expect(page.locator('#perfil-area-1')).to_be_visible();page.keyboard.press('Home');expect(tabs.nth(0)).to_be_focused()
+
+            page.locator('.perfil-abas button').filter(has_text='Evolução').click();expect(page.locator('#perfil-area-2 #perfil-analise-evolucao')).to_be_visible()
+            ir('evolucao','Evolução');expect(page.locator('#painel-evolucao #analise-evolucao select')).to_be_visible();assert page.locator('#painel-evolucao #analise-evolucao select').input_value()
+            ir('estatistica','Estatística');expect(page.locator('#painel-estatistica #analise-estatistica select')).to_be_visible()
+            ir('avaliados','Avaliados');expect(page.locator('#perfil-area-2 #perfil-analise-evolucao')).to_be_visible();expect(page.locator('#perfil-area-2 #perfil-analise-evolucao select')).to_be_hidden()
+            assert page.evaluate("window.raizesOriginais.every((r,i)=>r.parentElement.closest('section.painel').id===['painel-evolucao','painel-estatistica'][i])")
+            page.locator('#av-perfil-fechar').click();expect(page.locator('#av-listagem')).to_be_visible()
+            ir('avaliacoes','Avaliações');page.locator('#avaliacoes-aluno').select_option(label='Pessoa Sintética A');expect(page.locator('#avaliacoes-resumo')).to_contain_text('0 sessões concluídas')
+            page.locator('#avaliacoes-medidas').click();expect(page.locator('#titulo')).to_have_text('Medidas anteriores');expect(page.locator('#fis-form')).to_be_hidden()
+            ir('avaliacoes','Avaliações');page.locator('#avaliacoes-perfil').click();expect(page.locator('#perfil-area-1')).to_be_visible();expect(page.locator('#titulo')).to_have_text('Avaliados')
+            ir('evolucao','Evolução');page.screenshot(path='/mnt/data/CONT11-evolucao-mobile.png')
+            ir('avaliacoes','Avaliações');page.locator('#avaliacoes-nova').click();expect(page.locator('#selecionar-avaliado')).to_be_visible();page.locator('#seletor-lista button').filter(has_text='Pessoa Sintética A').click();expect(page.locator('#titulo')).to_have_text('Nova Avaliação');expect(page.locator('#ses-painel')).to_be_visible();expect(trigger).to_be_hidden();expect(page.locator('#ses-sair')).to_be_visible();assert not erros,erros
+            page.screenshot(path='/mnt/data/CONT11-avaliacao-mobile.png')
+            # Saída de coleta alterada deve solicitar confirmação e permitir cancelar.
+            page.locator('#ses-campo-peso').fill('80');page.locator('#ses-sair').click();expect(page.locator('#confirmacao')).to_be_visible();page.keyboard.press('Escape');expect(page.locator('#confirmacao')).to_be_hidden();page.wait_for_function("location.hash === '#avaliar'");expect(page.locator('#titulo')).to_have_text('Nova Avaliação');expect(page.locator('#ses-campo-peso')).to_have_value('80')
+            page.locator('#ses-campo-peso').fill('80');page.locator('#ses-campo-estatura').fill('180')
+            expect(page.locator('#ses-salto')).to_be_visible();page.locator('#ses-salto').select_option(label='Observações do profissional');page.locator('#ses-campo-relatoProfissional').fill('Ensaio de navegação e relatório sem dados reais.')
+            page.locator('#ses-salto').select_option(label='Revisão');page.get_by_role('button',name='Concluir e gerar PDF',exact=True).click();expect(page.locator('#titulo')).to_have_text('Avaliados');expect(page.locator('#av-pdf-pronto')).to_be_visible();expect(page.get_by_role('link',name='Baixar PDF',exact=True)).to_be_visible()
+            # A aba Relatórios deve montar apenas os controles do PDF e seu período.
+            page.locator('.perfil-abas button').filter(has_text='Relatórios').click()
+            rel=page.locator('#perfil-analise-relatorios');expect(rel.get_by_role('button',name='Gerar PDF',exact=True)).to_be_visible()
+            assert 'Reavaliações no período' not in rel.inner_text()
+            assert rel.locator('.grafico-card').count()==0
+            with page.expect_download() as dl:
+                rel.get_by_role('button',name='Gerar PDF',exact=True).click()
+            assert dl.value.suggested_filename.endswith('.pdf')
+            dl.value.save_as(str(root/'evidencias/relatorio-perfil.pdf'))
+            # Uma segunda ficha não pode herdar a análise nem o PDF anterior.
+            page.locator('#av-perfil-fechar').click();page.locator('#av-novo').click();page.locator('#av-nome').fill('Pessoa Sintética B');page.locator('#av-form button[type=submit]').click();expect(page.locator('#av-pdf-pronto')).to_be_hidden()
+            page.locator('.perfil-abas button').filter(has_text='Evolução').click();ir('evolucao','Evolução');page.locator('#analise-evolucao select').first.select_option(label='Pessoa Sintética A');expect(page.locator('#analise-evolucao')).to_contain_text('1 registros vigentes')
+            ir('avaliados','Avaliados');expect(page.locator('#perfil-area-2 #perfil-analise-evolucao')).to_contain_text('0 registros vigentes')
+            assert page.evaluate("window.raizesOriginais.every((r,i)=>r.parentElement.closest('section.painel').id===['painel-evolucao','painel-estatistica'][i])")
+            assert page.evaluate("new Set([...document.querySelectorAll('[id]')].map(e=>e.id)).size === document.querySelectorAll('[id]').length")
+            page.locator('.perfil-abas button').filter(has_text='Relatórios').click();expect(page.locator('#perfil-analise-relatorios')).to_contain_text('Registre uma avaliação para emitir o relatório')
+            ir('inicio','Início');page.get_by_role('link',name='Abrir arquivo de trabalho',exact=True).click();expect(page.locator('#titulo')).to_have_text('Configurações');expect(page.locator('#config-secao-2')).to_be_visible();assert not erros,erros
+            result.append({'caso':'dois avaliados, perfil, análise independente, histórico, nova avaliação, conclusão, PDF visível e arquivo de trabalho','status':'PASS'})
+        if width==1366:
+            ir('inicio','Início');page.screenshot(path='/mnt/data/CONT11-menu-desktop.png');page.locator('#lateral-recolher').click();expect(menu.locator('a[href="#estatistica"]')).to_be_visible();ir('estatistica','Estatística')
+        assert not erros,erros
+        result.append({'viewport':[width,height],'rotas':7,'status':'PASS'})
+        print('PASS',width,height,flush=True);page.close()
+    browser.close()
+(root/'evidencias/navegacao-cont11.json').write_text(json.dumps(result,ensure_ascii=False,indent=2))

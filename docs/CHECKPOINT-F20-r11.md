@@ -1,0 +1,2 @@
+# Checkpoint F20-r11
+Base: F20-r10, 0.20.9. Nova revisão: F20-r11, 0.20.10. Avaliação Unificada revisada segundo solicitação do usuário, com SFT, Cooper, relato profissional, interface simplificada e compatibilidade histórica. 410 PASS internos, 120 testes Node PASS, 60 UI PASS. Build determinístico e TypeScript Strict PASS. Pendências físicas, armazenamento segmentado, privacidade e auditoria externa permanecem. Próximo passo: inspeção do HTML e correções solicitadas, sem reintroduzir as etapas retiradas. Não publicar sem autorização. Código-fonte e evidências preservados.

@@ -1,0 +1,8 @@
+'use strict';
+const {webcrypto,createHash}=require('node:crypto'),{performance}=require('node:perf_hooks');
+const {construir,massa}=require('./estresse-completo.cjs');
+const {cifrarSegmentado,abrirSegmentado}=require('../src/armazenamento/segmentos-ensaio.cjs');
+const n=Number(process.argv[2]);if(![100,1000,10000,50000].includes(n))throw Error('VOLUME_INVALIDO');
+// Digest por registro evita uma segunda string monolítica durante a conferência.
+function digest(e){const h=createHash('sha256');for(const k of ['fundacao','perfis','equipamentos','avaliacoes','sessoes']){h.update(k);const v=e[k];if(Array.isArray(v)){h.update(String(v.length));for(const r of v)h.update(JSON.stringify(r));}else h.update(JSON.stringify(v));}return h.digest('hex');}
+(async()=>{const hoje=()=> '2026-12-15',senha='senha-sintetica-estresse-r40';const t=performance.now();let entrada=massa(construir(),n);const original=digest(require('../src/avaliados/estado.cjs').validarCadastro(entrada,hoje(),true));const e=await cifrarSegmentado(webcrypto,hoje,entrada,senha);entrada=null;global.gc?.();const cifraMs=Math.round(performance.now()-t);const l=await abrirSegmentado(webcrypto,hoje,e,senha);const ok=l.sessoes.length===n&&l.avaliacoes.length===2*n&&digest(l)===original;console.log(JSON.stringify({sessoes:n,avaliacoes:l.avaliacoes.length,bytes:e.totalBytes,segmentos:e.quantidade,cifraMs,totalMs:Math.round(performance.now()-t),rssMiB:Math.round(process.resourceUsage().maxRSS/1024),status:ok?'PASS':'FAIL',escopo:'Snapshot segmentado experimental em Node, Web Crypto real, sem IndexedDB nativo'}));if(!ok)process.exitCode=1;})().catch(e=>{console.error(e.message);process.exitCode=1;});

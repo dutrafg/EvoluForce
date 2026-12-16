@@ -1,0 +1,2 @@
+# CHECKPOINT F20-r17
+Base: F20-r16. Versão 0.20.16. Alterações: SFT, idade/sexo de referência na sessão, IAFG, PDF com ações manuais de recuperação. Código em src/funcional/sft-normas.cjs, src/interface/funcional-ui.cjs, src/interface/avaliados-ui.cjs, src/relatorios/sessao-completa.cjs. Próximo passo: testar PDF no aparelho do usuário, confirmar referência científica e concluir homologação pendente. Não publicar. Diagnóstico 422/422, fluxo 109/109, regressão direcionada 28/28. Repetição Node ampla interrompida, ver logs.

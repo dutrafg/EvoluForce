@@ -1,3 +1,3 @@
-# CONT11 — Importação parcial
+# CONT11 — importação integral
 
-Componentes exatos recuperados da versão de inspeção CONT11: abas, preferências, Biblioteca e testes estruturais. A base integral (HTML, demais módulos, ferramentas e dependências) ainda precisa ser importada do pacote F20-CONT11-FONTE.zip. Esta branch não é uma distribuição executável. Não publicar em produção. A main permanece inalterada.
+Os 386 arquivos da base local recuperada foram confrontados com os hashes Git dos blobs remotos antes da consolidação. A branch desenvolvimento é a base de inspeção; a main não foi alterada. Não publicar em produção nem versionar dados reais.

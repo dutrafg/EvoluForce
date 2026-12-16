@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Jv2gB6hU+Sap5RFheuadfPO8Rd+VltqdRXk02JFD28Y='; style-src 'sha256-/7vGXDYtemf604dleMEIgq2xUCkJeIIJ1BTkFv5yW70='; connect-src 'none'; worker-src 'none'; manifest-src 'none'; img-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="ef-distribuicao" content="html">
+  
+  <title>EvoluForce</title>
+  <!-- EF_TEMA -->
+  <style><!-- EF_ESTILOS --></style>
+</head>
+<body>
+  <a class="pular" id="pular" href="#conteudo">Ir para o conteúdo</a>
+  <div class="aviso-global" role="note">Versão de inspeção · somente dados fictícios · não utilizar para decisões clínicas</div>
+  <div class="shell">
+    <aside class="lateral">
+      <header class="marca">
+        <span class="marca-icone" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19h5l5-9 4 12 8-14 M21 8h6v6"/></svg></span>
+        <div class="marca-texto"><strong>EvoluForce</strong><small>Avaliação e desempenho</small></div>
+        <button id="menu-compacto" type="button" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg> Módulos</button>
+      </header>
+      <button id="lateral-recolher" class="secundario" type="button" aria-expanded="true" aria-controls="menu" aria-label="Recolher menu" title="Recolher menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16m7-11-3 3 3 3"/></svg><span>Recolher menu</span></button>
+      <nav id="menu" aria-label="Módulos"></nav>
+      <p class="versao" id="versao"></p>
+    </aside>
+    <main id="conteudo" tabindex="-1">
+      <header class="cabecalho">
+        <p id="av-ensaio-banner" role="status" class="muted" hidden>Ensaio incremental isolado · base original não está aberta.</p>
+        <h1 id="titulo" tabindex="-1">Início</h1>
+        <a id="ses-sair" class="botao secundario" href="#avaliacoes" hidden>Voltar às avaliações</a>
+        <p id="descricao" class="muted"></p>
+        <p id="erro-navegacao" role="alert" hidden></p>
+      </header>
+      <section id="painel-inicio" class="painel" aria-labelledby="titulo">
+        <div class="inicio-acoes" role="group" aria-label="Ações rápidas">
+          <div class="actions"><button class="destaque-acao" type="button" id="inicio-nova">Nova avaliação</button><a class="botao secundario" href="#avaliados">Avaliados</a><a id="inicio-arquivo-trabalho" class="botao secundario" href="#configuracoes" hidden>Dados e segurança</a></div>
+        </div>
+        <div id="dashboard-resumo" aria-label="Resumo do acompanhamento"></div>
+      </section>
+      <section id="painel-avaliados" class="painel" aria-labelledby="titulo" hidden>
+<div class="card cadastro-toolbar">
+<h2>Gerenciar avaliados</h2><div hidden="" id="av-acesso-atalho"><p>Abra o cadastro para consultar ou incluir avaliados.</p><a class="botao secundario" data-dados-seguranca="" href="#configuracoes">Abrir dados e segurança</a></div>
+
+<div class="actions" hidden="" id="av-acoes"><button id="av-novo" type="button">Novo avaliado</button><button class="secundario" id="av-atualizar" type="button">Atualizar lista</button><button class="secundario" id="av-bloquear" type="button">Encerrar teste temporário</button></div>
+
+
+<p aria-atomic="true" class="muted" id="av-status" role="status"></p>
+
+</div>
+        <form id="av-form" class="card av-form" hidden autocomplete="off" aria-labelledby="av-form-titulo">
+          <h2 id="av-form-titulo">Novo avaliado</h2>
+          <p class="muted av-id" id="av-identidade"></p>
+          <details class="cadastro-secao" open><summary>Identificação <span>Dados básicos</span></summary><div class="av-campos">
+            <label for="av-nome">Nome * <input id="av-nome" type="text" maxlength="100" aria-describedby="av-nome-erro" required placeholder="Ex.: Pessoa Teste"><span id="av-nome-erro" class="muted"></span></label>
+            <label for="av-turma">Turma ou grupo (opcional) <input id="av-turma" maxlength="80"></label><label for="av-nascimento">Data de nascimento (opcional) <input id="av-nascimento" type="date"></label>
+            <label for="av-sexoSft">Sexo de referência para o SFT <select id="av-sexoSft"><option value="">Não informado</option><option value="masculino">Masculino</option><option value="feminino">Feminino</option></select></label>
+            <label for="av-objetivo" hidden>Objetivo anterior <textarea id="av-objetivo" maxlength="300" rows="2"></textarea></label>
+          </div></details>
+          <details class="cadastro-secao"><summary>Saúde relatada <span>Condições e histórico</span></summary><div class="av-campos">
+            <label for="av-dor">Relato de dor <select id="av-dor"><option value="">Não informado</option><option value="sim">Sim</option><option value="nao">Não</option></select></label>
+            <label for="av-restricoes">Restrições e condições relatadas <textarea id="av-restricoes" maxlength="1000" rows="3"></textarea></label>
+            <label for="av-medicamentos">Medicamentos relatados <textarea id="av-medicamentos" maxlength="1000" rows="3"></textarea></label>
+            <label for="av-historico">Histórico de atividade e condições relatadas <textarea id="av-historico" maxlength="1000" rows="3"></textarea></label>
+            <label for="av-cirurgias">Lesões e cirurgias relatadas <textarea id="av-cirurgias" maxlength="1000" rows="3"></textarea></label>
+          </div></details>
+          <details class="cadastro-secao"><summary>Rotina e observações <span>Atividade e recuperação</span></summary><div class="av-campos">
+            <label for="av-atividade">Nível de atividade <select id="av-atividade"><option value="">Não informado</option><option value="sedentario">Sedentário</option><option value="leve">Leve</option><option value="moderado">Moderado</option><option value="intenso">Intenso</option></select></label>
+            <label for="av-sono">Sono e recuperação relatados <textarea id="av-sono" maxlength="300" rows="2"></textarea></label>
+            <label for="av-rotina">Rotina e disponibilidade <textarea id="av-rotina" maxlength="1000" rows="3"></textarea></label>
+            <label for="av-observacoes">Observações <textarea id="av-observacoes" maxlength="1000" rows="3"></textarea></label>
+          </div></details>
+          <p class="muted">* Campo obrigatório. O registro de anamnese não representa diagnóstico, avaliação de risco ou liberação para exercício.</p>
+          <div class="actions"><button type="submit">Salvar cadastro</button><button id="av-cancelar" type="button" class="secundario">Cancelar</button></div>
+        </form>
+        <div class="card" id="av-perfil" hidden aria-labelledby="av-perfil-titulo">
+          <button type="button" id="av-perfil-fechar" class="secundario">Voltar à lista de avaliados</button><h2 id="av-perfil-titulo" tabindex="-1">Perfil unificado</h2>
+          <p id="av-confirmacao-sessao" role="status" class="confirmacao-sessao" hidden></p><button id="av-trabalho-atalho" type="button" class="secundario" hidden>Salvar dados em arquivo de trabalho</button>
+          <section id="av-pdf-pronto" class="pdf-pronto" aria-labelledby="av-pdf-titulo" hidden>
+            <h3 id="av-pdf-titulo">Relatório da avaliação</h3><p id="av-pdf-status" role="status" aria-live="polite"></p><div id="av-pdf-acoes" class="actions"></div>
+          </section>
+          <div id="av-perfil-dados"></div>
+          
+          
+        </div>
+        <div class="card" id="av-listagem" hidden>
+          <h2>Meus avaliados</h2>
+          <p id="av-resumo" class="muted"></p>
+          <div class="av-campos"><label for="av-turma-filtro">Turma <select id="av-turma-filtro"><option value="">Todas</option></select></label><label for="av-busca">Buscar avaliado <input id="av-busca" type="search" maxlength="100"></label><label for="av-filtro">Exibir <select id="av-filtro"><option value="ativos">Ativos</option><option value="arquivados">Arquivados</option></select></label></div>
+          <button type="button" id="av-csv" class="secundario">Exportar lista CSV (dados abertos)</button><button type="button" id="av-csv-resultados" class="secundario">Exportar resultados CSV (dados abertos)</button><details><summary>Importar novos cadastros CSV</summary><p>CSV UTF-8 com cabeçalho Nome;Nascimento;Turma (data AAAA-MM-DD). Até 500 novos cadastros. Use dados fictícios nesta versão.</p><label>Arquivo CSV <input type="file" id="av-csv-entrada" accept=".csv,text/csv"></label><button type="button" id="av-csv-importar" class="secundario">Conferir e importar</button></details><div id="av-csv-download" hidden></div><div id="av-lista" class="av-lista"></div>
+          <div class="actions" id="av-paginacao" hidden><button type="button" id="av-prev" class="secundario">Anterior</button><span id="av-pagina" role="status"></span><button type="button" id="av-next" class="secundario">Próxima</button></div>
+        </div>
+      </section>
+      <section id="painel-avaliar" class="painel" aria-labelledby="titulo" hidden>
+        <div class="card">
+          <p id="ses-perfil">Escolha um avaliado no <a href="#avaliacoes">módulo Avaliações</a>.</p>
+          <div id="ses-painel" hidden>
+            <div class="sessao-topo"><div class="sessao-identidade"><div><p id="ses-referencia" class="muted"></p><h2 id="ses-nome"></h2></div><p id="ses-estado" role="status"></p></div>
+            <div class="sessao-progresso"><label for="ses-progresso">Etapa <span id="ses-posicao"></span></label>
+            <progress id="ses-progresso" max="6" value="1"></progress>
+            <label id="ses-salto-label" for="ses-salto">Ir para etapa <select id="ses-salto"></select></label>
+            <nav id="ses-etapas" aria-label="Etapas da avaliação" class="actions"></nav></div></div>
+            <h3 id="ses-etapa" tabindex="-1"></h3>
+            <div id="ses-campos" class="grid"></div>
+            <p id="ses-status" role="status" aria-atomic="true" tabindex="-1"></p>
+            <div id="ses-acoes" class="actions"></div>
+          </div>
+        </div>
+      </section>
+      <section id="painel-fisica" class="painel" aria-labelledby="titulo" hidden>
+        <div class="card">
+          <span class="sobretitulo">Histórico anterior</span>
+          <h2>Histórico de medidas anteriores</h2>
+          <p>Somente dados fictícios. Registre os valores exibidos pelo equipamento ou medidos manualmente. Não use para decisões clínicas.</p>
+          <p id="fis-acesso">Abra o perfil em <a href="#avaliados">Avaliados</a> para consultar medições anteriores.</p>
+          <div id="fis-conteudo" hidden>
+            <label for="fis-aluno">Avaliado <select id="fis-aluno"></select></label>
+            <div class="actions" id="fis-perfil-acoes" hidden><button id="fis-voltar-perfil" type="button" class="secundario">Voltar ao perfil</button><button id="fis-unificada" type="button">Abrir Nova Avaliação Unificada</button><button id="fis-nova" type="button" hidden>Nova avaliação física</button></div>
+            <form id="fis-form" hidden>
+              <label for="fis-metodo">Método <select id="fis-metodo"><option value="bia">Bioimpedância</option><option value="antropometria">Antropometria e adipometria</option></select></label>
+              <label for="fis-data">Data da avaliação <input id="fis-data" type="date" required></label>
+              <label for="fis-equipamento">Equipamento / modelo ou identificação <input id="fis-equipamento" maxlength="120" required></label>
+              <div id="fis-vinculos"><p class="muted">Opcional no ensaio: selecione as edições do catálogo compatíveis com as medidas. Descrição livre fica sem vínculo verificável.</p><label>Balança <select id="fis-eq-bia"><option value="">Não vincular</option></select></label><label>Adipômetro <select id="fis-eq-adip"><option value="">Não vincular</option></select></label><label>Fita métrica <select id="fis-eq-fita"><option value="">Não vincular</option></select></label><button type="button" id="fis-eq-usar" class="secundario">Usar equipamentos selecionados</button></div>
+              <div id="fis-comuns" class="grid"></div>
+              <div id="fis-bia"><h3>Dados informados pela balança</h3><p class="muted">Peso obrigatório. Informe massa muscular somente quando a balança apresentar essa medida em kg. Não confundir com massa livre de gordura. Indicadores adicionais são estimativas do fabricante; confira modelo, unidade e manual. Informe TMB somente em kcal/dia.</p><label for="fis-escala-visceral">Escala do índice visceral conforme manual (obrigatória se informado)<input id="fis-escala-visceral" maxlength="120" placeholder="Ex.: índice de 1 a 30"></label></div>
+              <div id="fis-ant" hidden>
+                <h3>Circunferências</h3><div id="fis-circ" class="grid"></div>
+                <h3>Dobras cutâneas</h3><p class="muted">Registre o valor final em mm conforme protocolo padronizado; A soma de sete usa apenas os pontos Jackson–Pollock; a de nove inclui bíceps e panturrilha. Proporções regionais representam espessuras, não gordura regional. O somatório de perímetros exige as 15 medidas.</p><div id="fis-dobras" class="grid"></div>
+                <label for="fis-protocolo">Equação opcional <select id="fis-protocolo"><option value="manual-v1">Somente medidas</option><option value="jp3-m-v1">Jackson–Pollock 3 dobras — referência masculina (18–61 anos)</option><option value="jp3-f-v1">Jackson–Pollock 3 dobras — referência feminina (18–55 anos)</option><option value="jp7-m-v1">Jackson–Pollock 7 dobras — referência masculina (18–61 anos)</option><option value="jp7-f-v1">Jackson–Pollock 7 dobras — referência feminina (18–55 anos)</option></select></label>
+                <div id="fis-idade-box" hidden><label for="fis-idade">Idade na avaliação (anos completos) <input id="fis-idade" inputmode="numeric" maxlength="3"></label><p class="muted">Estimativa populacional, não medição direta. JP3: masculina — peitoral, abdominal e coxa; feminina — tríceps, suprailíaca e coxa. JP7: peitoral, axilar média, tríceps, subescapular, abdominal, suprailíaca e coxa. Siri converte densidade em estimativa de gordura. Para mulheres acima de 40 anos, interpretar com cautela adicional.</p></div>
+              </div>
+              <label for="fis-observacao">Observações de procedimento (opcional) <textarea id="fis-observacao" maxlength="500"></textarea></label>
+              <div id="fis-revisao-box" hidden><p id="fis-revisao-info" role="status"></p><label for="fis-motivo">Motivo da correção ou anulação <input id="fis-motivo" maxlength="300"></label><div class="actions"><button id="fis-anular" class="secundario" type="button">Anular avaliação</button><button id="fis-cancelar" class="secundario" type="button">Cancelar revisão</button></div></div>
+              <div class="actions"><button id="fis-calcular" class="secundario" type="button">Calcular prévia</button><button id="fis-salvar" type="submit">Salvar avaliação</button></div>
+              <div id="fis-resultados" aria-live="polite"></div>
+            </form>
+            <h3>Histórico individual</h3><p class="muted">Correções e anulações preservam os registros originais e exigem justificativa.</p><div id="fis-historico"></div><div class="actions" id="fis-paginacao" hidden><button id="fis-prev" class="secundario" type="button">Anterior</button><span id="fis-pagina" role="status"></span><button id="fis-next" class="secundario" type="button">Próxima</button></div>
+          </div>
+          <p id="fis-status" role="status" aria-live="polite"></p>
+        </div>
+      </section>
+      <section id="painel-avaliacoes" class="painel" aria-labelledby="titulo" hidden>
+        <div class="card"><h2>Nova avaliação</h2><p>Inicie uma avaliação muscular e funcional ou retome a sessão em andamento.</p><button id="avaliacoes-nova" type="button">Nova avaliação</button></div>
+        <div class="card" id="avaliacoes-historico"><h2>Consultar avaliações</h2><label for="avaliacoes-aluno">Avaliado</label><select id="avaliacoes-aluno"></select><p id="avaliacoes-resumo" role="status" class="muted"></p><div class="actions"><button type="button" id="avaliacoes-perfil" class="secundario" disabled>Histórico e relatórios</button><button type="button" id="avaliacoes-medidas" class="secundario" disabled>Medidas anteriores</button></div><a class="botao secundario" href="#avaliados">Gerenciar avaliados</a></div>
+      </section>
+      <section id="painel-evolucao" class="painel" aria-labelledby="titulo" hidden>
+        <div class="card"><h2>Comparação de avaliações</h2><div id="analise-evolucao"></div></div>
+      </section>
+      <section id="painel-estatistica" class="painel" aria-labelledby="titulo" hidden>
+        <div class="card"><h2>Estatística individual</h2><div id="analise-estatistica"></div></div>
+      </section>
+<section aria-labelledby="titulo" class="painel" hidden="" id="painel-biblioteca"><nav aria-label="Áreas da biblioteca" class="abas-biblioteca"></nav>
+<div class="card" data-aba="equipamentos" id="biblioteca-area-0">
+<h2>Equipamentos</h2>
+<p class="muted">Catálogo de inspeção. Os dados são guardados no mesmo armazenamento dos avaliados. Documentação preenchida não é certificação nem autorização para testes humanos.</p>
+<p id="eq-acesso">Abra o cadastro em <a href="#avaliados">Avaliados</a> para gerenciar equipamentos.</p>
+<div hidden="" id="eq-conteudo">
+<div class="actions"><button id="eq-novo" type="button">Novo equipamento</button><button aria-pressed="false" class="secundario" id="eq-historico" type="button">Mostrar edições anteriores</button></div>
+<form hidden="" id="eq-form">
+<h3 id="eq-titulo">Novo equipamento</h3>
+<div class="campos">
+<label>Tipo <select id="eq-tipo"></select></label>
+<label>Nome de identificação <input id="eq-nome" maxlength="80" required=""/></label>
+<label>Marca e modelo <input id="eq-modelo" maxlength="120"/></label>
+<label>Número de série / patrimônio <input id="eq-serie" maxlength="80"/></label>
+<label>Unidade exibida <select id="eq-unidade"></select></label>
+<label>Capacidade máxima <input id="eq-capacidade" inputmode="decimal" maxlength="16"/></label>
+<label>Resolução de leitura <input id="eq-resolucao" inputmode="decimal" maxlength="16"/></label>
+<label>Data da verificação <input id="eq-verificacao" type="date"/></label>
+<label>Validade informada <input id="eq-validade" type="date"/></label>
+<label>Referência da verificação/calibração <input id="eq-evidencia" maxlength="200"/></label>
+<label>Manual / referência do fabricante <input id="eq-manual" maxlength="200"/></label>
+<label>Retenção de pico <select id="eq-pico"><option value="desconhecido">Não confirmada</option><option value="sim">Declarada no manual</option><option value="nao">Não disponível</option></select></label>
+<label>Referência de avaliação da ancoragem <input id="eq-ancoragem" maxlength="200"/></label>
+</div>
+<p class="muted">Não invente capacidade, resolução ou validade. Deixe em branco quando desconhecidas. A indicação “kg” de equipamento de força não equivale automaticamente a kgf.</p>
+<div class="actions"><button id="eq-salvar" type="submit">Salvar edição</button><button class="secundario" id="eq-cancelar" type="button">Cancelar</button></div>
+</form>
+<p aria-live="polite" id="eq-status" role="status"></p>
+<div id="eq-lista"></div>
+</div>
+</div>
+<div class="card" data-aba="protocolos" hidden="" id="biblioteca-area-1"><h2>Biblioteca de protocolos</h2><p class="muted">Versões fixas. Protocolos futuros estão identificados como planejados ou bloqueados.</p><div id="eq-protocolos"></div></div>
+<details class="card" data-aba="calculadoras" hidden="" id="biblioteca-area-2">
+<summary>Calculadoras de medidas anteriores</summary>
+<p class="muted">Preencha somente as medidas disponíveis, usando ponto ou vírgula decimal. Os resultados são matemáticos e não ficam salvos.</p>
+<form id="form-calculo" novalidate="">
+<div class="campos">
+<div class="campo">
+<label for="peso">Peso (kg)</label>
+<input aria-describedby="erro-peso" id="peso" inputmode="decimal" maxlength="24" placeholder="80" type="text"/>
+<small class="erro-campo" hidden="" id="erro-peso"></small>
+</div>
+<div class="campo">
+<label for="altura">Estatura (cm)</label>
+<input aria-describedby="erro-altura" id="altura" inputmode="decimal" maxlength="24" placeholder="175" type="text"/>
+<small class="erro-campo" hidden="" id="erro-altura"></small>
+</div>
+<div class="campo">
+<label for="gordura">Gordura corporal (%)</label>
+<input aria-describedby="erro-gordura" id="gordura" inputmode="decimal" maxlength="24" placeholder="25" type="text"/>
+<small class="erro-campo" hidden="" id="erro-gordura"></small>
+</div>
+<div class="campo">
+<label for="cintura">Cintura (cm)</label>
+<input aria-describedby="erro-cintura" id="cintura" inputmode="decimal" maxlength="24" placeholder="80" type="text"/>
+<small class="erro-campo" hidden="" id="erro-cintura"></small>
+</div>
+<div class="campo">
+<label for="quadril">Quadril (cm)</label>
+<input aria-describedby="erro-quadril" id="quadril" inputmode="decimal" maxlength="24" placeholder="100" type="text"/>
+<small class="erro-campo" hidden="" id="erro-quadril"></small>
+</div>
+</div>
+<div class="actions"><button type="submit">Calcular</button><button class="secundario" type="reset">Limpar</button></div>
+</form>
+<p aria-atomic="true" class="muted" id="aviso-calculo" role="status">Informe apenas as medidas disponíveis. Use peso e gordura do mesmo método.</p>
+<dl class="metricas" id="metricas">
+<div><dt>IMC (kg/m²)</dt><dd id="out-imc">—</dd></div>
+<div><dt>RCQ</dt><dd id="out-rcq">—</dd></div>
+<div><dt>Massa gorda (kg)</dt><dd id="out-gorda">—</dd></div>
+<div><dt>Massa livre de gordura (kg)</dt><dd id="out-livre">—</dd></div>
+</dl>
+</details>
+</section>
+<section aria-labelledby="titulo" class="painel" hidden="" id="painel-configuracoes">
+
+
+
+
+
+
+
+
+<nav aria-label="Seções de configurações" class="config-navegacao"></nav><div class="config-paineis"><div class="config-secao" data-grupo="relatorios" id="config-secao-0"><div class="card"><h2>Identificação dos relatórios</h2><div id="profissional"></div></div></div><div class="config-secao" data-grupo="aparencia" hidden="" id="config-secao-1"><div class="card">
+<h2>Aparência</h2>
+<p class="muted">Escolha como o aplicativo será exibido.</p>
+<label for="tema">Tema visual</label>
+<select id="tema"><option value="sistema">Seguir o sistema</option><option value="claro">Claro</option><option value="escuro">Escuro</option></select>
+<p aria-live="polite" class="muted" id="tema-aviso"></p>
+<label for="leitura">Tamanho do texto <select id="leitura"><option value="normal">Padrão</option><option value="grande">Grande</option><option value="maior">Maior</option></select></label>
+<label for="densidade">Densidade da interface <select id="densidade"><option value="confortavel">Confortável</option><option value="compacta">Compacta</option></select></label>
+<label for="campo-externo">Contraste para coleta <select id="campo-externo"><option value="normal">Padrão</option><option value="externo">Ao ar livre (alto contraste)</option></select></label>
+<label for="movimento">Movimento <select id="movimento"><option value="sistema">Seguir o sistema</option><option value="reduzido">Reduzido</option></select></label>
+</div></div><div class="config-secao" data-grupo="dados" hidden="" id="config-secao-2"><div id="av-acesso">
+<button class="secundario" hidden="" id="av-temporario" type="button">Iniciar novo teste temporário</button>
+<details hidden="" id="av-legado"><summary>Recuperação de dados e migração de versão antiga</summary>
+<p class="muted">Se o cadastro usa senha, informe-a para abrir sem remover a proteção. A migração para acesso automático é opcional. Informe a senha antiga uma vez. O cadastro e seus IDs serão preservados; a cópia anterior local será descartada na troca de chave. Nenhum dado será apagado se a senha estiver incorreta.</p>
+<label for="av-senha">Senha do cadastro <input autocomplete="off" id="av-senha" maxlength="256" type="password"/></label>
+<button id="av-abrir-protegido" type="button">Abrir com senha</button>
+<button class="secundario" id="av-migrar" type="button">Remover proteção e abrir cadastro</button>
+<p class="muted">Para resgatar a cópia anterior, deixe a senha antiga vazia se a base já usava acesso automático. Escolha uma senha para o arquivo de recuperação. Não restaura nem sobrescreve o cadastro atual.</p>
+<label for="av-senha-resgate">Senha do arquivo de recuperação <input autocomplete="new-password" id="av-senha-resgate" maxlength="256" type="password"/></label>
+<button class="secundario" id="av-resgatar" type="button">Exportar cópia anterior</button><div class="actions" hidden="" id="av-resgate-download"></div>
+</details>
+<button class="secundario" hidden="" id="av-tentar" type="button">Tentar abrir novamente</button>
+</div><details hidden="" id="av-protecao"><summary>Proteção do cadastro local</summary><p class="muted">Defina uma senha de pelo menos 12 caracteres. Guarde-a e exporte um backup antes de ativar: não há recuperação de senha. A troca descarta o histórico local anterior.</p><label>Nova senha <input autocomplete="new-password" id="av-nova-senha" maxlength="256" type="password"/></label><label>Confirme a senha <input autocomplete="new-password" id="av-confirma-senha" maxlength="256" type="password"/></label><button id="av-proteger" type="button">Ativar proteção por senha</button></details><details class="cadastro-secao" hidden="" id="av-trabalho">
+<summary>Arquivo de trabalho <span>Salvar e abrir em outras versões HTML</span></summary>
+<p class="muted" id="av-trabalho-estado" role="status"></p>
+<p class="muted">Use somente dados fictícios nesta versão. O HTML não grava automaticamente em uma pasta. Salve o arquivo cifrado após cada alteração e abra-o na próxima versão. Guarde a senha (mínimo 12 caracteres); sem ela não será possível abrir o arquivo.</p>
+<label for="av-trabalho-senha">Senha do arquivo <input autocomplete="off" id="av-trabalho-senha" maxlength="256" type="password"/></label>
+<div class="actions"><button id="av-trabalho-salvar" type="button">Salvar arquivo de trabalho</button><button aria-pressed="false" class="secundario" id="av-trabalho-ver-senha" type="button">Mostrar senha</button></div>
+<div class="actions" hidden="" id="av-trabalho-download"></div>
+<label for="av-trabalho-arquivo">Abrir arquivo de trabalho existente <input accept=".json,application/json" id="av-trabalho-arquivo" type="file"/></label>
+<div class="actions"><button class="secundario" id="av-trabalho-abrir" type="button">Abrir arquivo selecionado</button><button class="secundario" id="av-trabalho-verificar" type="button">Verificar arquivo salvo</button></div>
+</details><div class="card" hidden="" id="av-backup">
+<h2>Backup dos avaliados e avaliações</h2>
+<p class="muted" id="av-capacidade" role="status"></p>
+<p class="muted">O acesso local não exige senha. A senha abaixo protege somente o arquivo exportado e é necessária para importá-lo em outro dispositivo. Guarde-a separadamente. Quem tem acesso ao perfil do navegador pode acessar os cadastros locais.</p>
+<label for="av-senha-exportar">Senha do arquivo a exportar (mínimo 12 caracteres) <input autocomplete="new-password" id="av-senha-exportar" maxlength="256" type="password"/></label>
+<div class="actions"><button id="av-exportar" type="button">Exportar backup</button><button class="secundario" id="av-anterior" type="button">Exportar versão anterior</button></div>
+<label for="av-arquivo">Arquivo cifrado <input accept=".json,application/json" id="av-arquivo" type="file"/></label>
+<label for="av-senha-backup">Senha do arquivo a importar <input autocomplete="off" id="av-senha-backup" maxlength="256" type="password"/></label>
+<div class="actions" hidden="" id="av-backup-download"></div><div class="actions"><button class="secundario" id="av-verificar-backup" type="button">Verificar arquivo sem importar</button><button class="secundario" id="av-importar" type="button">Validar e importar</button></div>
+<details><summary>Histórico de cópias locais</summary>
+<label for="av-versao-anterior">Versão anterior <select id="av-versao-anterior"><option value="0">Mais recente</option></select></label>
+<button class="secundario" id="av-listar-historico" type="button">Consultar versões</button>
+<button class="secundario" id="av-exportar-historico" type="button">Exportar versão selecionada</button><p class="muted">Descartar o histórico remove as cópias anteriores locais. A versão atual e os arquivos externos permanecem.</p><button class="secundario" id="av-descartar-anterior" type="button">Descartar histórico local</button></details>
+<p aria-atomic="true" class="muted" id="av-backup-status" role="status"></p>
+</div><details class="config-avancado"><summary>Avançado</summary><details id="av-ensaio-incremental"><summary>Ensaio de armazenamento incremental (experimental)</summary><p class="muted">Use exclusivamente dados fictícios. O ensaio é separado do cadastro original, não é ativado automaticamente e exige senha para reabrir. A migração de um arquivo de teste só é permitida quando o destino está vazio. Não use dados reais.</p><label for="av-ensaio-senha">Senha do ensaio <input autocomplete="off" id="av-ensaio-senha" maxlength="256" type="password"/></label><div class="actions"><button id="av-ensaio-criar" type="button">Criar ensaio vazio</button><button class="secundario" id="av-ensaio-abrir" type="button">Reabrir ensaio</button></div><label for="av-ensaio-arquivo">Backup fictício cifrado <input accept=".json,application/json" id="av-ensaio-arquivo" type="file"/></label><label for="av-ensaio-origem">Senha do backup fictício <input autocomplete="off" id="av-ensaio-origem" maxlength="256" type="password"/></label><button class="secundario" id="av-ensaio-migrar" type="button">Migrar backup para ensaio vazio</button><button class="secundario" hidden="" id="av-ensaio-sair" type="button">Encerrar ensaio e voltar ao cadastro original</button><p class="muted" id="av-ensaio-status" role="status"></p></details><div class="card card-tecnico">
+<h2>Armazenamento local</h2>
+<p class="muted">Infraestrutura em ensaio com registros fictícios. O cadastro e a proteção de dados reais ainda não estão disponíveis.</p>
+<button class="secundario" id="armazenamento-testar" type="button">Testar armazenamento local</button>
+<p class="muted" id="armazenamento-status" role="status">Nenhum ensaio realizado nesta sessão.</p>
+<button class="secundario" id="cofre-testar" type="button">Testar proteção criptográfica</button>
+<p class="muted" id="cofre-status" role="status">Ensaio descartável; não solicita senha pessoal.</p>
+</div><div class="card card-tecnico">
+<h2>Backup de ensaio</h2>
+<p class="muted">Use uma senha de teste com pelo menos 12 caracteres. O ensaio utiliza somente registros sintéticos.</p>
+<label for="backup-senha">Senha do ensaio</label>
+<input autocomplete="off" id="backup-senha" maxlength="256" type="password"/>
+<label for="backup-arquivo">Arquivo de backup de ensaio</label>
+<input accept=".json,application/json" id="backup-arquivo" type="file"/>
+<div class="actions">
+<button id="backup-exportar" type="button">Exportar ensaio</button>
+<button class="secundario" id="backup-restaurar" type="button">Validar e restaurar ensaio</button>
+</div>
+<p class="muted" id="backup-status" role="status"></p>
+</div></details></div><div class="config-secao" data-grupo="aplicativo" hidden="" id="config-secao-3"><div class="card">
+<h2>Funcionamento offline e atualização</h2>
+<p aria-live="polite" class="muted" id="pwa-status">Verificando ambiente…</p>
+<div class="actions">
+<button disabled="" id="pwa-verificar" type="button">Verificar atualizações</button>
+<button hidden="" id="pwa-ativar" type="button">Ativar nova versão</button>
+<button hidden="" id="pwa-recarregar" type="button">Recarregar aplicativo</button>
+</div>
+<button hidden="" id="pwa-instalar" type="button">Instalar aplicativo</button>
+<p class="muted" id="pwa-instalacao-status" role="status">Quando disponível, use a opção de instalação do navegador.</p>
+<p class="muted">Antes de atualizar ou recarregar, conclua suas atividades. Nesta fase, as entradas das calculadoras não são persistidas.</p>
+</div></div><div class="config-secao" data-grupo="diagnostico" hidden="" id="config-secao-4"><div class="card card-tecnico">
+<h2>Diagnóstico do aplicativo</h2>
+<p class="muted">Verificações locais do sistema, com dados fictícios. Não substituem testes de instalação ou validação clínica.</p>
+<label for="diagnostico-modo">Modo de diagnóstico</label>
+<select id="diagnostico-modo"><option value="rapido">Rápido</option><option value="completo">Completo</option><option value="auditoria">Auditoria</option></select>
+<label for="diagnostico-progresso">Progresso</label><progress id="diagnostico-progresso" max="1" value="0"></progress>
+<p class="muted" id="diagnostico-tempo"></p>
+<p aria-live="polite" id="resumo">Pronto para testar</p>
+<div class="actions"><button id="run" type="button">Executar diagnóstico</button><button class="secundario" disabled="" id="diagnostico-cancelar" type="button">Cancelar</button><button class="secundario" disabled="" id="save" type="button">Exportar JSON</button></div>
+<p class="muted" id="diagnostico-recomendacao" role="status"></p><details><summary>Resumo por grupo de verificações</summary><div id="diagnostico-categorias"></div></details><details id="detalhes"><summary>Ver verificações</summary><div class="filtro-diagnostico">
+<label for="filtro-resultados">Mostrar verificações</label>
+<select id="filtro-resultados"><option value="todos">Todas</option><option value="PASS">Aprovadas</option><option value="FAIL">Com falha</option><option value="WARN">Avisos</option><option value="BLOCKED">Bloqueadas</option><option value="NOT_APPLICABLE">Não aplicáveis</option></select>
+<p class="muted" id="contagem-resultados" role="status"></p>
+</div>
+<ul id="resultados"></ul></details>
+</div><details class="config-avancado"><summary>Avançado</summary><details class="card card-tecnico"><summary>Registro técnico da sessão</summary><p class="muted">Volátil, limitado a 100 eventos, sem medições ou dados pessoais.</p><p id="log-resumo"></p><button class="secundario" id="logs" type="button">Exportar registro técnico</button></details></details></div></div></section>
+      <footer><span id="versao-rodape"></span></footer>
+    </main>
+  </div>
+  
+  <dialog id="confirmacao" aria-labelledby="confirmacao-titulo" aria-describedby="confirmacao-texto"><h2 id="confirmacao-titulo">Confirmar ação</h2><p id="confirmacao-texto"></p><div class="actions"><button class="secundario" id="confirmacao-nao" type="button" autofocus>Cancelar</button><button id="confirmacao-sim" type="button">Confirmar</button></div></dialog>
+  <dialog id="selecionar-avaliado" aria-labelledby="seletor-titulo"><h2 id="seletor-titulo">Nova avaliação</h2><p>Selecione a pessoa que será avaliada.</p><label>Buscar avaliado <input id="seletor-busca" type="search" maxlength="100"></label><div id="seletor-lista" class="dashboard-lista"></div><button id="seletor-fechar" type="button" class="secundario">Cancelar</button></dialog>
+  <!-- EF_SCRIPT -->
+</body>
+</html>

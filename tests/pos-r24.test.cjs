@@ -1,0 +1,13 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict');
+const {webcrypto}=require('node:crypto');
+const {criarCadastro}=require('../src/avaliados/cadastro.cjs');
+const {csvAvaliados,celula}=require('../src/relatorios/csv.cjs');
+const {montarResumo}=require('../src/relatorios/sessao-completa.cjs');
+const {salvarArquivo,abrirArquivo}=require('../src/avaliados/arquivo-trabalho.cjs');
+const {gerar}=require('../src/relatorios/pdf.cjs');const {padrao}=require('../src/relatorios/preferencias.cjs');
+const hoje=()=> '2026-12-15';
+const perfil={nome:'=Exemplo fictício',nascimento:'1950-12-15',objetivo:'',atividade:'',dor:'',restricoes:'',medicamentos:'',observacoes:''};
+test('Turma opcional mantém perfil anterior compatível e não muda UUID',()=>{const c=criarCadastro(webcrypto,hoje);const a=c.incluir(perfil);const b=c.editar(a.id,a.revisao,{...perfil,turma:'Turma A'});assert.equal(a.id,b.id);assert.equal(b.perfil.turma,'Turma A');assert.equal(c.incluir({...perfil,turma:'Turma B'}).perfil.turma,'Turma B');});
+test('CSV protege fórmula, escapes de aspas e exclui dados de anamnese',()=>{const c=criarCadastro(webcrypto,hoje);const a=c.incluir({...perfil,observacoes:'Não exportar',turma:'A; "B"'});const csv=csvAvaliados([a]);assert.ok(csv.includes("\"'=Exemplo fictício\""));assert.ok(csv.includes('"A; ""B"""'));assert.ok(!csv.includes('Não exportar'));assert.equal(celula('  @SUM(1)'),"\"'  @SUM(1)\"");});
+test('PDF resumido usa sessão própria vigente e não inventa resultados',()=>{const c=criarCadastro(webcrypto,hoje),a=c.incluir(perfil);const s=c.salvarSessao(a.id,a.revisao,hoje(),{fluxo:'funcional-v3',etapas:'000000000010',relatoProfissional:'Relato fictício'},'concluida',null,[],[]);const r=montarResumo(s,a);assert.match(r.titulo,/Resumo/);assert.ok(r.secoes.some(s=>s.linhas.includes('Relato fictício')));assert.ok(!r.secoes.flatMap(s=>s.linhas).join(' ').includes('0 / 100'));assert.throws(()=>montarResumo(s,{...a,id:'outra'}));assert.equal(Buffer.from(gerar(r,padrao())).subarray(0,8).toString(),'%PDF-1.4');});

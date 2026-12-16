@@ -1,0 +1,2 @@
+# Checkpoint F20-r12 · 0.20.11
+Base r11 preservada. Revisão visual concluída no escopo testado; nenhuma alteração de contratos, fórmulas ou persistência. Fonte, HTML, PWA e evidências gerados. 410/410 diagnóstico, 120/120 Node (última rodada em partes), 60/60 fluxo, 184/184 visual. Próximo passo: inspeção pelo usuário e correções de usabilidade eventualmente solicitadas; homologação nativa, armazenamento segmentado, privacidade e qualificação científica/física permanecem pendentes. Não publicar. Usar dados sintéticos.

@@ -1,0 +1,10 @@
+'use strict';
+const {webcrypto,createHash}=require('node:crypto'),{performance}=require('node:perf_hooks');
+const path=require('node:path'),base=process.argv[2]||'.';
+const {construir,massa}=require(path.resolve(base,'tools/estresse-completo.cjs'));
+const {validarCadastro}=require(path.resolve(base,'src/avaliados/estado.cjs'));
+const {criarCadastro}=require(path.resolve(base,'src/avaliados/cadastro.cjs'));
+const {criarRepositorioIncremental,iguais}=require(path.resolve(base,'src/armazenamento/incremental-transacao.cjs'));
+const hoje=()=> '2026-12-15',senha='senha-sintetica-cont04';
+const hash=e=>createHash('sha256').update(JSON.stringify(e)).digest('hex');
+(async()=>{const n=Number(process.argv[3]||1000);if(![100,1000,10000,50000].includes(n))throw Error('VOLUME_INVALIDO');const entrada=validarCadastro(massa(construir(),n),hoje(),true);let atual=null;const r=criarRepositorioIncremental({ler:async()=>atual,commit:async(a,b)=>{if(!iguais(a,atual))throw Error('CONFLITO_REVISAO');atual=b;}},webcrypto,hoje);const t=performance.now();const p=await r.publicar(entrada,senha,null);const c=criarCadastro(webcrypto,hoje,entrada),a=entrada.perfis[0];c.editar(a.id,a.revisao,{...a.perfil,nome:'Sintético revisado'});const novo=c.snapshot();const inicio=performance.now();const delta=await r.publicar(novo,senha,p.revisao);const tempoDelta=performance.now()-inicio;if(hash((await r.abrir(senha)).estado)!==hash(novo)||delta.gravadas!==2)throw Error('INTEGRIDADE');console.log(JSON.stringify({sessoes:n,avaliacoes:entrada.avaliacoes.length,recifradas:delta.gravadas,reutilizadas:delta.reutilizadas,deltaMs:Math.round(tempoDelta),totalMs:Math.round(performance.now()-t),rssMiB:Math.round(process.resourceUsage().maxRSS/1024),status:'PASS'}));})().catch(e=>{console.error(e);process.exitCode=1;});

@@ -1,0 +1,2 @@
+# Checkpoint F20-r15 — 0.20.14
+Base: ZIP definitivo F20-r14. Polimento visual entregue com 414 verificações internas, 130 testes Node não nativos e 466 verificações Chromium aprovadas. Contratos científicos, armazenamento e PDF preservados. Próximo passo: prosseguir com pendências de arquitetura e homologação conforme matriz; não publicar nem utilizar dados reais. A prévia do PDF é textual e a consolidação de CSS permanece parcial.
