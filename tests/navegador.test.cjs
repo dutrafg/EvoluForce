@@ -181,7 +181,7 @@ test('IndexedDB, identidade, backup e PWA em Chromium', { timeout: 120000 }, asy
     await pwa.waitForFunction(() => !!navigator.serviceWorker.controller);
     await context.setOffline(true);
     await pwa.reload();
-    assert.equal(await pwa.title(), 'Dashboard · EvoluForce');
+    assert.equal(await pwa.title(), 'Início · EvoluForce');
     await pwa.getByRole('link', { name: 'Avaliações' }).click();
     await pwa.getByRole('heading', { name: 'Avaliações', level: 1 }).waitFor();
     await context.setOffline(false);
@@ -241,7 +241,7 @@ test('IndexedDB, identidade, backup e PWA em Chromium', { timeout: 120000 }, asy
       window.dispatchEvent(evento);
     });
     await pwa.locator('#menu a[href="#configuracoes"]').click();
-    await pwa.locator('.config-navegacao').getByRole('button',{name:'Offline',exact:true}).click();
+    await pwa.locator('.config-navegacao').getByRole('tab',{name:'Aplicativo',exact:true}).click();
     await pwa.locator('#pwa-instalar').click();
     await pwa.getByText('Solicitação aceita. Aguarde a confirmação do navegador.').waitFor();
     await pwa.evaluate(() => window.dispatchEvent(new Event('appinstalled')));
@@ -300,7 +300,12 @@ test('IndexedDB, identidade, backup e PWA em Chromium', { timeout: 120000 }, asy
     await pwa.evaluate(() => { document.documentElement.style.fontSize = ''; });
     await pwa.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference', forcedColors: 'none' });
     await pwa.setViewportSize({ width: 1024, height: 850 });
-    await pwa.locator('.config-navegacao').getByRole('button',{name:'Dados e backup',exact:true}).click();
+    await pwa.locator('.config-navegacao').getByRole('tab',{name:'Dados e segurança',exact:true}).click();
+    // O ensaio manual é opcional e exige modo Avançado na interface atual.
+    await pwa.locator('.config-navegacao').getByRole('tab',{name:'Aparência',exact:true}).click();
+    await pwa.locator('[data-preferencia="modo-interface"]').getByRole('button',{name:'Avançado',exact:true}).click();
+    await pwa.locator('.config-navegacao').getByRole('tab',{name:'Dados e segurança',exact:true}).click();
+    await pwa.locator('#ensaios-manuais > summary').click();
     await pwa.locator('#backup-senha').fill('senha-sintetica-123');
     const downloadPromise = pwa.waitForEvent('download');
     await pwa.locator('#backup-exportar').click();
@@ -315,13 +320,15 @@ test('IndexedDB, identidade, backup e PWA em Chromium', { timeout: 120000 }, asy
     await pwa.getByText('Ensaio aprovado: gravação', { exact: false }).waitFor();
     await pwa.locator('#cofre-testar').click();
     await pwa.getByText('Ensaio aprovado: cifragem', { exact: false }).waitFor();
-    await pwa.locator('.config-navegacao').getByRole('button',{name:'Diagnóstico',exact:true}).click();
+    await pwa.locator('.config-navegacao').getByRole('tab',{name:'Diagnóstico',exact:true}).click();
     await pwa.locator('#run').click();
     await pwa.locator('#save').waitFor({ state: 'visible' });
     const diagnosticoDownload = pwa.waitForEvent('download');
     await pwa.locator('#save').click();
     await diagnosticoDownload;
     await pwa.locator('#menu a[href="#biblioteca"]').click();
+    await pwa.getByRole('tab',{name:'Calculadoras',exact:true}).click();
+    if(!(await pwa.locator('#biblioteca-area-2').getAttribute('open'))&&(await pwa.locator('#biblioteca-area-2').getAttribute('open'))===null)await pwa.locator('#biblioteca-area-2 > summary').click();
     await pwa.locator('#peso').fill('80');
     await pwa.locator('#altura').fill('175');
     await pwa.locator('#gordura').fill('25');

@@ -55,7 +55,7 @@ test('Candidato: cadastro cifrado, isolamento, backup, restauração, offline e 
     };
     const dados=async p=>{
       await ir(p,'configuracoes');
-      await p.locator('.config-navegacao').getByRole('button',{name:'Dados e backup',exact:true}).click();
+      await p.locator('.config-navegacao').getByRole('tab',{name:'Dados e segurança',exact:true}).click();
     };
     const fichas=p=>p.locator('#av-lista article .av-id').allTextContents();
     await entrar(a);
@@ -81,7 +81,7 @@ test('Candidato: cadastro cifrado, isolamento, backup, restauração, offline e 
     await b.locator('#av-arquivo').setInputFiles({name:'backup-sintetico.json',mimeType:'application/json',buffer:copia});
     await b.locator('#av-senha-backup').fill(senha);
     await b.locator('#av-importar').click();await b.locator('#confirmacao-sim').click();
-    await b.getByText('Backup autenticado e importado.',{exact:true}).first().waitFor();
+    await b.locator('#av-backup-status').getByText('Backup autenticado e importado.',{exact:true}).waitFor();
     await ir(b,'avaliados');await esperarLista(b,2);assert.deepEqual((await fichas(b)).sort(),ids);
     registrar('Restauração em contexto isolado preserva fichas');
     await destino.close();

@@ -104,16 +104,18 @@ test('F05: formulário sem senha, backup portátil e recuperação em contexto i
     }
     async function backup(p,botao) {
       await p.locator('#menu a[href="#configuracoes"]').click();
-      await p.locator('.config-navegacao').getByRole('button',{name:'Dados e backup',exact:true}).click();
+      await p.locator('.config-navegacao').getByRole('tab',{name:'Aparência',exact:true}).click();
+      await p.locator('[data-preferencia="modo-interface"]').getByRole('button',{name:'Avançado',exact:true}).click();
+      await p.locator('.config-navegacao').getByRole('tab',{name:'Dados e segurança',exact:true}).click();
       await p.locator('#av-senha-exportar').fill(senha);
       const download=p.waitForEvent('download'); await p.locator(botao).click(); return (await download).path();
     }
     async function incluir(p,nome) {
       await p.locator('#av-novo').click(); await p.locator('#av-nome').fill(nome);
-      await p.locator('#av-form button[type="submit"]').click(); await p.getByText('Cadastro criado.',{exact:true}).waitFor();
+      await p.locator('#av-form button[type="submit"]').click(); await p.locator('#av-perfil').waitFor({state:'visible'});await p.locator('#av-perfil-fechar').click();
     }
     await a.goto(url); await entrar(a,true); await incluir(a,'Pessoa fictícia 1');
-    const id=await a.locator('.av-item .av-id').first().textContent();
+    const id=await a.locator('.av-item').first().getByRole('button',{name:/^Ver perfil/}).getAttribute('aria-label');
     await incluir(a,'Pessoa fictícia 2');
     const arquivo=await backup(a,'#av-exportar');
     assert.ok(!require('node:fs').readFileSync(arquivo,'utf8').includes('Pessoa fictícia'));
@@ -122,13 +124,13 @@ test('F05: formulário sem senha, backup portátil e recuperação em contexto i
     const copia=await backup(a,'#av-anterior');
     const destino=await browser.newContext({acceptDownloads:true}), b=await destino.newPage();
     await b.goto(url); await entrar(b); await b.locator('#menu a[href="#configuracoes"]').click();
-    await b.locator('.config-navegacao').getByRole('button',{name:'Dados e backup',exact:true}).click();
+    await b.locator('.config-navegacao').getByRole('tab',{name:'Dados e segurança',exact:true}).click();
     await b.locator('#av-arquivo').setInputFiles(copia); await b.locator('#av-senha-backup').fill(senha);
     await b.locator('#av-importar').click(); await b.locator('#confirmacao-sim').click();
     await b.locator('#av-backup-status').getByText('Backup autenticado e importado.',{exact:true}).waitFor(); await entrar(b);
     assert.equal(await b.locator('.av-item').count(),1);
     assert.ok((await b.locator('.av-item').innerText()).includes('Pessoa fictícia 1'));
-    assert.equal(await b.locator('.av-item .av-id').textContent(),id);
+    assert.equal(await b.locator('.av-item').getByRole('button',{name:/^Ver perfil/}).getAttribute('aria-label'),id);
     await destino.close(); await ctx.close();
   } finally { await browser?.close(); await new Promise(resolve=>servidor.close(resolve)); }
 });
