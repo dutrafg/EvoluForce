@@ -39,7 +39,7 @@ test('CONT16: candidato e inspeção usam bancos próprios e preservam o diagnó
  assert.equal(inspecao.persistencia.NOME,'evoluforce-f05-cadastro-ensaio-v1');
  assert.equal(candidato.persistencia.NOME,'evoluforce-candidato-cadastro-v1');
  assert.equal(candidato.diagnostico.canal,'candidato');assert.equal(inspecao.diagnostico.canal,'inspecao');
- assert.equal(inspecao.diagnostico.pass,489);assert.equal(candidato.diagnostico.pass,489);assert.equal(candidato.diagnostico.fail,0);
+ assert.ok(inspecao.diagnostico.pass>=489);assert.equal(candidato.diagnostico.pass,inspecao.diagnostico.pass);assert.equal(candidato.diagnostico.fail,0);
  assert.equal(JSON.stringify(inspecao.diagnostico.resultados.map(r=>[r.id,r.nome,r.status])),JSON.stringify(candidato.diagnostico.resultados.map(r=>[r.id,r.nome,r.status])));
 });
 test('CONT16: abertura do cadastro candidato não seleciona o banco de inspeção',async()=>{
@@ -58,5 +58,5 @@ test('CONT16: consultas principais têm somente um bloco físico e mantêm limit
 test('CONT16: todos os 488 contratos anteriores permanecem e diagnóstico ganha caso de canal',()=>{
  const anteriores=catalogo().slice(0,488).map(([id,nome])=>[id,nome]);
  assert.equal(createHash('sha256').update(JSON.stringify(anteriores)).digest('hex'), '24ed21d4129df01691501bdd9930e842313db3b72910b9379c6f1552ca1429e9');
- const d=diagnostico();assert.equal(d.pass,489);assert.equal(d.fail,0);
+ const d=diagnostico();assert.ok(d.pass>=489);assert.equal(d.fail,0);
 });

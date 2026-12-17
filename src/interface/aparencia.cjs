@@ -6,6 +6,8 @@ const { exigirElemento } = require('./dom.cjs');
 // Somente a preferência de aparência é armazenada; nenhuma medição é persistida.
 const CHAVE = 'evoluforce.aparencia.v1';
 const TEMAS = Object.freeze(['sistema', 'claro', 'escuro']);
+/** Preferência somente visual, nunca uma autorização ou mudança de validação. @param {unknown} valor */
+function normalizarModo(valor){return valor==='avancado'?'avancado':'essencial';}
 
 /** Normaliza preferências desconhecidas para o tema do sistema. */
 /** @param {unknown} valor */
@@ -45,9 +47,9 @@ function iniciarAparencia(doc, ambiente) {
   };
   aplicar(lerTema(armazenamento));
   // Preferências visuais não contêm informações da avaliação nem dependem do cofre.
-  for(const [id,chave,opcoes] of /** @type {Array<[string,string,string[]]>} */ ([['leitura','leitura',['normal','grande','maior']],['densidade','densidade',['confortavel','compacta']],['campo-externo','campo',['normal','externo']],['movimento','movimento',['sistema','reduzido']]])){
+  for(const [id,chave,opcoes] of /** @type {Array<[string,string,string[]]>} */ ([['modo-interface','modo',['essencial','avancado']],['leitura','leitura',['normal','grande','maior']],['densidade','densidade',['confortavel','compacta']],['campo-externo','campo',['normal','externo']],['movimento','movimento',['sistema','reduzido']]])){
     const controle=exigirElemento(doc,id,HTMLSelectElement),key='evoluforce.aparencia.'+chave+'.v1';
-    const aplicarPreferencia=(/** @type {unknown} */ v)=>{const valor=typeof v==='string'&&opcoes.includes(v)?v:opcoes[0];doc.documentElement.dataset[chave]=valor;controle.value=valor;};
+    const aplicarPreferencia=(/** @type {unknown} */ v)=>{const valor=chave==='modo'?normalizarModo(v):typeof v==='string'&&opcoes.includes(v)?v:opcoes[0];doc.documentElement.dataset[chave]=valor;controle.value=valor;};
     try{aplicarPreferencia(armazenamento?.getItem(key));}catch{aplicarPreferencia(null);}
     controle.addEventListener('change',()=>{aplicarPreferencia(controle.value);try{armazenamento?.setItem(key,controle.value);}catch{/* Só nesta sessão. */}});
   }
@@ -61,4 +63,4 @@ function iniciarAparencia(doc, ambiente) {
   });
 }
 
-module.exports = { CHAVE, TEMAS, normalizarTema, lerTema, salvarTema, iniciarAparencia };
+module.exports = { CHAVE, TEMAS, normalizarTema, lerTema, salvarTema, normalizarModo, iniciarAparencia };

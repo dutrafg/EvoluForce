@@ -7,6 +7,8 @@ const entrada=require('../../avaliados/ensaio/index.cjs');
 const legado=require('../../avaliados/acesso-incremental-ensaio.cjs');
 const distribuicao=require('../../nucleo/distribuicao.cjs');
 const {NOME}=require('../../avaliados/persistencia.cjs');
+const {normalizarModo}=require('../../interface/aparencia.cjs');
+const {prioridadeInicio,posicaoRascunho}=require('../../interface/dashboard-ui.cjs');
 /** @type {[string,string,()=>boolean][]} */
 module.exports=[
  ['OTIM03','Interface filtra turmas sem alterar a lista e distingue homônimos',()=>{
@@ -34,5 +36,7 @@ module.exports=[
    return cheia.paginas===2&&cheia.inicio===50&&reduzida.indice===0&&vazia.paginas===1&&vazia.indice===0;
  }],
  ['OTIM09','Canal de distribuição usa banco próprio e piloto restrito à inspeção',()=>Object.isFrozen(distribuicao)&&NOME===distribuicao.bancoCadastro&&
-   (distribuicao.canal==='inspecao'?distribuicao.piloto&&NOME==='evoluforce-f05-cadastro-ensaio-v1':!distribuicao.piloto&&NOME==='evoluforce-candidato-cadastro-v1')]
+   (distribuicao.canal==='inspecao'?distribuicao.piloto&&NOME==='evoluforce-f05-cadastro-ensaio-v1':!distribuicao.piloto&&NOME==='evoluforce-candidato-cadastro-v1')],
+ ['OTIM10','Modo de apresentação é restrito às preferências visuais válidas',()=>normalizarModo('avancado')==='avancado'&&normalizarModo('desconhecido')==='essencial'&&normalizarModo(null)==='essencial'],
+ ['OTIM11','Início prioriza rascunho e proteção sem inventar etapa ou cópia',()=>prioridadeInicio(false,true,true,2,3)==='acesso'&&prioridadeInicio(true,true,true,2,3)==='retomar'&&prioridadeInicio(true,false,true,2,3)==='protecao'&&prioridadeInicio(true,false,false,2,3)==='reavaliar'&&prioridadeInicio(true,false,true,0,0)==='cadastro'&&posicaoRascunho({etapas:'000110111110',etapaRascunho:'6'}).posicao===3]
 ];

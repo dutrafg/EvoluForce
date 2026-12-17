@@ -83,7 +83,7 @@ function html(pwa = false, teste = false, canal = identidade.canal) {
   // Recusa IDs estáticos duplicados antes de gerar qualquer distribuição.
   const ids = [...template.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
   if(new Set(ids).size!==ids.length) throw new Error('HTML_IDS_DUPLICADOS');
-  const tema = `(function(){try{const t=localStorage.getItem('evoluforce.aparencia.v1');if(['claro','escuro','sistema'].includes(t))document.documentElement.dataset.tema=t;}catch{}})();`;
+  const tema = `(function(){try{const t=localStorage.getItem('evoluforce.aparencia.v1');if(['claro','escuro','sistema'].includes(t))document.documentElement.dataset.tema=t;const m=localStorage.getItem('evoluforce.aparencia.modo.v1');document.documentElement.dataset.modo=m==='avancado'?'avancado':'essencial';}catch{}})();`;
   template=template.replace('<!-- EF_TEMA -->','<script>'+tema+'</script>');
   // Mantém os tokens escuros em uma fonte única, preservando a precedência original.
   const temaEscuro = () => { const tokens=fs.readFileSync(path.join(__dirname, 'tema-escuro.css'),'utf8'); return '@media (prefers-color-scheme: dark) { :root:not([data-tema="claro"]) {\n'+tokens+'} }\n:root[data-tema="escuro"] {\n'+tokens+'}'; };

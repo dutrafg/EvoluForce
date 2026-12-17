@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-modo="essencial">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -33,8 +33,8 @@
         <p id="erro-navegacao" role="alert" hidden></p>
       </header>
       <section id="painel-inicio" class="painel" aria-labelledby="titulo">
-        <div class="inicio-acoes" role="group" aria-label="Ações rápidas">
-          <div class="actions"><button class="destaque-acao" type="button" id="inicio-nova">Nova avaliação</button><a class="botao secundario" href="#avaliados">Avaliados</a><a id="inicio-arquivo-trabalho" class="botao secundario" href="#configuracoes" hidden>Dados e segurança</a></div>
+        <div class="inicio-acoes" role="group" aria-label="Acesso à avaliação">
+          <div class="actions"><button class="secundario" type="button" id="inicio-nova">Nova avaliação</button><a id="inicio-arquivo-trabalho" class="botao secundario" href="#configuracoes" hidden>Dados e segurança</a></div>
         </div>
         <div id="dashboard-resumo" aria-label="Resumo do acompanhamento"></div>
       </section>
@@ -42,7 +42,7 @@
 <div class="card cadastro-toolbar">
 <h2>Gerenciar avaliados</h2><div hidden="" id="av-acesso-atalho"><p>Abra o cadastro para consultar ou incluir avaliados.</p><a class="botao secundario" data-dados-seguranca="" href="#configuracoes">Abrir dados e segurança</a></div>
 
-<div class="actions" hidden="" id="av-acoes"><button id="av-novo" type="button">Novo avaliado</button><button class="secundario" id="av-atualizar" type="button">Atualizar lista</button><button class="secundario" id="av-bloquear" type="button">Encerrar teste temporário</button></div>
+<div class="actions" hidden="" id="av-acoes"><button id="av-novo" type="button">Novo avaliado</button><button class="secundario" id="av-atualizar" type="button">Atualizar lista</button><button class="secundario" id="av-bloquear" type="button">Encerrar cadastro temporário</button></div>
 
 
 <p aria-atomic="true" class="muted" id="av-status" role="status"></p>
@@ -52,7 +52,7 @@
           <h2 id="av-form-titulo">Novo avaliado</h2>
           <p class="muted av-id" id="av-identidade"></p>
           <details class="cadastro-secao" open><summary>Identificação <span>Dados básicos</span></summary><div class="av-campos">
-            <label for="av-nome">Nome * <input id="av-nome" type="text" maxlength="100" aria-describedby="av-nome-erro" required placeholder="Ex.: Pessoa Teste"><span id="av-nome-erro" class="muted"></span></label>
+            <label for="av-nome">Nome * <input id="av-nome" type="text" maxlength="100" aria-describedby="av-nome-erro" required placeholder="Ex.: Nome completo"><span id="av-nome-erro" class="muted"></span></label>
             <label for="av-turma">Turma ou grupo (opcional) <input id="av-turma" maxlength="80"></label><label for="av-nascimento">Data de nascimento (opcional) <input id="av-nascimento" type="date"></label>
             <label for="av-sexoSft">Sexo de referência para o SFT <select id="av-sexoSft"><option value="">Não informado</option><option value="masculino">Masculino</option><option value="feminino">Feminino</option></select></label>
             <label class="campo-texto-longo" for="av-objetivo" hidden>Objetivo anterior <textarea id="av-objetivo" maxlength="300" rows="2"></textarea></label>
@@ -87,7 +87,7 @@
           <h2>Meus avaliados</h2>
           <p id="av-resumo" class="muted"></p>
           <div class="av-campos"><label for="av-turma-filtro">Turma <select id="av-turma-filtro"><option value="">Todas</option></select></label><label for="av-busca">Buscar avaliado <input id="av-busca" type="search" maxlength="100"></label><label for="av-filtro">Exibir <select id="av-filtro"><option value="ativos">Ativos</option><option value="arquivados">Arquivados</option></select></label></div>
-          <button type="button" id="av-csv" class="secundario">Exportar lista CSV (dados abertos)</button><button type="button" id="av-csv-resultados" class="secundario">Exportar resultados CSV (dados abertos)</button><details><summary>Importar novos cadastros CSV</summary><p>CSV UTF-8 com cabeçalho Nome;Nascimento;Turma (data AAAA-MM-DD). Até 500 novos cadastros. Use dados fictícios nesta versão.</p><label>Arquivo CSV <input type="file" id="av-csv-entrada" accept=".csv,text/csv"></label><button type="button" id="av-csv-importar" class="secundario">Conferir e importar</button></details><div id="av-csv-download" hidden></div><div id="av-lista" class="av-lista"></div>
+          <button type="button" id="av-csv" class="secundario">Exportar lista CSV (dados abertos)</button><button type="button" id="av-csv-resultados" class="secundario">Exportar resultados CSV (dados abertos)</button><details><summary>Importar novos cadastros CSV</summary><p>CSV UTF-8 com cabeçalho Nome;Nascimento;Turma (data AAAA-MM-DD). Até 500 novos cadastros. </p><label>Arquivo CSV <input type="file" id="av-csv-entrada" accept=".csv,text/csv"></label><button type="button" id="av-csv-importar" class="secundario">Importar cadastros</button></details><div id="av-csv-download" hidden></div><div id="av-lista" class="av-lista"></div>
           <div class="actions" id="av-paginacao" hidden><button type="button" id="av-prev" class="secundario">Anterior</button><span id="av-pagina" role="status"></span><button type="button" id="av-next" class="secundario">Próxima</button></div>
         </div>
       </section>
@@ -111,7 +111,7 @@
         <div class="card">
           <span class="sobretitulo">Histórico anterior</span>
           <h2>Histórico de medidas anteriores</h2>
-          <p>Somente dados fictícios. Registre os valores exibidos pelo equipamento ou medidos manualmente. Não use para decisões clínicas.</p>
+          <p>Registre os valores exibidos pelo equipamento ou medidos manualmente. Consulte as condições e referências do método.</p>
           <p id="fis-acesso">Abra o perfil em <a href="#avaliados">Avaliados</a> para consultar medições anteriores.</p>
           <div id="fis-conteudo" hidden>
             <label for="fis-aluno">Avaliado <select id="fis-aluno"></select></label>
@@ -120,7 +120,7 @@
               <label for="fis-metodo">Método <select id="fis-metodo"><option value="bia">Bioimpedância</option><option value="antropometria">Antropometria e adipometria</option></select></label>
               <label for="fis-data">Data da avaliação <input id="fis-data" type="date" required></label>
               <label for="fis-equipamento">Equipamento / modelo ou identificação <input id="fis-equipamento" maxlength="120" required></label>
-              <div id="fis-vinculos"><p class="muted">Opcional no ensaio: selecione as edições do catálogo compatíveis com as medidas. Descrição livre fica sem vínculo verificável.</p><label>Balança <select id="fis-eq-bia"><option value="">Não vincular</option></select></label><label>Adipômetro <select id="fis-eq-adip"><option value="">Não vincular</option></select></label><label>Fita métrica <select id="fis-eq-fita"><option value="">Não vincular</option></select></label><button type="button" id="fis-eq-usar" class="secundario">Usar equipamentos selecionados</button></div>
+              <div id="fis-vinculos"><p class="muted">Opcional: selecione as edições do catálogo compatíveis com as medidas. Descrição livre fica sem vínculo verificável.</p><label>Balança <select id="fis-eq-bia"><option value="">Não vincular</option></select></label><label>Adipômetro <select id="fis-eq-adip"><option value="">Não vincular</option></select></label><label>Fita métrica <select id="fis-eq-fita"><option value="">Não vincular</option></select></label><button type="button" id="fis-eq-usar" class="secundario">Usar equipamentos selecionados</button></div>
               <div id="fis-comuns" class="grid"></div>
               <div id="fis-bia"><h3>Dados informados pela balança</h3><p class="muted">Peso obrigatório. Informe massa muscular somente quando a balança apresentar essa medida em kg. Não confundir com massa livre de gordura. Indicadores adicionais são estimativas do fabricante; confira modelo, unidade e manual. Informe TMB somente em kcal/dia.</p><label for="fis-escala-visceral">Escala do índice visceral conforme manual (obrigatória se informado)<input id="fis-escala-visceral" maxlength="120" placeholder="Ex.: índice de 1 a 30"></label></div>
               <div id="fis-ant" hidden>
@@ -152,7 +152,7 @@
 <section aria-labelledby="titulo" class="painel" hidden="" id="painel-biblioteca"><nav aria-label="Áreas da biblioteca" class="abas-biblioteca"></nav>
 <div class="card" data-aba="equipamentos" id="biblioteca-area-0">
 <h2>Equipamentos</h2>
-<p class="muted">Catálogo de inspeção. Os dados são guardados no mesmo armazenamento dos avaliados. Documentação preenchida não é certificação nem autorização para testes humanos.</p>
+<p class="muted">Catálogo de equipamentos. Os dados são guardados no mesmo armazenamento dos avaliados. Documentação preenchida não é certificação nem autorização para testes humanos.</p>
 <p id="eq-acesso">Abra o cadastro em <a href="#avaliados">Avaliados</a> para gerenciar equipamentos.</p>
 <div hidden="" id="eq-conteudo">
 <div class="actions"><button id="eq-novo" type="button">Novo equipamento</button><button aria-pressed="false" class="secundario" id="eq-historico" type="button">Mostrar edições anteriores</button></div>
@@ -238,12 +238,13 @@
 <label for="tema">Tema visual</label>
 <select id="tema"><option value="sistema">Seguir o sistema</option><option value="claro">Claro</option><option value="escuro">Escuro</option></select>
 <p aria-live="polite" class="muted" id="tema-aviso"></p>
+<label for="modo-interface">Modo de apresentação <select id="modo-interface" aria-describedby="modo-ajuda"><option value="essencial">Essencial</option><option value="avancado">Avançado</option></select></label><p class="muted" id="modo-ajuda">Essencial simplifica a interface. Avançado mostra opções técnicas adicionais, sem alterar avaliações ou dados. O diagnóstico e os avisos de segurança continuam disponíveis nos dois modos.</p>
 <label for="leitura">Tamanho do texto <select id="leitura"><option value="normal">Padrão</option><option value="grande">Grande</option><option value="maior">Maior</option></select></label>
 <label for="densidade">Densidade da interface <select id="densidade"><option value="confortavel">Confortável</option><option value="compacta">Compacta</option></select></label>
 <label for="campo-externo">Contraste para coleta <select id="campo-externo"><option value="normal">Padrão</option><option value="externo">Ao ar livre (alto contraste)</option></select></label>
 <label for="movimento">Movimento <select id="movimento"><option value="sistema">Seguir o sistema</option><option value="reduzido">Reduzido</option></select></label>
 </div></div><div class="config-secao" data-grupo="dados" hidden="" id="config-secao-2"><div id="av-acesso">
-<button class="secundario" hidden="" id="av-temporario" type="button">Iniciar novo teste temporário</button>
+<button class="secundario" hidden="" id="av-temporario" type="button">Abrir cadastro temporário</button>
 <details hidden="" id="av-legado"><summary>Recuperação de dados e migração de versão antiga</summary>
 <p class="muted">Se o cadastro usa senha, informe-a para abrir sem remover a proteção. A migração para acesso automático é opcional. Informe a senha antiga uma vez. O cadastro e seus IDs serão preservados; a cópia anterior local será descartada na troca de chave. Nenhum dado será apagado se a senha estiver incorreta.</p>
 <label for="av-senha">Senha do cadastro <input autocomplete="off" id="av-senha" maxlength="256" type="password"/></label>
@@ -268,11 +269,11 @@
 <p class="muted" id="av-capacidade" role="status"></p>
 <p class="muted">O acesso local não exige senha. A senha abaixo protege somente o arquivo exportado e é necessária para importá-lo em outro dispositivo. Guarde-a separadamente. Quem tem acesso ao perfil do navegador pode acessar os cadastros locais.</p>
 <label for="av-senha-exportar">Senha do arquivo a exportar (mínimo 12 caracteres) <input autocomplete="new-password" id="av-senha-exportar" maxlength="256" type="password"/></label>
-<div class="actions"><button id="av-exportar" type="button">Exportar backup</button><button class="secundario" id="av-anterior" type="button">Exportar versão anterior</button></div>
+<div class="actions"><button id="av-exportar" type="button">Exportar backup</button><button class="secundario" id="av-anterior" type="button" data-opcao-avancada="true">Exportar versão anterior</button></div>
 <label for="av-arquivo">Arquivo cifrado <input accept=".json,application/json" id="av-arquivo" type="file"/></label>
 <label for="av-senha-backup">Senha do arquivo a importar <input autocomplete="off" id="av-senha-backup" maxlength="256" type="password"/></label>
-<div class="actions" hidden="" id="av-backup-download"></div><div class="actions"><button class="secundario" id="av-verificar-backup" type="button">Verificar arquivo sem importar</button><button class="secundario" id="av-importar" type="button">Validar e importar</button></div>
-<details><summary>Histórico de cópias locais</summary>
+<div class="actions" hidden="" id="av-backup-download"></div><div class="actions"><button class="secundario" id="av-verificar-backup" type="button">Verificar arquivo sem importar</button><button class="secundario" id="av-importar" type="button">Importar backup</button></div>
+<details class="so-avancado"><summary>Histórico de cópias locais</summary>
 <label for="av-versao-anterior">Versão anterior <select id="av-versao-anterior"><option value="0">Mais recente</option></select></label>
 <button class="secundario" id="av-listar-historico" type="button">Consultar versões</button>
 <button class="secundario" id="av-exportar-historico" type="button">Exportar versão selecionada</button><p class="muted">Descartar o histórico remove as cópias anteriores locais. A versão atual e os arquivos externos permanecem.</p><button class="secundario" id="av-descartar-anterior" type="button">Descartar histórico local</button></details>
@@ -297,7 +298,7 @@
 </div>
 <p class="muted" id="backup-status" role="status"></p>
 </div></details></div><div class="config-secao" data-grupo="aplicativo" hidden="" id="config-secao-3"><div class="card">
-<h2>Funcionamento offline e atualização</h2>
+<h2>Atualização e instalação</h2>
 <p aria-live="polite" class="muted" id="pwa-status">Verificando ambiente…</p>
 <div class="actions">
 <button disabled="" id="pwa-verificar" type="button">Verificar atualizações</button>
@@ -306,7 +307,7 @@
 </div>
 <button hidden="" id="pwa-instalar" type="button">Instalar aplicativo</button>
 <p class="muted" id="pwa-instalacao-status" role="status">Quando disponível, use a opção de instalação do navegador.</p>
-<p class="muted">Antes de atualizar ou recarregar, conclua suas atividades. Nesta fase, as entradas das calculadoras não são persistidas.</p>
+<p class="muted">Antes de atualizar ou recarregar, conclua suas atividades. As entradas das calculadoras não são salvas automaticamente.</p>
 </div></div><div class="config-secao" data-grupo="diagnostico" hidden="" id="config-secao-4"><div class="card card-tecnico">
 <h2>Diagnóstico do aplicativo</h2>
 <p class="muted">Verificações locais do sistema, com dados fictícios. Não substituem testes de instalação ou validação clínica.</p>
@@ -316,7 +317,7 @@
 <p class="muted" id="diagnostico-tempo"></p>
 <p aria-live="polite" id="resumo">Pronto para testar</p>
 <div class="actions"><button id="run" type="button">Executar diagnóstico</button><button class="secundario" disabled="" id="diagnostico-cancelar" type="button">Cancelar</button><button class="secundario" disabled="" id="save" type="button">Exportar JSON</button></div>
-<p class="muted" id="diagnostico-recomendacao" role="status"></p><details><summary>Resumo por grupo de verificações</summary><div id="diagnostico-categorias"></div></details><details id="detalhes"><summary>Ver verificações</summary><div class="filtro-diagnostico">
+<p class="muted" id="diagnostico-recomendacao" role="status"></p><details class="so-avancado"><summary>Resumo por grupo de verificações</summary><div id="diagnostico-categorias"></div></details><details id="detalhes"><summary>Ver verificações</summary><div class="filtro-diagnostico">
 <label for="filtro-resultados">Mostrar verificações</label>
 <select id="filtro-resultados"><option value="todos">Todas</option><option value="PASS">Aprovadas</option><option value="FAIL">Com falha</option><option value="WARN">Avisos</option><option value="BLOCKED">Bloqueadas</option><option value="NOT_APPLICABLE">Não aplicáveis</option></select>
 <p class="muted" id="contagem-resultados" role="status"></p>

@@ -51,11 +51,11 @@ function iniciarAvaliados(doc, mudou = () => {}, abrirFisica = () => {}, abrirRe
   }
   function renderSessao() {
     mostrarCapacidade();
-    el('ensaio-banner').hidden=!ensaioIncremental;bot('ensaio-sair').hidden=!ensaioIncremental;
+    doc.documentElement.dataset.pilotoAtivo=String(ensaioIncremental);el('ensaio-banner').hidden=!ensaioIncremental;bot('ensaio-sair').hidden=!ensaioIncremental;
     for(const id of ['ensaio-criar','ensaio-abrir','ensaio-migrar'])bot(id).hidden=!distribuicao.piloto||ensaioIncremental||!seguro;
     const aberta = !!(servico || memoria);
     el('acesso').hidden = aberta; el('acoes').hidden = !aberta; el('listagem').hidden = !aberta; el('backup').hidden = !servico;
-    bot('atualizar').hidden = !servico; bot('bloquear').hidden = !memoria && !protegido&&!ensaioIncremental; bot('bloquear').textContent=ensaioIncremental?'Encerrar ensaio incremental':protegido?'Bloquear cadastro':'Encerrar teste temporário'; el('protecao').hidden=!servico||protegido;
+    bot('atualizar').hidden = !servico; bot('bloquear').hidden = !memoria && !protegido&&!ensaioIncremental; bot('bloquear').textContent=ensaioIncremental?'Encerrar ensaio incremental':protegido?'Bloquear cadastro':'Encerrar cadastro temporário'; el('protecao').hidden=!servico||protegido;
     trabalho.hidden=!memoria;exigirElemento(doc,'inicio-arquivo-trabalho',HTMLElement).hidden=!memoria;estadoTrabalho();bot('trabalho-salvar').disabled=!arquivoSuportado;bot('trabalho-abrir').disabled=!arquivoSuportado;bot('trabalho-verificar').disabled=!arquivoSuportado;
     if (!aberta) { fechar(); fecharPerfil(); busca.value=''; listagem.reiniciar(); lista.replaceChildren(); resumo.textContent=''; }
     else { renderizar(); }
@@ -195,6 +195,9 @@ function iniciarAvaliados(doc, mudou = () => {}, abrirFisica = () => {}, abrirRe
     atualizarPerfilAberto: perfil.atualizarPerfilAberto,
     pdfSessao,
     abrirPainelArquivo(){const b=doc.querySelector('.config-navegacao button[aria-controls="config-secao-2"]');if(b instanceof HTMLButtonElement)b.click();if(memoria)trabalho.open=true;},
+    /** Cópia conferida nesta abertura, sem alterações pendentes. Não equivale a backup persistente. */
+    copiaConferida:()=>!!(memoria&&!trabalhoSujo&&ultimaConferencia),
+    abrirNovo(){abrir(null);},
     estadoArquivo(){
       if(ensaioIncremental)return 'Ensaio incremental isolado; somente dados fictícios.';
       if(servico){const uso=servico.capacidade();return uso&&uso.percentual>=80?'Armazenamento próximo do limite. Exporte e confira uma cópia externa.':'';}

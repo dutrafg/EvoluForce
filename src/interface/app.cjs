@@ -131,7 +131,7 @@ function iniciarInterface() {
   function atualizarDashboard() {
     montarDashboard(doc, cadastro, id => {
       if (cadastro.abrirPerfilPorId(id)) location.hash = 'avaliados';
-    }, async (id,rascunhoId)=>{if(await sessao.abrir(id,rascunhoId))location.hash='avaliar';});
+    }, async (id,rascunhoId)=>{if(await sessao.abrir(id,rascunhoId))location.hash='avaliar';},iniciarNovaAvaliacao,()=>{location.hash='avaliados';cadastro.abrirNovo();});
   }
 
   /** Exibe uma única seção; os atalhos antigos já foram resolvidos pelo catálogo. */

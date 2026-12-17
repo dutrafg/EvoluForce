@@ -123,3 +123,7 @@ Para reproduzir: `npm ci`, `npm run typecheck`, `npm test`, `npm run check`, `no
 ## CONT16 — Canais de distribuição e CSS
 
 `npm run build` gera inspeção em `dist/`; `npm run build:candidato` gera candidato de QA em `dist-candidato/`. Use somente dados fictícios e origens/escopos PWA separados. O candidato tem cadastro em namespace próprio, diagnóstico completo e não disponibiliza os acionadores manuais do piloto. Produção permanece bloqueada. Consulte `docs/RELATORIO-EVOLUFORCE-CONT16.md`. Para reproduzir: `node --test tests/cont16.test.cjs`, `python tools/validar-canais-cont16.py` e `python tools/validar-css-cont16.py caminho/CONT15-TESTE.html`; crie `evidencias/` antes dos ensaios Python com Chromium/Playwright.
+
+## CONT17–20 — Interface profissional
+
+A escala visual foi centralizada; o modo Essencial/Avançado é uma preferência visual em Configurações › Aparência, sem alteração de dados. O Início mostra a próxima ação contextual e indicadores reais. O diagnóstico integral e os sete módulos permanecem em ambos os canais. Consulte `docs/RELATORIO-EVOLUFORCE-CONT20.md`. Testes: `node --test tests/cont20.test.cjs`, `python tools/validar-navegacao-cont20.py`, `python tools/validar-canais-cont20.py`, `python tools/validar-temas-cont20.py` e `python tools/validar-inicio-cont20.py`. Os scripts Python requerem Playwright/Chromium. Produção bloqueada.
