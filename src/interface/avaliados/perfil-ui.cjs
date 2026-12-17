@@ -1,6 +1,7 @@
 // @ts-check
 'use strict';
 const {criarAbas}=require('../abas.cjs');
+const {iniciais}=require('./lista.cjs');
 const {definirPerfilVisivel}=require('../layout.cjs');
 const {normalizarMotivo}=require('../../fisica/contrato.cjs');
 const {mostrarFuncionais}=require('../funcional-ui.cjs');
@@ -38,8 +39,8 @@ function criarPerfil(doc,contexto){
   /** Exibe perfil integral sem interpretar textos como HTML ou inferir diagnóstico. @param {Avaliado} registro */
   function mostrarPerfil(registro) {
     el('confirmacao-sessao').hidden=true;limparRelatorio();fechar(); painelDados.replaceChildren();
-    const h=doc.createElement('h3'); h.textContent=registro.perfil.nome; const avatar=doc.createElement('span');avatar.className='perfil-avatar';avatar.setAttribute('aria-hidden','true');avatar.textContent=registro.perfil.nome.split(/\s+/).slice(0,2).map(n=>Array.from(n)[0]||'').join('').toLocaleUpperCase('pt-BR');const cab=doc.createElement('div');cab.className='perfil-identidade';cab.append(avatar,h);painelDados.append(cab);
-    const id=doc.createElement('p'); id.className='muted av-id'; id.textContent=registro.arquivado?'Arquivado':'Ativo'; painelDados.append(id);
+    const h=doc.createElement('h3'); h.textContent=registro.perfil.nome; const avatar=doc.createElement('span');avatar.className='perfil-avatar';avatar.setAttribute('aria-hidden','true');avatar.textContent=iniciais(registro.perfil.nome);const cab=doc.createElement('div');cab.className='perfil-identidade';cab.append(avatar,h);painelDados.append(cab);
+    const id=doc.createElement('p'); id.className='muted av-id'; id.textContent=[registro.arquivado?'Arquivado':'Ativo',registro.perfil.turma,registro.perfil.nascimento&&'Nascimento: '+formatarData(registro.perfil.nascimento)].filter(Boolean).join(' · '); painelDados.append(id);
     // Os atalhos recebem somente o UUID da ficha que está aberta.
     const resumo = resumoPerfil(registro, base()?.listarAvaliacoes(registro.id) || []);
     const sessoes = base()?.listarSessoes(registro.id) || [];
@@ -56,7 +57,7 @@ function criarPerfil(doc,contexto){
     if (!registro.arquivado) {
       const nova = botao('Nova avaliação', () => { if (!ocupado()) abrirFisica(registro.id, false); });
       nova.className = '';
-      principais.append(nova, botao('Editar cadastro', () => abrir(registro)));
+      const mais=doc.createElement('details'),sum=doc.createElement('summary');mais.className='lista-mais';sum.textContent='Mais ações do perfil';mais.append(sum,botao('Editar cadastro', () => abrir(registro)));principais.append(nova,mais);
     }
     const rascunhos=sessoes.filter(s=>s.estado==='rascunho').sort((a,b)=>b.alteradaEm.localeCompare(a.alteradaEm));
     if(rascunhos.length&&!registro.arquivado){

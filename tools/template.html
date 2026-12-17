@@ -86,8 +86,8 @@
         <div class="card" id="av-listagem" hidden>
           <h2>Meus avaliados</h2>
           <p id="av-resumo" class="muted"></p>
-          <div class="av-campos"><label for="av-turma-filtro">Turma <select id="av-turma-filtro"><option value="">Todas</option></select></label><label for="av-busca">Buscar avaliado <input id="av-busca" type="search" maxlength="100"></label><label for="av-filtro">Exibir <select id="av-filtro"><option value="ativos">Ativos</option><option value="arquivados">Arquivados</option></select></label></div>
-          <button type="button" id="av-csv" class="secundario">Exportar lista CSV (dados abertos)</button><button type="button" id="av-csv-resultados" class="secundario">Exportar resultados CSV (dados abertos)</button><details><summary>Importar novos cadastros CSV</summary><p>CSV UTF-8 com cabeçalho Nome;Nascimento;Turma (data AAAA-MM-DD). Até 500 novos cadastros. </p><label>Arquivo CSV <input type="file" id="av-csv-entrada" accept=".csv,text/csv"></label><button type="button" id="av-csv-importar" class="secundario">Importar cadastros</button></details><div id="av-csv-download" hidden></div><div id="av-lista" class="av-lista"></div>
+          <div class="av-campos"><label for="av-turma-filtro">Turma <select id="av-turma-filtro"><option value="">Todas</option></select></label><label for="av-busca">Buscar avaliado <input id="av-busca" type="search" maxlength="100"></label><label for="av-filtro">Exibir <select id="av-filtro"><option value="ativos">Ativos</option><option value="arquivados">Arquivados</option></select></label><label for="av-ordem">Ordenar <select id="av-ordem"><option value="nome">Nome A–Z</option><option value="nome-desc">Nome Z–A</option><option value="turma">Turma</option></select></label></div>
+          <details class="lista-ferramentas"><summary>Mais ferramentas da lista</summary><button type="button" id="av-csv" class="secundario">Exportar lista CSV (dados abertos)</button><button type="button" id="av-csv-resultados" class="secundario">Exportar resultados CSV (dados abertos)</button><details><summary>Importar novos cadastros CSV</summary><p>CSV UTF-8 com cabeçalho Nome;Nascimento;Turma (data AAAA-MM-DD). Até 500 novos cadastros. </p><label>Arquivo CSV <input type="file" id="av-csv-entrada" accept=".csv,text/csv"></label><button type="button" id="av-csv-importar" class="secundario">Importar cadastros</button></details><div id="av-csv-download" hidden></div></details><div id="av-lista" class="av-lista"></div>
           <div class="actions" id="av-paginacao" hidden><button type="button" id="av-prev" class="secundario">Anterior</button><span id="av-pagina" role="status"></span><button type="button" id="av-next" class="secundario">Próxima</button></div>
         </div>
       </section>
@@ -177,10 +177,10 @@
 <div class="actions"><button id="eq-salvar" type="submit">Salvar edição</button><button class="secundario" id="eq-cancelar" type="button">Cancelar</button></div>
 </form>
 <p aria-live="polite" id="eq-status" role="status"></p>
-<div id="eq-lista"></div>
+<label for="eq-busca">Buscar equipamento <input id="eq-busca" type="search" maxlength="100" placeholder="Nome, tipo ou modelo"/></label><div id="eq-lista"></div>
 </div>
 </div>
-<div class="card" data-aba="protocolos" hidden="" id="biblioteca-area-1"><h2>Biblioteca de protocolos</h2><p class="muted">Versões fixas. Protocolos futuros estão identificados como planejados ou bloqueados.</p><div id="eq-protocolos"></div></div>
+<div class="card" data-aba="protocolos" hidden="" id="biblioteca-area-1"><h2>Biblioteca de protocolos</h2><details class="ajuda-contextual"><summary>Sobre os protocolos</summary><p class="muted">Versões fixas. Protocolos futuros estão identificados como planejados ou bloqueados.</p></details><div id="eq-protocolos"></div></div>
 <details class="card" data-aba="calculadoras" hidden="" id="biblioteca-area-2">
 <summary>Calculadoras de medidas anteriores</summary>
 <p class="muted">Preencha somente as medidas disponíveis, usando ponto ou vírgula decimal. Os resultados são matemáticos e não ficam salvos.</p>

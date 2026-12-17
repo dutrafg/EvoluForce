@@ -1,7 +1,9 @@
 // @ts-check
 'use strict';
 const {baixarLocal}=require('./download-local.cjs');
-const {linhas,series,resumir,comparar,descreverOrigem}=require('../longitudinal/motor.cjs');
+const {linhas,series,resumir,descreverOrigem}=require('../longitudinal/motor.cjs');
+const {chaveSerie,filtrarSeries,compararListas,periodoValido}=require('../longitudinal/consulta.cjs');
+const {contarNomes}=require('./avaliados/lista.cjs');
 const {amostra,tendencia}=require('../longitudinal/apresentacao.cjs');
 const {montar,formatar}=require('../relatorios/conteudo.cjs');
 const {gerar}=require('../relatorios/pdf.cjs');
@@ -28,21 +30,21 @@ function criarAnalise(doc,cadastro,raiz,rota,modoPerfil=false,soRelatorio=false,
   function opcao(/** @type {HTMLSelectElement} */ s,/** @type {string} */ valor,/** @type {string} */ nome){s.append(new Option(nome,valor));}
   /** Cria um campo rotulado e informa alterações ao controlador. */
   function entrada(/** @type {HTMLElement} */ pai,/** @type {string} */ nome,/** @type {string} */ tipo,/** @type {string} */ valor,/** @type {(v:string)=>void} */ mudar){
-    const l=doc.createElement('label'),i=doc.createElement('input');i.type=tipo;i.value=valor;i.onchange=()=>mudar(i.value);l.append(nome,i);pai.append(l);return i;
+    const l=doc.createElement('label'),i=doc.createElement('input');i.type=tipo;i.value=valor;i.setAttribute('aria-label',nome);i.onchange=()=>mudar(i.value);l.append(nome,i);pai.append(l);return i;
   }
   function baixar(/** @type {Uint8Array} */ bytes,/** @type {string} */ nome){
     baixarLocal(doc,new Blob([new Uint8Array(bytes)],{type:'application/pdf'}),nome);
   }
-  let grupoVisivel='',paginaHistorico=0,tipoRelatorio='periodo';
+  let grupoVisivel='',paginaHistorico=0,tipoRelatorio='periodo',buscaIndicador='',recorrentes=false,filtroComparacao='';
   let inicio='',fim='',sessaoA='',sessaoB='',indicadorSelecionado='',grupos=[...GRUPOS],sessaoRelatorio='';
   /** @type {Set<string>|null} */ let indicadoresRelatorio=null;
   /** Renderiza apenas dados do aluno selecionado e preserva as datas escolhidas. */
   function renderizar(){
     raiz.replaceChildren();
-    const label=doc.createElement('label'),alunos=doc.createElement('select');label.append('Avaliado',alunos);raiz.append(label);
+    const label=doc.createElement('label'),alunos=doc.createElement('select');alunos.setAttribute('aria-label','Avaliado');label.append('Avaliado',alunos);raiz.append(label);
     opcao(alunos,'','Selecione um avaliado');
-    const ativos=cadastro.listar().filter(p=>!modoPerfil||p.id===aluno);
-    for(const p of ativos)opcao(alunos,p.id,p.perfil.nome+(p.arquivado?' · Arquivado':'')+(ativos.filter(a=>a.perfil.nome===p.perfil.nome).length>1?' · Ficha '+p.id.slice(-6).toUpperCase():''));
+    const todos=cadastro.listar(),ativos=todos.filter(p=>!modoPerfil||p.id===aluno),nomes=contarNomes(todos);
+    for(const p of ativos)opcao(alunos,p.id,p.perfil.nome+(p.arquivado?' · Arquivado':'')+((nomes.get(p.perfil.nome)||0)>1?' · Ficha '+p.id.slice(-6).toUpperCase():''));
     alunos.value=aluno;alunos.disabled=modoPerfil;label.hidden=modoPerfil;
     alunos.onchange=()=>{if(modoPerfil)return;selecionar(alunos.value);aoSelecionar(aluno);};
     if(!aluno||!cadastro.listar().some(p=>p.id===aluno)){
@@ -51,7 +53,7 @@ function criarAnalise(doc,cadastro,raiz,rota,modoPerfil=false,soRelatorio=false,
       else if(!ativos.length){const a=doc.createElement('a');a.href='#avaliados';a.className='botao secundario';a.textContent='Cadastrar avaliado';raiz.append(a);}
       return;
     }
-    const filtros=doc.createElement('fieldset'),leg=doc.createElement('legend');leg.textContent='Período';filtros.append(leg);raiz.append(filtros);
+    const filtros=doc.createElement('fieldset');filtros.className='analise-filtros';const leg=doc.createElement('legend');leg.textContent='Período';filtros.append(leg);raiz.append(filtros);
     entrada(filtros,'De','date',inicio,v=>{inicio=v;renderizar();});
     entrada(filtros,'Até','date',fim,v=>{fim=v;renderizar();});
     for(const dias of [30,60,90,120,180,365])filtros.append(btn(dias+' dias',()=>{
@@ -59,9 +61,10 @@ function criarAnalise(doc,cadastro,raiz,rota,modoPerfil=false,soRelatorio=false,
       const d=new Date(hoje);d.setDate(d.getDate()-dias+1);inicio=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');renderizar();
     }));
     filtros.append(btn('Histórico completo',()=>{inicio='';fim='';renderizar();}));
+    if(!periodoValido(inicio,fim)){const erro=doc.createElement('p');erro.setAttribute('role','status');erro.className='pendencias-coleta';erro.textContent='A data inicial deve ser anterior ou igual à final.';raiz.append(erro);return;}
     const dados=linhas(aluno,cadastro.sessoes(aluno),cadastro.historico(aluno),inicio,fim,cadastro.listar().find(p=>p.id===aluno)?.perfil.nascimento||'');
     const aviso=doc.createElement('p');aviso.textContent=dados.length+' registros vigentes no período. Métodos e equipamentos são separados.';raiz.append(aviso);
-    if(!dados.length){if(soRelatorio){const p=doc.createElement('p');p.textContent='Registre uma avaliação para emitir o relatório.';raiz.append(p);}return;}
+    if(!dados.length){const p=doc.createElement('p');p.className='analise-vazio';p.textContent=soRelatorio?'Registre uma avaliação para emitir o relatório.':'Nenhum registro vigente neste período. Altere as datas ou registre uma avaliação.';raiz.append(p);return;}
     if(!soRelatorio){
     const visao=btn(modoAluno?'Voltar à análise profissional':'Visualização resumida do aluno',()=>{modoAluno=!modoAluno;renderizar();});visao.setAttribute('aria-pressed',String(modoAluno));raiz.append(visao);
     if(modoAluno){
@@ -73,32 +76,41 @@ function criarAnalise(doc,cadastro,raiz,rota,modoPerfil=false,soRelatorio=false,
 
     if(rota==='evolucao'){
       const escolher=(/** @type {string} */ nome,/** @type {string} */ valor,/** @type {(v:string)=>void} */ mudar)=>{
-        const l=doc.createElement('label'),s=doc.createElement('select');l.append(nome,s);opcao(s,'','Selecione');for(const d of dados)opcao(s,d.id,d.data+' · '+d.id.slice(-6));s.value=valor;s.onchange=()=>{mudar(s.value);renderizar();};raiz.append(l);
+        const l=doc.createElement('label'),s=doc.createElement('select');s.setAttribute('aria-label',nome);l.append(nome,s);opcao(s,'','Selecione');for(const d of dados)opcao(s,d.id,d.data+' · '+d.id.slice(-6));s.value=valor;s.onchange=()=>{mudar(s.value);renderizar();};raiz.append(l);
       };
       if(!dados.some(d=>d.id===sessaoA))sessaoA=dados[0].id;
       if(!dados.some(d=>d.id===sessaoB))sessaoB=dados.at(-1)?.id||'';
       escolher('Sessão inicial',sessaoA,v=>{sessaoA=v;});escolher('Sessão atual',sessaoB,v=>{sessaoB=v;});
       const a=dados.find(d=>d.id===sessaoA),b=dados.find(d=>d.id===sessaoB);
       if(a&&b&&a.id!==b.id&&a.data<=b.data){
-        for(const i of a.indicadores){
-          const j=b.indicadores.find(x=>x.chave===i.chave),r=j&&comparar(i,j);
-          const p=doc.createElement('p');p.textContent=i.nome+' · '+descreverOrigem(i.origem)+' · '+(r&&j?
-            formatar(i.valor)+' → '+formatar(j.valor)+' '+i.unidade+' · Diferença '+formatar(r.delta)+' '+r.unidade+
-            (r.relativo===null?'':' · '+formatar(r.relativo)+'%'):(j?'Comparação indisponível: origem ou protocolo não comparável.':'Sem medida compatível na sessão atual.'));raiz.append(p);
-        }
-        for(const i of b.indicadores.filter(i=>!a.indicadores.some(j=>j.chave===i.chave))){const p=doc.createElement('p');p.textContent=i.nome+' · '+descreverOrigem(i.origem)+' · '+formatar(i.valor)+' '+i.unidade+' · Sem medida compatível na sessão inicial.';raiz.append(p);}
+        const comparacoes=compararListas(a.indicadores,b.indicadores);
+        const resumo=doc.createElement('p');resumo.className='analise-resumo';resumo.textContent=comparacoes.filter(r=>r.situacao==='comparavel').length+' comparáveis · '+comparacoes.filter(r=>r.situacao!=='comparavel').length+' sem comparação segura';raiz.append(resumo);
+        const filtro=doc.createElement('select'),rotulo=doc.createElement('label');filtro.setAttribute('aria-label','Filtrar comparativo');rotulo.append('Filtrar comparativo',filtro);for(const [v,n] of [['','Todos'],['comparavel','Comparáveis'],['ausente','Medida ausente'],['incompativel','Origem incompatível'],['ambiguo','Registros ambíguos']])opcao(filtro,v,n);filtro.value=filtroComparacao;filtro.onchange=()=>{filtroComparacao=filtro.value;renderizar();};raiz.append(rotulo);
+        const lista=doc.createElement('section');lista.className='comparacoes-lista';
+        for(const r of comparacoes.filter(r=>!filtroComparacao||r.situacao===filtroComparacao)){
+          const item=doc.createElement('article'),h=doc.createElement('h4'),meta=doc.createElement('small'),valores=doc.createElement('p'),nota=doc.createElement('p');h.textContent=r.indicador.nome;meta.textContent=descreverOrigem(r.indicador.origem);valores.textContent=(r.inicial?formatar(r.inicial.valor):'—')+' → '+(r.atual?formatar(r.atual.valor):'—')+' '+r.indicador.unidade;
+          nota.textContent=r.resultado?'Diferença '+formatar(r.resultado.delta)+' '+r.resultado.unidade+(r.resultado.relativo===null?'':' · '+formatar(r.resultado.relativo)+'%'):r.situacao==='ambiguo'?'Registros ambíguos: comparação indisponível.':r.situacao==='ausente'?'Sem medida compatível na outra sessão.':'Origem ou protocolo não comparável.';
+          item.append(h,meta,valores,nota);lista.append(item);
+        }if(!lista.childElementCount){const p=doc.createElement('p');p.textContent='Nenhum indicador corresponde a este filtro.';lista.append(p);}raiz.append(lista);
       }else{const p=doc.createElement('p');p.textContent='Selecione duas sessões distintas em ordem cronológica.';raiz.append(p);}
     }else{
-      const resumo=doc.createElement('p');resumo.textContent='Reavaliações no período: '+Math.max(0,dados.length-1);raiz.append(resumo);
+      const resumo=doc.createElement('p');resumo.className='analise-resumo';resumo.textContent=dados.length+' registros vigentes · '+new Set(dados.map(d=>d.data)).size+' datas distintas no período.';raiz.append(resumo);
     }
     }
     const todosGrupos=series(dados);
     const areas=GRUPOS.filter(g=>todosGrupos.some(s=>s.indicador.grupo===g)||g==='Dados e objetivos'||g==='Mapas e questionários'&&dados.some(d=>d.contexto?.marcas.length||d.contexto?.postura.length||d.contexto?.questionarios.length));
+    if(grupoVisivel&&!areas.includes(grupoVisivel)){grupoVisivel='';indicadorSelecionado='';paginaHistorico=0;}
     const nomeArea=(/** @type {string} */ g)=>({'Dados e objetivos':'Dados e observações','Força muscular':'Força Membros inferiores','Preensão palmar':'Força Membros superiores','Mapas e questionários':'Mapa corporal e postura'}[g]||g);
     if(!soRelatorio){
     const abas=doc.createElement('fieldset'),tituloAbas=doc.createElement('legend');tituloAbas.textContent='Área de análise';abas.append(tituloAbas);
     for(const grupo of ['',...areas]){const b=btn(nomeArea(grupo)||'Resumo',()=>{grupoVisivel=grupo;indicadorSelecionado='';paginaHistorico=0;renderizar();});b.setAttribute('aria-pressed',String(grupoVisivel===grupo));abas.append(b);}raiz.append(abas);
-    const gruposDados=todosGrupos.filter(g=>!grupoVisivel||g.indicador.grupo===grupoVisivel),l=doc.createElement('label'),s=doc.createElement('select');
+    // Aplicação explícita do filtro: sair do campo com Tab não reconstrói a tela.
+    const buscaForm=doc.createElement('form');buscaForm.className='filtro-indicador';
+    const busca=entrada(buscaForm,'Buscar indicador','search',buscaIndicador,()=>{});busca.maxLength=100;
+    const aplicarBusca=doc.createElement('button');aplicarBusca.type='submit';aplicarBusca.className='secundario';aplicarBusca.textContent='Filtrar indicadores';buscaForm.append(aplicarBusca);
+    buscaForm.addEventListener('submit',ev=>{ev.preventDefault();buscaIndicador=busca.value;paginaHistorico=0;renderizar();const b=raiz.querySelector('.filtro-indicador button');if(b instanceof HTMLElement)b.focus();});raiz.append(buscaForm);
+    const filtrar=doc.createElement('label'),check=doc.createElement('input');filtrar.className='campo-opcao';check.type='checkbox';check.checked=recorrentes;check.onchange=()=>{recorrentes=check.checked;paginaHistorico=0;renderizar();};filtrar.append(check,'Somente séries comparáveis em duas ou mais datas');raiz.append(filtrar);
+    const gruposDados=filtrarSeries(todosGrupos,grupoVisivel,buscaIndicador,recorrentes),l=doc.createElement('label'),s=doc.createElement('select');
     if(grupoVisivel==='Mapas e questionários'||grupoVisivel==='Dados e objetivos')for(const linha of dados){
       const detalhes=doc.createElement('details'),tit=doc.createElement('summary');tit.textContent=linha.data;detalhes.append(tit);
       const c=linha.contexto;
@@ -107,13 +119,15 @@ function criarAnalise(doc,cadastro,raiz,rota,modoPerfil=false,soRelatorio=false,
     }
     if(!gruposDados.length){const p=doc.createElement('p');p.textContent='Nenhum indicador numérico nesta área.';raiz.append(p);}
 
-    l.append('Indicador',s);raiz.append(l);
-    gruposDados.forEach((g,i)=>opcao(s,String(i),g.indicador.grupo+' · '+g.indicador.nome+' · '+descreverOrigem(g.indicador.origem)));
-    if(indicadorSelecionado&&Number(indicadorSelecionado)<gruposDados.length)s.value=indicadorSelecionado;
+    s.disabled=!gruposDados.length;s.setAttribute('aria-label','Indicador');l.append('Indicador',s);raiz.append(l);
+    gruposDados.forEach(g=>opcao(s,chaveSerie(g),g.indicador.grupo+' · '+g.indicador.nome+' · '+descreverOrigem(g.indicador.origem)));
+    if(gruposDados.some(g=>chaveSerie(g)===indicadorSelecionado))s.value=indicadorSelecionado;
+    else indicadorSelecionado=s.value;
     s.onchange=()=>{indicadorSelecionado=s.value;paginaHistorico=0;renderizar();};
-    const g=gruposDados[Number(s.value)];
+    const g=gruposDados.find(g=>chaveSerie(g)===s.value);
     if(g){
       const r=resumir(g.pontos.map(p=>p.valor));
+      const cobertura=doc.createElement('p');cobertura.className='analise-resumo';cobertura.textContent=g.pontos.length+' de '+dados.length+' registros no período · '+new Set(g.pontos.map(p=>p.data)).size+' datas distintas. Valores ausentes não são zeros.';raiz.append(cobertura);
       const p=doc.createElement('p');p.textContent=g.indicador.unidade+' · '+(r?'Média '+formatar(r.media)+' · Mediana '+formatar(r.mediana)+' · Mínimo '+formatar(r.min)+' · Máximo '+formatar(r.max)+' · Amplitude '+formatar(r.amplitude)+' · Desvio amostral '+formatar(r.desvio):'Sem dados');raiz.append(p);
       // Estrutura semântica e contêiner rolável mantêm o histórico legível em telas pequenas.
       const moldura=doc.createElement('div');moldura.className='tabela-rolavel';moldura.tabIndex=0;moldura.setAttribute('role','region');moldura.setAttribute('aria-label','Histórico rolável do indicador');
@@ -149,8 +163,8 @@ function criarAnalise(doc,cadastro,raiz,rota,modoPerfil=false,soRelatorio=false,
     const chave=aluno+'|'+rota;if(contextoParecer!==chave){parecer='';contextoParecer=chave;}
     const pl=doc.createElement('label'),pa=doc.createElement('textarea');pa.maxLength=3000;pa.value=parecer;pa.oninput=()=>{parecer=pa.value;};pl.append('Parecer técnico opcional',pa);rel.append(pl);
     for(const grupo of areas){const l=doc.createElement('label'),c=doc.createElement('input');l.classList.add('campo-opcao');c.type='checkbox';c.checked=grupos.includes(grupo);c.onchange=()=>{grupos=c.checked?[...grupos,grupo]:grupos.filter(g=>g!==grupo);};l.append(c,nomeArea(grupo));rel.append(l);}
-    const tipo=doc.createElement('select'),tl=doc.createElement('label');tl.append('Tipo de relatório',tipo);for(const [v,n] of [['periodo','Período selecionado'],['individual','Sessão atual'],['comparativo','Comparativo'],['forca','Força muscular'],['funcional','Funcional']])opcao(tipo,v,n);tipo.value=tipoRelatorio;tipo.onchange=()=>{tipoRelatorio=tipo.value;};rel.append(tl);
-    const sessaoPdf=doc.createElement('select'),sl=doc.createElement('label');sl.append('Sessão para relatório individual',sessaoPdf);
+    const tipo=doc.createElement('select'),tl=doc.createElement('label');tipo.setAttribute('aria-label','Tipo de relatório');tl.append('Tipo de relatório',tipo);for(const [v,n] of [['periodo','Período selecionado'],['individual','Sessão atual'],['comparativo','Comparativo'],['forca','Força muscular'],['funcional','Funcional']])opcao(tipo,v,n);tipo.value=tipoRelatorio;tipo.onchange=()=>{tipoRelatorio=tipo.value;};rel.append(tl);
+    const sessaoPdf=doc.createElement('select'),sl=doc.createElement('label');sessaoPdf.setAttribute('aria-label','Sessão para relatório individual');sl.append('Sessão para relatório individual',sessaoPdf);
     for(const d of dados)opcao(sessaoPdf,d.id,d.data+' · '+d.id.slice(-6));
     if(sessaoRelatorio&&dados.some(d=>d.id===sessaoRelatorio))sessaoPdf.value=sessaoRelatorio;
     else sessaoRelatorio=sessaoPdf.value;
@@ -182,14 +196,14 @@ function criarAnalise(doc,cadastro,raiz,rota,modoPerfil=false,soRelatorio=false,
     if(aluno!==id){
       aluno=id;modoAluno=false;parecer='';contextoParecer='';inicio='';fim='';
       sessaoA='';sessaoB='';indicadorSelecionado='';sessaoRelatorio='';
-      indicadoresRelatorio=null;grupoVisivel='';paginaHistorico=0;tipoRelatorio='periodo';grupos=[...GRUPOS];
+      indicadoresRelatorio=null;grupoVisivel='';paginaHistorico=0;tipoRelatorio='periodo';buscaIndicador='';recorrentes=false;filtroComparacao='';grupos=[...GRUPOS];
     }
     renderizar();
   }
   /** Remove dados e controles antigos quando o cofre deixa de estar disponível. */
   function limpar(){
     aluno='';modoAluno=false;parecer='';contextoParecer='';inicio='';fim='';sessaoA='';sessaoB='';
-    indicadorSelecionado='';sessaoRelatorio='';indicadoresRelatorio=null;grupoVisivel='';paginaHistorico=0;
+    indicadorSelecionado='';sessaoRelatorio='';indicadoresRelatorio=null;grupoVisivel='';paginaHistorico=0;buscaIndicador='';recorrentes=false;filtroComparacao='';
     tipoRelatorio='periodo';grupos=[...GRUPOS];raiz.replaceChildren();
   }
   return {selecionar,limpar};

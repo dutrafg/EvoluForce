@@ -1,6 +1,6 @@
 # EvoluForce
 
-Versão de inspeção F20-CONT15, 0.20.49-cont.15. Aplicativo local de avaliação física, muscular e funcional com acompanhamento longitudinal e relatórios. O uso com dados pessoais e instrumentos reais permanece condicionado à homologação externa.
+Versão de inspeção F20-CONT26, 0.20.49-cont.26. Aplicativo local de avaliação física, muscular e funcional com acompanhamento longitudinal e relatórios. O uso com dados pessoais e instrumentos reais permanece condicionado à homologação externa.
 
 ## Inspeção
 
@@ -127,3 +127,7 @@ Para reproduzir: `npm ci`, `npm run typecheck`, `npm test`, `npm run check`, `no
 ## CONT17–20 — Interface profissional
 
 A escala visual foi centralizada; o modo Essencial/Avançado é uma preferência visual em Configurações › Aparência, sem alteração de dados. O Início mostra a próxima ação contextual e indicadores reais. O diagnóstico integral e os sete módulos permanecem em ambos os canais. Consulte `docs/RELATORIO-EVOLUFORCE-CONT20.md`. Testes: `node --test tests/cont20.test.cjs`, `python tools/validar-navegacao-cont20.py`, `python tools/validar-canais-cont20.py`, `python tools/validar-temas-cont20.py` e `python tools/validar-inicio-cont20.py`. Os scripts Python requerem Playwright/Chromium. Produção bloqueada.
+
+## CONT21–26 — Interface e ampliação funcional
+
+Lista e perfil refinados, presets e revisão de pendências, referência anterior informativa, comparações seguras e filtros longitudinais, busca de equipamentos e preferências segmentadas. Diagnóstico e sete módulos preservados. Consulte `docs/RELATORIO-EVOLUFORCE-CONT26.md`. Regressão Node 322/322; diagnóstico 493/493 em cada HTML; homologação nativa e dependências bloqueadas. NO-GO produção. Para reproduzir os testes específicos: `node --test tests/cont26.test.cjs`; para testar o candidato isolado: `npm run build:candidato` e `python tools/validar-candidato-cont26.py`. O teste nativo requer origem segura acessível: `python tools/validar-nativo-candidato-cont26.py`.

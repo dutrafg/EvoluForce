@@ -9,11 +9,21 @@ function iniciarPreferencias(doc){
   const nav=/** @type {HTMLElement} */(doc.querySelector('.config-navegacao'));
   const grupos=[['relatorios','Relatórios'],['aparencia','Aparência'],['dados','Dados e segurança'],['aplicativo','Aplicativo'],['diagnostico','Diagnóstico']];
   criarAbas(doc,nav,grupos.map(([chave,nome])=>({nome,painel:/** @type {HTMLElement} */(doc.querySelector(`[data-grupo="${chave}"]`))})),{orientacao:'vertical'});
-  // O seletor original continua sendo a fonte única da preferência.
-  const tema=exigirElemento(doc,'tema',HTMLSelectElement),barra=doc.createElement('div');barra.className='tema-segmentado';barra.setAttribute('role','group');barra.setAttribute('aria-label','Tema visual');
-  const opcoes=Array.from(tema.options).map(o=>{const b=doc.createElement('button');b.type='button';b.className='secundario';b.textContent=o.value==='sistema'?'Sistema':o.textContent;b.onclick=()=>{tema.value=o.value;tema.dispatchEvent(new Event('change'));};barra.append(b);return [b,o.value];});
-  const atualizar=()=>{for(const [b,v] of opcoes)if(b instanceof HTMLButtonElement)b.setAttribute('aria-pressed',String(tema.value===v));};
-  tema.after(barra);tema.hidden=true;const rotulo=doc.querySelector('label[for="tema"]');if(rotulo instanceof HTMLElement)rotulo.hidden=true;tema.addEventListener('change',atualizar);atualizar();
+  // Cada seletor original é a única fonte da preferência; os botões são sua apresentação.
+  for(const [id,nome] of [['tema','Tema visual'],['modo-interface','Modo de apresentação'],['leitura','Tamanho do texto'],['densidade','Densidade da interface'],['campo-externo','Contraste para coleta'],['movimento','Movimento']]){
+    const controle=exigirElemento(doc,id,HTMLSelectElement),grupo=doc.createElement('div'),titulo=doc.createElement('span'),barra=doc.createElement('div');
+    grupo.className='preferencia-segmentada';grupo.dataset.preferencia=id;titulo.className='preferencia-rotulo';titulo.textContent=nome;
+    barra.className='tema-segmentado';barra.setAttribute('role','group');barra.setAttribute('aria-label',nome);
+    const descricao=controle.getAttribute('aria-describedby');if(descricao)barra.setAttribute('aria-describedby',descricao);
+    const opcoes=Array.from(controle.options).map(o=>{
+      const b=doc.createElement('button');b.type='button';b.className='secundario';b.textContent=id==='tema'&&o.value==='sistema'?'Sistema':o.textContent;
+      b.onclick=()=>{controle.value=o.value;controle.dispatchEvent(new Event('change'));};barra.append(b);return {b,valor:o.value};
+    });
+    const atualizar=()=>{for(const {b,valor} of opcoes)b.setAttribute('aria-pressed',String(controle.value===valor));};
+    grupo.append(titulo,barra);const rotulo=controle.closest('label')||doc.querySelector(`label[for="${id}"]`);
+    if(rotulo instanceof HTMLElement&&rotulo.contains(controle)){rotulo.after(grupo);rotulo.hidden=true;}else{controle.after(grupo);if(rotulo instanceof HTMLElement)rotulo.hidden=true;}
+    controle.hidden=true;controle.addEventListener('change',atualizar);atualizar();
+  }
 }
 /** Seleciona o avaliado pelo UUID e inicia a sessão pelo fluxo já existente.
  * @param {Document} doc @param {ReturnType<import('./avaliados-ui.cjs').iniciarAvaliados>} cadastro @param {(id:string)=>void} abrir

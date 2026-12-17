@@ -1,0 +1,42 @@
+"""Valida a ação contextual e a retomada do rascunho em HTML isolado."""
+from pathlib import Path
+from playwright.sync_api import sync_playwright,expect
+import json
+root=Path(__file__).resolve().parents[1]
+html=(root/'dist/EvoluForce-F20-r50-cont26-TESTE.html').read_text()
+with sync_playwright() as p:
+    browser=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
+    page=browser.new_page(viewport={'width':360,'height':800},reduced_motion='reduce')
+    erros=[];page.on('pageerror',lambda e:erros.append(str(e)))
+    page.set_content(html,wait_until='domcontentloaded')
+    contexto=page.locator('.dashboard-contexto')
+    expect(contexto).to_have_attribute('data-prioridade','cadastro')
+    contexto.get_by_role('button',name='Novo avaliado',exact=True).click()
+    expect(page.locator('#titulo')).to_have_text('Avaliados')
+    expect(page.locator('#av-form')).to_be_visible()
+    page.locator('#av-nome').fill('Pessoa Sintética Contextual')
+    page.locator('#av-form button[type=submit]').click()
+    expect(page.locator('#av-perfil')).to_be_visible()
+    page.locator('#menu-compacto').click();page.locator('#menu a[href="#inicio"]').click()
+    expect(contexto).to_have_attribute('data-prioridade','protecao')
+    page.locator('#inicio-nova').click()
+    page.locator('#seletor-lista button').filter(has_text='Pessoa Sintética Contextual').click()
+    page.locator('#ses-campo-peso').fill('75')
+    page.locator('#ses-salto').select_option(label='Observações do profissional')
+    page.locator('#ses-campo-relatoProfissional').fill('Rascunho sintético')
+    page.get_by_text('Mais opções',exact=True).click()
+    page.get_by_role('button',name='Voltar ao perfil',exact=True).click()
+    expect(page.locator('#titulo')).to_have_text('Avaliados')
+    page.locator('#menu-compacto').click();page.locator('#menu a[href="#inicio"]').click()
+    expect(contexto).to_have_attribute('data-prioridade','retomar')
+    expect(contexto).to_contain_text('Pessoa Sintética Contextual')
+    expect(contexto).to_contain_text('Etapa 9 de 10')
+    page.screenshot(path='/mnt/data/CONT26-inicio-contextual.png')
+    contexto.get_by_role('button',name='Continuar avaliação',exact=True).click()
+    expect(page.locator('#titulo')).to_have_text('Nova Avaliação')
+    expect(page.locator('#ses-campo-relatoProfissional')).to_have_value('Rascunho sintético')
+    assert not erros,erros
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    browser.close()
+(root/'evidencias/inicio-cont26.json').write_text(json.dumps({'status':'PASS','casos':['cadastro vazio','cadastro criado pela ação principal','proteção visível','rascunho contextual','retomada com etapa e texto preservados'],'viewport':[360,800]},ensure_ascii=False,indent=2))
+print('PASS: ação contextual, cadastro, proteção, rascunho e retomada')

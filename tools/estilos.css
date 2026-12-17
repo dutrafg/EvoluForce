@@ -477,8 +477,6 @@ label.campo-opcao { display: flex; align-items: center; min-height: 44px; gap: 1
 .cadastro-toolbar #av-status { margin: 8px 0 0; font-size: var(--t-sm); }
 .cadastro-toolbar .actions { margin: 10px 0; }
 #av-busca { min-height: 44px; }
-#av-lista { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,265px),1fr)); gap: 12px; }
-#av-lista .av-item { border: 1px solid var(--borda); border-radius: var(--raio); background: var(--suave); padding: 14px; }
 #av-lista .av-item .actions { margin-bottom: 0; }
 #av-lista .av-item p { margin: 4px 0; }
 #av-perfil-dados > h3:first-child { font-size: var(--t-lg); margin: 4px 0; }
@@ -655,7 +653,6 @@ dialog .actions { justify-content: flex-end; margin-bottom: 0; }
 .dashboard-lista button { border-radius: var(--raio-sm); background:transparent; }
 .dashboard-vazio { font-size:var(--t-sm); }
 .dashboard-kpi { border-radius: var(--raio); }
-#av-lista .av-item { background:var(--superficie); }
 #av-lista .av-item .actions button { flex:1 1 auto; }
 #ses-acoes { box-shadow:0 -8px 18px -16px #0007; }
 
@@ -974,3 +971,44 @@ button.cronometro-acao{min-height:56px;flex:1 1 120px;}
 .inicio-acoes .actions > * {flex:0 1 auto;background:transparent;border-color:transparent;color:var(--realce);font-size:var(--t-sm);padding-inline:var(--espaco-2);text-decoration:underline;text-underline-offset:3px;}
 :root[data-campo="externo"] .card-elevado{border-color:var(--borda);box-shadow:none;}
 @media(forced-colors:active){.card-elevado{border-color:CanvasText;}}
+
+/* CONT21–25 — superfícies e ações da lista, revisão e análises. Sem esconder dados obrigatórios. */
+#av-lista { display:flex;flex-direction:column;gap:0; }
+#av-lista .av-item { display:flex;align-items:center;justify-content:space-between;gap:var(--espaco-3);border:0;border-top:1px solid var(--borda);border-radius:0;background:transparent;padding:var(--espaco-4) 0; }
+.lista-identidade {display:flex;align-items:center;gap:var(--espaco-3);min-width:0;flex:1;}
+.lista-texto {min-width:0;overflow-wrap:anywhere;}
+.lista-acoes {align-items:center;justify-content:flex-end;}
+.lista-mais {min-width:0;max-width:100%;}
+.lista-mais summary,.lista-ferramentas summary,.ajuda-contextual summary {cursor:pointer;font-weight:600;min-height:44px;align-content:center;color:var(--realce);}
+.lista-mais button {display:block;width:100%;margin-top:var(--espaco-2);}
+.lista-ferramentas {margin:var(--espaco-3) 0;}
+.revisao-etapas,.comparacoes-lista {grid-column:1/-1;min-width:0;}
+.revisao-linha {display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:var(--espaco-2);padding:var(--espaco-2) 0;border-top:1px solid var(--borda);}
+.revisao-linha[data-situacao="pendencia"] .situacao {color:var(--aviso);}
+.revisao-linha[data-situacao="registrada"] .situacao {color:var(--verde);}
+.situacao,.referencia-anterior {font-size:var(--t-sm);color:var(--muted);}
+.referencia-anterior {display:block;margin-top:var(--espaco-1);}
+.preset-acoes {display:flex;flex-wrap:wrap;gap:var(--espaco-2);}
+.preset-acoes button {flex:1 1 180px;}
+.analise-filtros {display:flex;flex-wrap:wrap;gap:var(--espaco-2);align-items:end;}
+.analise-filtros label {flex:1 1 145px;min-width:0;}
+.analise-resumo {padding:var(--espaco-3);border-left:3px solid var(--realce);background:var(--suave);font-variant-numeric:tabular-nums;}
+.comparacoes-lista article {padding:var(--espaco-3) 0;border-top:1px solid var(--borda);overflow-wrap:anywhere;}
+.comparacoes-lista h4,.comparacoes-lista p {margin:var(--espaco-1) 0;}
+.comparacoes-lista small {color:var(--muted);}
+#painel-evolucao h4,#painel-estatistica h4 {font-size:var(--t-md);}
+#painel-biblioteca details>summary,#painel-configuracoes details>summary {min-height:44px;align-content:center;}
+@media (max-width:540px){
+  #av-lista .av-item {align-items:stretch;flex-direction:column;}
+  .lista-acoes {justify-content:flex-start;}
+  .revisao-linha {grid-template-columns:minmax(0,1fr) auto;}
+  .revisao-linha .situacao {grid-column:1;grid-row:2;}
+  .revisao-linha button {grid-column:2;grid-row:1/3;}
+}
+
+/* Preferências e busca usam os mesmos tokens, sem ocultar avisos ou campos obrigatórios. */
+.preferencia-segmentada {display:grid;gap:var(--espaco-2);margin-block:var(--espaco-3);}
+.preferencia-rotulo {font-weight:600;}
+.filtro-indicador {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:var(--espaco-2);}
+.filtro-indicador label {margin:0;}
+@media (max-width:540px){.filtro-indicador {grid-template-columns:1fr;}}

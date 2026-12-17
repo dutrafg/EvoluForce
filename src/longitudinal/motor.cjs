@@ -78,7 +78,8 @@ function linhas(alunoId,sessoes,registros,inicio='',fim='',nascimento=''){
       }
       for(const t of s.musculares||[]){
         const c=forca(t,s.campos.peso);if(!c)continue;
-        const origem=JSON.stringify([t.tipo,t.campos.protocolo,t.campos.movimento,t.campos.lado,t.campos.posicao,t.campos.ajuste,t.campos.equipamentoId||t.id]);
+        // Grupo muscular e dominância também identificam a configuração da coleta.
+        const origem=JSON.stringify([t.tipo,t.campos.protocolo,t.campos.movimento,t.campos.lado,t.campos.posicao,t.campos.ajuste,t.campos.equipamentoId||t.id,t.campos.grupo||'',t.campos.dominante||'']);
         const grupo=t.tipo==='preensao'?'Preensão palmar':'Força muscular';
         adicionar(indicador(grupo,(t.campos.movimento||'Preensão')+' · '+t.campos.lado,'N',c.maximo,origem,!!t.campos.equipamentoId));
         adicionar(indicador(grupo,'Força relativa · '+(t.campos.movimento||'Preensão')+' · '+t.campos.lado,'N/kg',c.relativa,origem,!!t.campos.equipamentoId));

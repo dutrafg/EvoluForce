@@ -16,6 +16,7 @@ const {montarContexto}=require('./contexto-ui.cjs');
 const { montarMuscular, mostrarMuscular } = require('./muscular-ui.cjs');
 const {mascara,preenchidas,compativel}=require('../sessoes/etapas.cjs');
 const {pendenciasColeta}=require('../sessoes/pendencias.cjs');
+const {referenciaAnterior,preset,revisarEtapas}=require('../sessoes/revisao.cjs');
 const {ultimoModelo,etapasModelo}=require('../sessoes/modelo.cjs');
 
 /** @typedef {ReturnType<import('./avaliados-ui.cjs').iniciarAvaliados>} Cadastro */
@@ -91,6 +92,12 @@ function iniciarSessao(doc, cadastro, voltar) {
       alterou();
     });
     label.append(nome, input);
+    if(['peso','estatura'].includes(chave)){
+      const nota=doc.createElement('small');nota.className='referencia-anterior';
+      const atualizar=()=>{const anterior=referenciaAnterior(cadastro.sessoes(c.aluno.id),c.aluno.id,c.data,chave,c.auditoria?.anteriorId);
+        nota.textContent=anterior?'Registro anterior: '+anterior.valor+' '+(chave==='peso'?'kg':'cm')+' · '+anterior.data+' (referência informativa, método não conferido).':'Sem registro anterior inequívoco.';};
+      atualizar();const data=doc.getElementById('ses-campo-data');data?.addEventListener('input',atualizar);label.append(nota);
+    }
     conteudo.append(label);
   }
 
@@ -126,7 +133,9 @@ function iniciarSessao(doc, cadastro, voltar) {
     }
     const legado=!c.campos.fluxo;
     const base=legado?m:'000000000000';
-    botao(grupo,'Selecionar todos os testes',()=>{aplicar(Array.from({length:12},(_,i)=>COLETA_ATUAL.includes(i+2)?'1':base[i]).join(''));});
+    const presets=doc.createElement('div');presets.className='preset-acoes';grupo.append(presets);
+    botao(presets,'Avaliação completa',()=>{aplicar(preset(base,usadas,COLETA_ATUAL,true));});
+    botao(presets,'Avaliação rápida · força',()=>{aplicar(preset(base,usadas,COLETA_ATUAL,false));});
     botao(grupo,'Somente observações',()=>{aplicar(Array.from({length:12},(_,i)=>COLETA_ATUAL.includes(i+2)?(usadas[i]?'1':'0'):base[i]).join(''));});
     for(const i of COLETA_ATUAL){
       const label=doc.createElement('label'),controle=doc.createElement('input');
@@ -148,6 +157,13 @@ function iniciarSessao(doc, cadastro, voltar) {
       const nota=doc.createElement('p');nota.textContent='Você pode salvar como rascunho ou remover explicitamente um teste não realizado. Nenhum dado será descartado automaticamente.';caixa.append(nota);conteudo.append(caixa);
     }
     const usadas=preenchidas(c.campos,c.testes,c.funcionais,c.contexto);
+    const etapas=doc.createElement('section');etapas.className='revisao-etapas';const titulo=doc.createElement('h4');titulo.textContent='Conferência das etapas';etapas.append(titulo);
+    for(const item of revisarEtapas(etapasAtivas(c),usadas,problemas,!!c.data,!!c.campos.relatoProfissional?.trim())){
+      const linha=doc.createElement('div');linha.className='revisao-linha';linha.dataset.situacao=item.estado;
+      const nome=doc.createElement('span');nome.textContent=ETAPAS[item.etapa];
+      const estado=doc.createElement('span');estado.className='situacao';estado.textContent=item.estado==='pendencia'?'! Pendência':item.estado==='registrada'?'✓ Registro presente':'○ Sem registro';
+      linha.append(nome,estado,botao(linha,'Conferir',()=>navegar(item.etapa)));etapas.append(linha);
+    }conteudo.append(etapas);
     const naoRealizadas=COLETA_ATUAL.filter(i=>mascara(c.campos.etapas)[i-2]==='1'&&!usadas[i-2]);
     if(naoRealizadas.length){const aviso=doc.createElement('p');aviso.className='muted';aviso.textContent='Etapas selecionadas sem registros (não serão interpretadas como zero): '+naoRealizadas.map(i=>ETAPAS[i]).join('; ');conteudo.append(aviso);}
     const resumo = doc.createElement('p');
@@ -247,10 +263,10 @@ function iniciarSessao(doc, cadastro, voltar) {
     definirOpcoesAbertas(acoes,false);
     botao(acoes, 'Voltar', () => navegar(ativas[indice - 1]), etapa > 0);
     if (indice < ativas.length - 1) {
-      botao(acoes, 'Próximo', () => navegar(ativas[indice + 1])).className='';
+      botao(acoes, 'Avançar', () => navegar(ativas[indice + 1])).className='';
     } else {
-      botao(acoes, 'Concluir avaliação', () => void gravar('concluida')).className='';
-      botao(acoes, 'Concluir e gerar PDF', () => void gravar('concluida',false,false,true));
+      botao(acoes, 'Concluir avaliação', () => void gravar('concluida'),pendenciasColeta(c.testes,c.funcionais).length===0).className='destaque-acao';
+      botao(acoes, 'Concluir e gerar PDF', () => void gravar('concluida',false,false,true),pendenciasColeta(c.testes,c.funcionais).length===0);
     }
     if (!c.auditoria) botao(acoes, 'Salvar rascunho', () => void gravar('rascunho'));
     const mais=doc.createElement('details');mais.className='sessao-opcoes';
