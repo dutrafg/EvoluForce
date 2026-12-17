@@ -1,0 +1,55 @@
+name: Homologação EvoluForce
+on:
+  push:
+    branches: [desenvolvimento]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  engenharia:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Instalar dependências travadas
+        run: npm ci
+      - name: Instalar Chromium para os testes
+        run: npx playwright install --with-deps chromium
+      - name: Tipos e build
+        run: npm run typecheck && npm run build:candidato
+      - name: Lint
+        if: success() || failure()
+        run: npm run lint
+      - name: Auditoria de dependências
+        if: success() || failure()
+        run: |
+          mkdir -p evidencias
+          npm audit --json > evidencias/audit-ci.json
+      - name: Regressão completa (inclui os nove arquivos nativos)
+        if: success() || failure()
+        shell: bash
+        run: |
+          mkdir -p evidencias
+          set -o pipefail
+          npm test 2>&1 | tee evidencias/regressao-ci.log
+      - name: Candidato em origem segura real
+        if: success() || failure()
+        shell: bash
+        run: |
+          mkdir -p evidencias
+          set -o pipefail
+          node --test tools/homologar-candidato.test.cjs 2>&1 | tee evidencias/candidato-nativo-ci.log
+      - name: Cobertura
+        if: success() || failure()
+        run: npm run coverage
+      - name: Evidências da homologação
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: homologacao-${{ github.sha }}
+          path: evidencias/
+          if-no-files-found: error
