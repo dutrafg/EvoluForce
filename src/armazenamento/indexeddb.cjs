@@ -53,7 +53,7 @@ async function verificarCapacidade(registros,meta,preservado){
   if(!estimativa||typeof estimativa.quota!=='number'||typeof estimativa.usage!=='number')return;
   // Envelopes contêm Base64 e metadados; contabiliza UTF-8 e margem para índices.
   const enc=new TextEncoder();
-  let bytes=enc.encode(JSON.stringify(meta)).byteLength;
+  let bytes=meta?enc.encode(JSON.stringify(meta)).byteLength:0;
   for(const item of registros)bytes+=enc.encode(JSON.stringify(item)).byteLength+128;
   if(preservado)bytes+=enc.encode(JSON.stringify(preservado)).byteLength+128;
   exigir(estimativa.usage+bytes<=estimativa.quota,'QUOTA','Espaço local insuficiente. Exporte um backup antes de tentar novamente.');
@@ -91,6 +91,7 @@ async function snapshots(db){
 /** Mantém três snapshots diários; transação separada da operação principal.
  * @param {IDBDatabase} db @param {{dia:string,envelope:unknown}} snapshot */
 async function gravarSnapshot(db,snapshot){
+  await verificarCapacidade([],null,snapshot);
   const tx=db.transaction('snapshots','readwrite'),fim=confirmado(tx),store=tx.objectStore('snapshots');
   try{
     const atuais=await pedido(store.getAllKeys());

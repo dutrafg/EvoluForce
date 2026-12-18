@@ -17,6 +17,6 @@ class Cronometro {
   /** Reinicia somente mediante ação explícita. */
   zerar(){this.inicio=null;this.acumulado=0;}
   /** Converte a medida parada em segundos com duas casas, sem aceitar zero. */
-  medida(){exigir(this.inicio===null&&this.segundos()>0,'CRONOMETRO','Pause o cronômetro antes de registrar.');return Math.round(this.segundos()*100)/100;}
+  medida(){const valor=Math.round(this.segundos()*100)/100;exigir(this.inicio===null&&valor>0,'CRONOMETRO','Pause o cronômetro e registre uma medida positiva.');return valor;}
 }
 module.exports={Cronometro};

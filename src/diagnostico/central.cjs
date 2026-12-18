@@ -14,6 +14,8 @@ const {sessao}=require('../sessoes/contrato.cjs');
 const {sinteticos}=require('./dados.cjs');
 const cenarios=require('./cenarios.cjs');
 const novos=require('./novos-cenarios.cjs');
+const regressoes=require('./regressoes-r03.cjs');
+const {VERSAO,REVISAO}=require('../nucleo/versao.cjs');
  /** Cria medidas inteiramente fictícias para o diagnóstico, nunca a partir de um avaliado.
  * @param {boolean} [inferior] */
 function testeMuscular(inferior=false){
@@ -36,12 +38,12 @@ async function volume(total,cancelar){
 /** Verifica rejeição de entrada sem divulgar conteúdo.
  * @param {()=>unknown} fn */
 function rejeita(fn){try{fn();return false;}catch{return true;}}
-/** @typedef {{nome:string,estado:string,ms?:number,id?:string,modulo?:string,natureza?:string,detalhe?:string,metricas?:Record<string,number>}} ResultadoDiagnostico */
+/** @typedef {{nome:string,estado:string,ms?:number,id?:string,modulo?:string,objetivo?:string,natureza?:string,detalhe?:string,evidencia?:string,erro?:string,limitacoes?:string,metricas?:Record<string,number>}} ResultadoDiagnostico */
 /** @typedef {boolean|null|{estado:string,detalhe?:string,metricas?:Record<string,number>}} Veredito */
 /** Executa verificações em lotes; nunca consulta o cofre real.
  * @param {'rapido'|'completo'|'auditoria'} modo @param {()=>boolean} cancelar @param {(r:ResultadoDiagnostico,i:number,total:number)=>void} progresso */
 async function executar(modo,cancelar=()=>false,progresso=()=>{}){
-  /** @type {[string,()=>Veredito|Promise<Veredito>,string?,string?][]} */
+  /** @type {[string,()=>Veredito|Promise<Veredito>,string?,string?,string?][]} */
   const testes=[
     ['UUID v4',()=>idValido(novoId())],['Zero preservado',()=>decimal('0')===0],['Idade na avaliação',()=>idadeEm('1980-12-31','2020-12-30')===39],
     ['Cooper rotulado',()=>vo2Cooper(2400)?.estimativa===true],['Ausência distinta de zero',()=>decimal('')===null],['Decimal ambíguo rejeitado',()=>rejeita(()=>decimal('1.234,56'))],
@@ -55,6 +57,8 @@ async function executar(modo,cancelar=()=>false,progresso=()=>{}){
     ['Média preserva zero',()=>media([0,null,4])===2],['Divisão por zero rejeitada',()=>rejeita(()=>velocidade(1,0))],
     ['Comparação incompatível bloqueada',()=>!analisar([{data:'2025-01-01',valor:1,origem:'a'},{data:'2025-02-01',valor:2,origem:'b'}]).comparavel],
     ['Percentual com zero inicial indisponível',()=>analisar([{data:'2025-01-01',valor:0,origem:'a'},{data:'2025-02-01',valor:2,origem:'a'}]).percentual===null],
+    ['Percentual com base negativa indisponível',()=>{const r=analisar([{data:'2025-01-01',valor:-10,origem:'a'},{data:'2025-02-01',valor:-5,origem:'a'}]);return r.diferenca===5&&r.percentual===null;}],
+    ['Espaços em branco tratados como ausência',()=>decimal('   ')===null],
     ['Restauração idempotente',()=>{const p=sinteticos(2);return simularRestauracao(p,p).novos.length===0;}],
     ['Restauração preserva conflito',()=>{const [p]=sinteticos(1);return simularRestauracao([p],[{...p,rev:2}]).conflitos.length===1;}],
     ['Tentativa interrompida excluída',()=>{const r=resumo(testeMuscular());return r.n===1&&r.pico===10;}],
@@ -94,9 +98,12 @@ async function executar(modo,cancelar=()=>false,progresso=()=>{}){
     testes.push(['Identidade e esquema: '+n,()=>volume(n,cancelar),'Avaliados','SINTETICO']);
     testes.push(['IndexedDB nativo: '+n+' registros',()=>cenarios.lote(n,cancelar),'Desempenho e memória','NATIVO']);
   }
+  // Novos IDs não deslocam a numeração dos diagnósticos históricos (inclusive externos).
+  const legadoTotal=testes.length;
+  for(const [id,nome,modulo,verificar,natureza] of [...regressoes.rapidos,...(modo==='rapido'?[]:regressoes.completos)])testes.push([nome,verificar,modulo,natureza||'SINTETICO',id]);
   /** @type {ResultadoDiagnostico[]} */ const resultados=[];
-  for(const [nome,verificar,modulo,natureza] of testes){
-    /** @type {ResultadoDiagnostico} */ const r={id:'D'+String(resultados.length+1).padStart(3,'0'),nome,modulo:modulo||moduloBase(nome),natureza:natureza||'SINTETICO',estado:'NAO_EXECUTADO',ms:0};
+  for(const [nome,verificar,modulo,natureza,id] of testes){
+    /** @type {ResultadoDiagnostico} */ const r={id:id||'D'+String(resultados.length+1).padStart(3,'0'),nome,modulo:modulo||moduloBase(nome),objetivo:'Verificar '+nome.toLowerCase()+'.',natureza:natureza||'SINTETICO',estado:'NAO_EXECUTADO',ms:0};
     const t=performance.now();
     if(!cancelar()){
       try{
@@ -108,11 +115,17 @@ async function executar(modo,cancelar=()=>false,progresso=()=>{}){
         const tipo=e&&typeof e==='object'&&'name' in e?e.name:null;
         r.estado=codigo==='CANCELADO'?'NAO_EXECUTADO':['QUOTA','ARMAZENAMENTO'].includes(String(codigo))||['SecurityError','QuotaExceededError','NotAllowedError'].includes(String(tipo))?'BLOQUEADO':'FAIL';
         r.detalhe=r.estado==='BLOQUEADO'?'Ambiente recusou a operação isolada.':r.estado==='FAIL'?'Verificação não concluída ou divergência detectada.':'Cancelado antes do commit.';
+        if(r.estado==='FAIL')r.erro=r.detalhe;
       }
+      if(r.estado==='FAIL'&&!r.erro)r.erro='Critério de verificação não atendido.';
       r.ms=Math.round(performance.now()-t);
+      r.evidencia=r.detalhe||(r.estado==='PASS'?'Verificação concluída em ambiente isolado sem divergências.':r.estado);
+      if(r.natureza==='AMBIENTAL'||r.natureza==='SIMULADO')r.limitacoes='Resultado restrito ao ambiente simulado ou estimado do navegador.';
     }
+    if(!r.evidencia)r.evidencia='Não executado por cancelamento.';
     resultados.push(r);progresso(r,resultados.length,testes.length);if(!cancelar())await ceder();
   }
+  let externo=legadoTotal;
   for(const [nome,detalhe] of [
     ['Validação científica independente','Normas e protocolos exigem validação profissional independente.'],
     ['Validação da balança de suspensão','Exige calibração e validação física do método.'],
@@ -121,7 +134,7 @@ async function executar(modo,cancelar=()=>false,progresso=()=>{}){
     ['Instalação e funcionamento em aparelho real','Exige Windows e Android físicos, inclusive reabertura offline.'],
     ['Direitos de distribuição, privacidade e finalidade comercial','Exige assessoria independente, política e autorização quando aplicável.'],
     ['Auditoria independente de segurança e acessibilidade','Verificações automatizadas não substituem revisão independente e testes manuais.']]){
-    resultados.push({id:'D'+String(resultados.length+1).padStart(3,'0'),nome,estado:'BLOQUEADO',modulo:'Homologação externa',natureza:'EXTERNO',detalhe});
+    resultados.push({id:'D'+String(++externo).padStart(3,'0'),nome,objetivo:'Validar requisito externo: '+nome.toLowerCase()+'.',estado:'BLOQUEADO',ms:0,modulo:'Homologação externa',natureza:'EXTERNO',detalhe,evidencia:'Validação externa pendente.',limitacoes:detalhe});
   }
   return resultados;
 }
@@ -146,4 +159,9 @@ function contar(itens){
 function porModulo(itens){return Object.fromEntries([...new Set(itens.map(r=>r.modulo||'Outros'))].map(m=>[m,contar(itens.filter(r=>(r.modulo||'Outros')===m))]));}
 /** Agrupa resultados por natureza da evidência para não confundir simulação e ensaio nativo. @param {ResultadoDiagnostico[]} itens */
 function porNatureza(itens){return Object.fromEntries([...new Set(itens.map(r=>r.natureza||'Outros'))].map(n=>[n,contar(itens.filter(r=>(r.natureza||'Outros')===n))]));}
-module.exports={executar,sinteticos,contar,porModulo,porNatureza};
+/** Cria o relatório integral sem depender do DOM nem ler registros do cofre.
+ * @param {'rapido'|'completo'|'auditoria'} modo @param {string} inicio @param {boolean} cancelado @param {ResultadoDiagnostico[]} itens */
+function relatorioDiagnostico(modo,inicio,cancelado,itens){
+  return {esquema:2,versao:VERSAO,revisao:REVISAO,modo,data:new Date().toISOString(),inicio,cancelado,sandbox:'dados sintéticos',contagem:contar(itens),porModulo:porModulo(itens),porNatureza:porNatureza(itens),resultados:itens};
+}
+module.exports={executar,sinteticos,contar,porModulo,porNatureza,relatorioDiagnostico};

@@ -24,18 +24,22 @@ with sync_playwright() as p:
         page.get_by_role('button',name='Auditoria' if nome.startswith('Cancelado') else nome,exact=True).click()
         if nome.startswith('Cancelado'):
             if nome=='Cancelado-nativo':
-                expect(page.get_by_text('Identidade e esquema: 10000',exact=True)).to_be_visible(timeout=120000)
+                page.wait_for_function("() => {const p=document.querySelector('.diag-progresso');return p && p.value>=57}",timeout=120000)
             expect(page.get_by_role('button',name='Cancelar',exact=True)).to_be_enabled()
             page.get_by_role('button',name='Cancelar',exact=True).click()
         botao=page.get_by_role('button',name='Exportar diagnóstico JSON')
         expect(botao).to_be_visible(timeout=240000)
+        assert page.locator('.diag-item').count()==0
+        assert page.locator('.diag-resumo').count()==1
         with page.expect_download() as dl:botao.click()
         dados=json.loads(pathlib.Path(dl.value.path()).read_text())
         (out/f'diagnostico-{nome.lower()}.json').write_text(json.dumps(dados,ensure_ascii=False,indent=2))
         print(nome,dados['contagem'],flush=True)
         for x in dados['resultados']:
             if x['estado']=='FAIL': print('FAIL',x,flush=True)
-        assert dados['revisao']=='r30' and dados['contagem']['FAIL']==0
+        assert dados['revisao']=='beta.2-r09' and dados['contagem']['FAIL']==0
+        assert len({x['id'] for x in dados['resultados']})==len(dados['resultados'])
+        assert sum(dados['contagem'].values())==len(dados['resultados'])
         assert dados['cancelado']==nome.startswith('Cancelado')
         if nome.startswith('Cancelado'):assert dados['contagem']['NAO_EXECUTADO']>0
         if nome=='Auditoria':

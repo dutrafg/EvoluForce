@@ -1,5 +1,6 @@
 // @ts-check
 'use strict';
+const {VERSAO,REVISAO}=require('../nucleo/versao.cjs');
 const {area,ir,renderizar,bloquearCofre}=require('./shell.cjs');
 const {formulario,avisar,seletor,campo,card,vazio,paginado,el,botao,mensagem}=require('./componentes.cjs');
 const {estadoApp,inspecao,notificacoesInstalacao,profissional,hoje}=require('./contexto.cjs');
@@ -14,6 +15,8 @@ const {TESTES}=require('../funcional/protocolos.cjs');
 const {REFERENCIAS}=require('../cientifico/referencias.cjs');
 
 const {painelDiagnostico}=require('./diagnostico.cjs');
+/** Referência única do ouvinte de instalação para impedir acúmulo de nós desconectados. */
+/** @type {EventListener|null} */ let ouvinteInstalacao=null;
 
 /** Editor de equipamento separado; uma alteração cria nova revisão, não altera sessões antigas.
  * @param {any} registro */
@@ -53,7 +56,9 @@ function painelDispositivo(){
   }
   const pedir=botao('Solicitar armazenamento persistente',async()=>{try{const concedido=await navigator.storage.persist();avisar(concedido?'Persistência concedida. Ainda é necessário manter backup.':'Solicitação de persistência não concedida.');}catch(e){avisar(mensagem(e),true);}await capacidade();});
   pedir.hidden=inspecao||typeof navigator.storage?.persist!=='function';
-  notificacoesInstalacao.addEventListener('mudou',()=>{if(painel.isConnected)atualizarInstalacao();},{once:true});
+  if(ouvinteInstalacao)notificacoesInstalacao.removeEventListener('mudou',ouvinteInstalacao);
+  ouvinteInstalacao=()=>{if(painel.isConnected)atualizarInstalacao();else if(ouvinteInstalacao){notificacoesInstalacao.removeEventListener('mudou',ouvinteInstalacao);ouvinteInstalacao=null;}};
+  notificacoesInstalacao.addEventListener('mudou',ouvinteInstalacao);
   atualizarInstalacao();void capacidade();painel.append(modo,instalar,estado,pedir,vazio('A disponibilidade técnica não substitui testes de instalação e funcionamento em Android e Windows reais.'));
   return painel;
 }
@@ -77,7 +82,7 @@ function ajustes(){
   const biblioteca=card('Biblioteca',el('p',{},'Protocolos funcionais versionados'),TESTES.map(t=>el('p',{},t.nome+' · '+t.id)),el('p',{class:'muted'},'SFT: simulação histórica optativa, sem validação científica. VO₂máx Cooper é estimativa indireta, não medição laboratorial.'),el('details',{},el('summary',{},'Referências e situação de validação'),...REFERENCIAS.map(r=>el('div',{class:'pilha referencia'},el('strong',{},r.nome),vazio(r.fonte),vazio(r.estado)))));
   const pastas=card('Pastas de arquivos',painelPastas()),copias=card('Backup e restauração',vazio('Guarde cópias externas. Restauração preserva registros atuais; divergências bloqueiam a operação.'),backupForm,historico,restauracao);
   const diagnostico=painelDiagnostico();
-  const sistema=card('Segurança e distribuição',el('p',{class:'muted'},'Versão 2.0.0-beta.1-r30 · Candidata de inspeção com dados fictícios, não homologada para uso real.'),painelDispositivo(),estadoApp.atualizar?botao('Aplicar atualização',()=>{if(!estadoApp.gravandoColeta&&!estadoApp.coletaAlterada&&confirm('Confirme que seus rascunhos estão salvos antes de atualizar.')){estadoApp.atualizacaoSolicitada=true;estadoApp.atualizar?.postMessage('ATIVAR');}}):null,botao('Bloquear cofre',bloquearCofre,'perigo'));
+  const sistema=card('Segurança e distribuição',el('p',{class:'muted'},'Versão '+VERSAO+' · '+REVISAO+' · Candidata de inspeção com dados fictícios, não homologada para uso real.'),painelDispositivo(),estadoApp.atualizar?botao('Aplicar atualização',()=>{if(!estadoApp.gravandoColeta&&!estadoApp.coletaAlterada&&confirm('Confirme que seus rascunhos estão salvos antes de atualizar.')){estadoApp.atualizacaoSolicitada=true;estadoApp.atualizar?.postMessage('ATIVAR');}}):null,botao('Bloquear cofre',bloquearCofre,'perigo'));
   const privacidade=card('Privacidade local',vazio('O cofre utiliza armazenamento local cifrado. PDFs compartilhados não são cifrados pelo aplicativo. Não inclua informações desnecessárias nas observações.'),vazio('Consulte o perfil para exportar uma cópia individual cifrada. A versão candidata não substitui política de privacidade, análise de base legal, retenção ou atendimento de solicitações de titulares.'));
   const grupos=[{id:'conta',nome:'Conta',paineis:[conta]},{id:'equipamentos',nome:'Equipamentos',paineis:[equipamentosCard,biblioteca]},{id:'dados',nome:'Dados e backup',paineis:[pastas,copias,recuperacao,privacidade]},{id:'sistema',nome:'Sistema',paineis:[sistema,diagnostico]}];
   const opcoes=[...grupos.map(({id,nome})=>({id,nome})),{id:'todos',nome:'Todos os ajustes'}];

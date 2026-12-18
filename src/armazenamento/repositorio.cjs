@@ -167,7 +167,7 @@ class Repositorio {
     }finally{this.ocupado=false;}
   }
   /** Reduz a exposição em memória; não promete eliminação física pelo JS. */
-  bloquear(){exigir(!this.ocupado,'OCUPADO','Aguarde a gravação antes de bloquear.');this.chave=null;this.meta=null;this.itens.clear();}
+  bloquear(){exigir(!this.ocupado,'OCUPADO','Aguarde a gravação antes de bloquear.');this.chave=null;this.meta=null;this.avisoBackup=null;this.itens.clear();}
   /** @returns {CryptoKey} */
   chaveAtiva(){exigir(this.chave,'BLOQUEADO','Desbloqueie o cofre.');return this.chave;}
   /** Lista cópias dos registros, nunca referências mutáveis.
@@ -210,7 +210,8 @@ class Repositorio {
         segmentos.push({id:item.id,envelope:await cofre.cifrar(chave,item,'registro:'+item.id)});
       }
       validarRegistros([...candidato.values()]);
-      /** @type {any} */ const meta={...this.meta,revisao,manifesto:await cofre.cifrar(chave,{ids:[...candidato.keys()].sort(),revisoes:[...candidato.values()].map(x=>[x.id,x.rev]).sort()},'manifesto:'+revisao)};
+      // Comparador explícito evita alocação de strings intermediárias ao ordenar lotes extensos.
+      /** @type {any} */ const meta={...this.meta,revisao,manifesto:await cofre.cifrar(chave,{ids:[...candidato.keys()].sort(),revisoes:[...candidato.values()].map(x=>[x.id,x.rev]).sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0)},'manifesto:'+revisao)};
       await this.io.gravar(this.db,this.meta.revisao,meta,segmentos);
       this.itens=candidato;this.meta=meta;
       await this.snapshotAutomatico().catch(()=>{this.avisoBackup='Não foi possível criar o snapshot automático. Exporte uma cópia externa.';});
@@ -268,7 +269,7 @@ class Repositorio {
         segmentos.push(...await Promise.all(plano.novos.slice(i,i+64).map(async item=>({id:item.id,envelope:await cofre.cifrar(chave,item,'registro:'+item.id)}))));
       }
       const revisao=this.meta.revisao+1;
-      /** @type {any} */ const meta={...this.meta,revisao,manifesto:await cofre.cifrar(chave,{ids:[...mapa.keys()].sort(),revisoes:[...mapa.values()].map(x=>[x.id,x.rev]).sort()},'manifesto:'+revisao)};
+      /** @type {any} */ const meta={...this.meta,revisao,manifesto:await cofre.cifrar(chave,{ids:[...mapa.keys()].sort(),revisoes:[...mapa.values()].map(x=>[x.id,x.rev]).sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0)},'manifesto:'+revisao)};
       const dia=new Date().toISOString()+'-pre-restauro-'+novoId();
       const preservado=anteriores.length?{dia,envelope:await cofre.cifrar(chave,{registros:anteriores},'snapshot:'+dia)}:null;
       exigir(!cancelar(),'CANCELADO','Restauração cancelada antes do commit.');
@@ -280,7 +281,7 @@ class Repositorio {
       const conferidos=await decodificar(chave,leitura.registros,leitura.meta);
       exigir(mapasIguais(conferidos,mapa),'INTEGRIDADE','A restauração exige conferência.');
       this.itens=conferidos;this.meta=leitura.meta;
-      }catch(e){this.chave=null;this.meta=null;this.itens.clear();throw e;}
+      }catch(e){this.chave=null;this.meta=null;this.avisoBackup=null;this.itens.clear();throw e;}
       return {novos:plano.novos.length,iguais:plano.iguais};
     }finally{this.ocupado=false;}
   }

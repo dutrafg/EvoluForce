@@ -28,3 +28,16 @@ jobs:
       - run: npm run test:pendencias
       - run: npm run test:stress
       - run: npm run test:pwa
+
+      # Executa as suítes complementares já existentes, sem omitir falhas.
+      - run: python3 test/beta2_browser.py
+      - run: python3 test/diagnostico_browser.py
+      - run: python3 test/fluxo-r20.py
+      - run: python3 test/fluxo-r25.py
+      - run: python3 test/fluxo-r27.py
+      - run: python3 test/homologacao_nativa.py
+      - run: python3 test/memoria_browser.py
+      - run: python3 test/migracao_nativa.py
+      - run: python3 test/misto_browser.py
+      - run: python3 test/pastas_browser.py
+      - run: python3 test/relatorios_browser.py

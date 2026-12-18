@@ -65,7 +65,7 @@ function idadeEm(nascimento, referencia) {
  * @returns {number|null}
  */
 function decimal(entrada) {
-  if (entrada === null || entrada === undefined || entrada === '') return null;
+  if (entrada === null || entrada === undefined || (typeof entrada === 'string' && entrada.trim() === '')) return null;
   if (typeof entrada === 'string') {
     exigir(/^-?\d+(?:[.,]\d+)?$/.test(entrada.trim()), 'NUMERO', 'Use um número sem separador de milhares.');
     entrada = Number(entrada.replace(',', '.'));

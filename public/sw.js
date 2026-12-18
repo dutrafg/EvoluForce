@@ -8,5 +8,5 @@ self.addEventListener('message',evento=>{if(evento.data==='ATIVAR')self.skipWait
 self.addEventListener('fetch',evento=>{
   const url=new URL(evento.request.url);
   if(evento.request.method!=='GET'||url.origin!==self.location.origin)return;
-  evento.respondWith(caches.open(CACHE).then(cache=>cache.match(evento.request)).then(res=>res||fetch(evento.request)));
+  evento.respondWith(caches.open(CACHE).then(cache=>cache.match(evento.request).then(res=>res||fetch(evento.request).catch(()=>evento.request.mode==='navigate'?cache.match('./index.html'):Promise.reject(new Error('Offline'))))));
 });

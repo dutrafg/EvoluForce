@@ -2,16 +2,18 @@
 'use strict';
 const {TESTES,classificacaoSft}=require('../funcional/protocolos.cjs');
 const {vo2Cooper}=require('../cientifico/motor.cjs');
-const {idadeEm}=require('../nucleo/contratos.cjs');
+const {idadeEm,exigir}=require('../nucleo/contratos.cjs');
 const {resumo}=require('../muscular/preensao.cjs');
 const {compararLados,linhasBilaterais}=require('../muscular/bilateral.cjs');
 const {linhasSft}=require('../funcional/sft-normas.cjs');
 const {analisar}=require('../longitudinal/motor.cjs');
 const {gerar}=require('./render-pdf.cjs');
 /** Compõe conteúdo do relatório diretamente da sessão e pessoa.
- * @param {{dados:ReturnType<typeof import("../avaliados/cadastro.cjs").cadastro>}} pessoa @param {{id:string,dados:ReturnType<typeof import("../sessoes/contrato.cjs").sessao>}} sessao @param {boolean} executivo @param {string} profissional */
+ * @param {{id?:string,dados:ReturnType<typeof import("../avaliados/cadastro.cjs").cadastro>}} pessoa @param {{id:string,dados:ReturnType<typeof import("../sessoes/contrato.cjs").sessao>}} sessao @param {boolean} executivo @param {string} profissional */
 function linhasRelatorio(pessoa,sessao,executivo,profissional=''){
   const s=sessao.dados,p=pessoa.dados;
+  // Impede a composição de um PDF com identificação de outra pessoa.
+  exigir(pessoa.id===undefined||pessoa.id===s.avaliadoId,'VINCULO','O avaliado não corresponde à sessão.');
   const linhas=['EVOLUFORCE 2.0 | Relatório '+(executivo?'executivo':'completo'),'', 'Avaliado: '+p.nome,'Data: '+s.data+' | Idade: '+idadeEm(p.nascimento,s.data),'Profissional: '+(profissional||'Não informado'),'Estado: '+s.estado,''];
   for(const t of (s.modelo==='muscular'||s.modelo==='observacional'?[]:TESTES)){
     const v=s.resultados[t.id];
