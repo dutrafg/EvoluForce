@@ -1242,6 +1242,70 @@ function painelDispositivo(){
   return painel;
 }
 
+/** Mantém a atualização manual acessível sem reiniciar automaticamente uma coleta. */
+function painelAtualizacao(){
+  const painel=el('div',{class:'pilha'});
+  const estado=el('p',{class:'muted',role:'status','aria-live':'polite'},inspecao?'A atualização está desativada no HTML de inspeção.':'Verifique se existe uma versão mais recente do aplicativo.');
+  /** @type {ServiceWorkerRegistration|null} */ let registro=null;
+  /** Habilita a aplicação apenas quando há uma nova versão aguardando. */
+  function sincronizar(){
+    const pendente=registro?.waiting||estadoApp.atualizar;
+    const disponivel=Boolean(pendente&&navigator.serviceWorker?.controller);
+    aplicar.disabled=inspecao||!disponivel;
+    if(disponivel){estadoApp.atualizar=pendente;estado.textContent='Nova atualização disponível. Salve o trabalho e escolha Aplicar atualização.';}
+    return disponivel;
+  }
+  /** Observa a conclusão da instalação sem pressionar a atualização durante a coleta. */
+  function observar(){
+    const instalando=registro?.installing;
+    if(!instalando)return;
+    estado.textContent='Preparando a nova versão…';
+    instalando.addEventListener('statechange',()=>{
+      if(!painel.isConnected)return;
+      if(instalando.state==='installed'){
+        if(!sincronizar())estado.textContent='Aplicativo preparado. Nenhuma nova atualização pendente.';
+      }else if(instalando.state==='redundant')estado.textContent='A atualização não foi instalada. Tente verificar novamente.';
+    });
+  }
+  const verificar=botao('Verificar atualizações',async()=>{
+    if(inspecao)return;
+    if(!('serviceWorker'in navigator)){estado.textContent='Este navegador não oferece suporte à atualização PWA.';return;}
+    verificar.disabled=true;
+    estado.textContent='Procurando atualizações…';
+    try{
+      registro=await navigator.serviceWorker.getRegistration('./')||await navigator.serviceWorker.register('./sw.js');
+      if(sincronizar())return;
+      registro.removeEventListener('updatefound',observar);
+      registro.addEventListener('updatefound',observar,{once:true});
+      await registro.update();
+      if(sincronizar())return;
+      if(registro.installing)observar();
+      else estado.textContent='Nenhuma atualização disponível no momento. Você já está na versão publicada.';
+    }catch(e){estado.textContent='Não foi possível verificar as atualizações: '+mensagem(e);}
+    finally{verificar.disabled=false;}
+  },'primario');
+  const aplicar=botao('Aplicar atualização',()=>{
+    const pendente=registro?.waiting||estadoApp.atualizar;
+    if(!pendente){sincronizar();estado.textContent='Nenhuma atualização pronta. Use Verificar atualizações.';return;}
+    if(estadoApp.coletaAlterada||estadoApp.gravandoColeta||estadoApp.executando||estadoApp.exportando){
+      estado.textContent='Salve e conclua a operação atual antes de aplicar a atualização.';
+      return;
+    }
+    if(!confirm('Aplicar a nova versão agora? Confirme que suas avaliações e alterações estão salvas.'))return;
+    estadoApp.atualizacaoSolicitada=true;
+    estado.textContent='Aplicando atualização. A página será recarregada após a ativação segura.';
+    aplicar.disabled=true;
+    pendente.postMessage('ATIVAR');
+  });
+  aplicar.disabled=true;
+  verificar.disabled=inspecao;
+  painel.append(el('div',{class:'linha'},verificar,aplicar),estado);
+  if(!inspecao&&'serviceWorker'in navigator){
+    void navigator.serviceWorker.getRegistration('./').then(r=>{if(painel.isConnected){registro=r||null;sincronizar();}}).catch(()=>{});
+  }
+  return painel;
+}
+
 /** Ajustes locais, biblioteca, exportação e diagnóstico. */
 function ajustes(){
   const eqs=estadoApp.repositorio.listar('equipamento'),reg=estadoApp.repositorio.listar('preferencias')[0];
@@ -1261,7 +1325,7 @@ function ajustes(){
   const biblioteca=card('Biblioteca',el('p',{},'Protocolos funcionais versionados'),TESTES.map(t=>el('p',{},t.nome+' · '+t.id)),el('p',{class:'muted'},'SFT: simulação histórica optativa, sem validação científica. VO₂máx Cooper é estimativa indireta, não medição laboratorial.'),el('details',{},el('summary',{},'Referências e situação de validação'),...REFERENCIAS.map(r=>el('div',{class:'pilha referencia'},el('strong',{},r.nome),vazio(r.fonte),vazio(r.estado)))));
   const pastas=card('Pastas de arquivos',painelPastas()),copias=card('Backup e restauração',vazio('Guarde cópias externas. Restauração preserva registros atuais; divergências bloqueiam a operação.'),backupForm,historico,restauracao);
   const diagnostico=painelDiagnostico();
-  const sistema=card('Segurança e distribuição',el('p',{class:'muted'},'Versão '+VERSAO+' · '+REVISAO+' · Candidata de inspeção com dados fictícios, não homologada para uso real.'),painelDispositivo(),estadoApp.atualizar?botao('Aplicar atualização',()=>{if(!estadoApp.gravandoColeta&&!estadoApp.coletaAlterada&&confirm('Confirme que seus rascunhos estão salvos antes de atualizar.')){estadoApp.atualizacaoSolicitada=true;estadoApp.atualizar?.postMessage('ATIVAR');}}):null,botao('Bloquear cofre',bloquearCofre,'perigo'));
+  const sistema=card('Segurança e distribuição',el('p',{class:'muted'},'Versão '+VERSAO+' · '+REVISAO+' · Candidata de inspeção com dados fictícios, não homologada para uso real.'),painelDispositivo(),painelAtualizacao(),botao('Bloquear cofre',bloquearCofre,'perigo'));
   const privacidade=card('Privacidade local',vazio('O cofre utiliza armazenamento local cifrado. PDFs compartilhados não são cifrados pelo aplicativo. Não inclua informações desnecessárias nas observações.'),vazio('Consulte o perfil para exportar uma cópia individual cifrada. A versão candidata não substitui política de privacidade, análise de base legal, retenção ou atendimento de solicitações de titulares.'));
   const grupos=[{id:'conta',nome:'Conta',paineis:[conta]},{id:'equipamentos',nome:'Equipamentos',paineis:[equipamentosCard,biblioteca]},{id:'dados',nome:'Dados e backup',paineis:[pastas,copias,recuperacao,privacidade]},{id:'sistema',nome:'Sistema',paineis:[sistema,diagnostico]}];
   const opcoes=[...grupos.map(({id,nome})=>({id,nome})),{id:'todos',nome:'Todos os ajustes'}];
