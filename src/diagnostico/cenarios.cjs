@@ -11,7 +11,7 @@ const backup=require('../backup/arquivo.cjs');
 const {criarDestinoExterno}=require('../armazenamento/arquivos-externos.cjs');
 const {criarAutosave}=require('../sessoes/autosave.cjs');
 const {linhasRelatorio,relatorioPeriodo,gerarPdf}=require('../relatorios/pdf.cjs');
-const {serie,sessoesAtivas}=require('../longitudinal/motor.cjs');
+const {serie,sessoesAtivas,analisar}=require('../longitudinal/motor.cjs');
 const {TESTES}=require('../funcional/protocolos.cjs');
 /** Compara códigos de rejeição sem exportar mensagens ou conteúdo privado. @param {()=>Promise<any>} fn @param {string} [codigo] */
 async function rejeita(fn,codigo){try{await fn();return false;}catch(e){return !codigo||!!e&&typeof e==='object'&&'codigo' in e&&e.codigo===codigo;}}
@@ -25,12 +25,13 @@ function lote(n,cancelar){return sandbox(async(repo,abrir)=>{
   const gravacaoMs=Math.round(performance.now()-t);
   if(cancelar())return null;
   repo.bloquear();repo.db.close();
-  const inicio=performance.now(),outro=await abrir(),dados=outro.exportar();
+  const inicio=performance.now(),outro=await abrir(),reaberturaMs=Math.round(performance.now()-inicio),dados=outro.exportar();
   const ids=new Set(p.map(x=>x.id));
   const ok=r.novos===n&&dados.length===n&&dados.every(x=>ids.delete(x.id)&&x.dados.nome==='Pessoa fictícia')&&ids.size===0;
   if(cancelar())return null;
-  const integridade=await outro.verificarIntegridade();
-  return {estado:ok&&integridade.estado==='PASS'?'PASS':'FAIL',metricas:{registros:n,gravacaoMs,reaberturaEIntegridadeMs:Math.round(performance.now()-inicio),...(antes!==undefined?{heapInicioBytes:antes,heapFimBytes:memoria().metricas?.heapUsadoBytes??antes}:{})}};
+  const inicioIntegridade=performance.now(),integridade=await outro.verificarIntegridade();
+  const integridadeMs=Math.round(performance.now()-inicioIntegridade),fimHeap=memoria().metricas?.heapUsadoBytes;
+  return {estado:ok&&integridade.estado==='PASS'?'PASS':'FAIL',metricas:{registros:n,gravacaoMs,reaberturaMs,integridadeMs,reaberturaEIntegridadeMs:Math.round(performance.now()-inicio),...(antes!==undefined&&fimHeap!==undefined?{heapInicioBytes:antes,heapFimBytes:fimHeap}:{})},detalhe:antes!==undefined&&antes===fimHeap?'Heap sem variação observada; amostragem não conclusiva.':undefined};
 });}
 /** Testa concorrência entre duas conexões reais e rollback de escrita inválida. */
 function concorrencia(){return sandbox(async(a,abrir)=>{
@@ -82,6 +83,25 @@ function recuperacao(){return sandbox(async(a,abrir)=>{
   const b=await abrir();
   return senhaErrada&&b.exportar().length===1&&b.obter(p.id).id===p.id&&(await b.verificarIntegridade()).estado==='PASS';
 });}
+/** Adultera envelopes no banco fictício e verifica recusa, recuperação e bloqueio concorrente. */
+function integridadeCifrada(){return sandbox(async(a,abrir)=>{
+  const p=sinteticos(2);await a.restaurar(p);const original=await idb.ler(a.db);
+  const verificacao=a.verificarIntegridade();
+  const bloqueio=await rejeita(async()=>a.bloquear(),'OCUPADO');
+  if(!bloqueio||(await verificacao).estado!=='PASS')return false;
+  await idb.gravar(a.db,original.meta.revisao,original.meta,[{...original.registros[0],envelope:original.registros[1].envelope}]);
+  const recusado=await rejeita(abrir,'COFRE');
+  await idb.gravar(a.db,original.meta.revisao,original.meta,original.registros);
+  const b=await abrir();
+  return recusado&&b.exportar().length===2&&(await b.verificarIntegridade()).estado==='PASS';
+});}
+/** Verifica revisão efetivada, limites inclusivos de período e estatística descritiva. */
+function estatistica(){
+  const [p]=sinteticos(1),a=avaliacao(p.id,2,'2025-01-01'),b=avaliacao(p.id,4,'2025-01-01'),c=avaliacao(p.id,8,'2025-02-01');
+  b.dados.revisaoDe=a.id;
+  const pontos=serie([a,b,c],p.id,'sft-cadeira-30s-v1','2025-01-01','2025-02-01'),r=analisar(pontos);
+  return pontos.length===2&&pontos[0].id===b.id&&r.comparavel&&r.media===6&&r.min===4&&r.max===8&&r.diferenca===4&&r.percentual===100;
+}
 /** Inspeciona somente recursos disponíveis, sem registrar instalação ou pedir permissão. */
 function ambientePwa(){
   if(typeof window==='undefined')return {estado:'BLOQUEADO',detalhe:'Ambiente de navegador indisponível.'};
@@ -119,5 +139,5 @@ async function arquivos(){
 /** Consulta capacidade de armazenamento sem pedir nova autorização. */
 async function capacidade(){if(typeof navigator==='undefined'||!navigator.storage?.estimate)return {estado:'WARN',detalhe:'Estimativa de armazenamento indisponível.'};const r=await navigator.storage.estimate();return typeof r.quota==='number'&&typeof r.usage==='number'?{estado:'PASS',metricas:{quotaBytes:r.quota,usoBytes:r.usage}}:{estado:'WARN',detalhe:'Navegador não informou quota e uso.'};}
 /** Mede somente a estimativa do heap fornecida pelo navegador; não equivale à memória do aparelho. */
-function memoria(){const p=/** @type {Performance & {memory?:{usedJSHeapSize:number,jsHeapSizeLimit:number}}} */(performance),m=p.memory;return m&&Number.isFinite(m.usedJSHeapSize)?{estado:'PASS',metricas:{heapUsadoBytes:m.usedJSHeapSize,limiteHeapBytes:m.jsHeapSizeLimit},detalhe:'Estimativa do heap JS; não mede memória total.'}:{estado:'WARN',detalhe:'API de heap não disponível; não houve medição.'};}
-module.exports={cadastroPreferencias,recuperacao,ambientePwa,lote,concorrencia,autosave,historico,backupCifrado,pdf,longitudinal,permissoes,arquivos,capacidade,memoria};
+function memoria(){const p=/** @type {Performance & {memory?:{usedJSHeapSize:number,jsHeapSizeLimit:number}}} */(performance),m=p.memory;return m&&Number.isFinite(m.usedJSHeapSize)?{estado:'WARN',metricas:{heapUsadoBytes:m.usedJSHeapSize,limiteHeapBytes:m.jsHeapSizeLimit},detalhe:'API não padronizada; a estimativa pode ser quantizada ou constante. Não mede memória total nem vazamento.'}:{estado:'WARN',detalhe:'API de heap não disponível; não houve medição.'};}
+module.exports={integridadeCifrada,estatistica,cadastroPreferencias,recuperacao,ambientePwa,lote,concorrencia,autosave,historico,backupCifrado,pdf,longitudinal,permissoes,arquivos,capacidade,memoria};

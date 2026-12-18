@@ -41,12 +41,12 @@ function linhasRelatorio(pessoa,sessao,executivo,profissional=''){
  * @param {string} inicio @param {string} fim @param {string} profissional */
 function relatorioPeriodo(pessoa,indicador,pontos,inicio,fim,profissional){
   const a=analisar(pontos),fmt=(/** @type {number|null} */ v)=>v===null?'Não disponível':v.toLocaleString('pt-BR',{maximumFractionDigits:2});
-  const linhas=['Relatório de evolução e estatística','Avaliado: '+pessoa.dados.nome,'Profissional: '+(profissional||'Não informado'),'Indicador: '+indicador.nome+' ('+indicador.unidade+')','Período: '+(inicio||'Sem início')+' a '+(fim||'Sem fim'),'n: '+a.n,'Diferença: '+fmt(a.diferenca)+' | Percentual: '+fmt(a.percentual)+(a.percentual===null?'':'%'),'Média: '+fmt(a.media)+' | Mínimo: '+fmt(a.min)+' | Máximo: '+fmt(a.max),...(a.comparavel?[]:['Métodos incompatíveis; agregação bloqueada.']),...pontos.map(p=>p.data+' | '+fmt(p.valor)+' '+indicador.unidade)];
+  const linhas=['Relatório de evolução e estatística','Avaliado: '+pessoa.dados.nome,'Profissional: '+(profissional||'Não informado'),'Indicador: '+indicador.nome+' ('+indicador.unidade+')','Período: '+(inicio||'Sem início')+' a '+(fim||'Sem fim'),'n: '+a.n,'Diferença: '+fmt(a.diferenca)+' | Percentual: '+fmt(a.percentual)+(a.percentual===null?'':'%'),'Média: '+fmt(a.media)+' | Mediana: '+fmt(a.mediana)+' | Mínimo: '+fmt(a.min)+' | Máximo: '+fmt(a.max),...(a.comparavel?[]:['Métodos incompatíveis; agregação bloqueada.']),...pontos.map(p=>p.data+' | '+fmt(p.valor)+' '+indicador.unidade)];
   return {linhas,grafico:a.comparavel?{pontos,unidade:indicador.unidade}:undefined};
 }
 /** Adapta o conteúdo Beta.1 ao estilo aprovado HOM35, sem transportar fórmulas antigas.
- * @param {string[]} linhas @param {{pontos:{data:string,valor:number}[],unidade:string}} [grafico] */
-function gerarPdf(linhas,grafico){
+ * @param {string[]} linhas @param {{pontos:{data:string,valor:number}[],unidade:string}} [grafico] @param {ReturnType<typeof import('../preferencias/profissional.cjs').perfilPdf>} [perfil] */
+function gerarPdf(linhas,grafico,perfil){
   /** @type {import('./render-pdf.cjs').SecaoPdf[]} */ const secoes=[];
   const sessao=linhas[0]?.startsWith('EVOLUFORCE 2.0 | Relatório ');
   const periodo=linhas[0]==='Relatório de evolução e estatística';
@@ -81,7 +81,7 @@ function gerarPdf(linhas,grafico){
     }
     fechar();
   }else secoes.push({titulo:'Informações',linhas});
-  return gerar({titulo,subtitulo:nome||'EvoluForce 2.0',compacto:true,rodape:'EvoluForce',secoes},{nome:profissional,cref:'',estabelecimento:'EVOLUFORCE',contato:'',cor:'#17568c',logo:''});
+  return gerar({titulo,subtitulo:nome||'EvoluForce 2.0',compacto:true,rodape:'EvoluForce',secoes},perfil||{nome:profissional,cref:'',estabelecimento:'EVOLUFORCE',contato:'',cor:'#17568c',logo:''});
 }
 /** CSV com escape de aspas e proteção contra fórmulas em planilhas.
  * @param {string[]} linhas */

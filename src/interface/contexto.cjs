@@ -13,7 +13,7 @@ const estadoApp={
  repositorio:/** @type {import('../armazenamento/repositorio.cjs').Repositorio} */(/** @type {unknown} */(null)),
  pessoaId:/** @type {string|null} */(null),senhaCopiaExterna:/** @type {string|null} */(null),
  atualizar:/** @type {ServiceWorker|null} */(null),eventoInstalacao:/** @type {EventoInstalacao|null} */(null),
- tela:'inicio',cancelarAuditoria:false,auditoriaAtiva:false,executando:false,coletaAlterada:false,atualizacaoSolicitada:false,gravandoColeta:false
+ tela:'inicio',ajustesGrupo:'conta',exportando:0,ultimaCopiaExterna:'',ultimoBackupVerificado:'',cancelarAuditoria:false,auditoriaAtiva:false,executando:false,coletaAlterada:false,atualizacaoSolicitada:false,gravandoColeta:false
 };
 const notificacoesInstalacao=new EventTarget();
 if(!inspecao)window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();estadoApp.eventoInstalacao=/** @type {EventoInstalacao} */(e);notificacoesInstalacao.dispatchEvent(new Event('mudou'));});
@@ -33,4 +33,6 @@ function hoje(){const d=new Date();return [d.getFullYear(),String(d.getMonth()+1
 
 /** Retorna configuração profissional cifrada. */
 function profissional(){return estadoApp.repositorio.listar('preferencias')[0]?.dados.profissional||'';}
-module.exports={aplicarAparencia,hoje,profissional,estadoApp,root,inspecao,prefixoPreferencias,notificacoesInstalacao,destinoExterno,rotas};
+/** Perfil profissional usado no cabeçalho HOM35, sem novos dados do avaliado. */
+function profissionalPdf(){return require('../preferencias/profissional.cjs').perfilPdf(estadoApp.repositorio.listar('preferencias')[0]?.dados);}
+module.exports={aplicarAparencia,hoje,profissional,profissionalPdf,estadoApp,root,inspecao,prefixoPreferencias,notificacoesInstalacao,destinoExterno,rotas};

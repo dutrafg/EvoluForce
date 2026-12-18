@@ -16,8 +16,10 @@ function base64(bytes) {
  * @param {string} valor */
 function bytes64(valor) {
   exigir(typeof valor === 'string' && valor.length <= 100000000, 'FORMATO', 'Envelope inválido.');
-  const bytes = Uint8Array.from(atob(valor), c=>c.charCodeAt(0));
-  exigir(base64(bytes) === valor, 'FORMATO', 'Envelope inválido.');
+  const binario=atob(valor);
+  exigir(btoa(binario)===valor,'FORMATO','Envelope inválido.');
+  const bytes=new Uint8Array(binario.length);
+  for(let i=0;i<binario.length;i++)bytes[i]=binario.charCodeAt(i);
   return bytes;
 }
 /** Gera sal aleatório exclusivo de cada cofre. */
@@ -54,7 +56,7 @@ async function cifrar(chave, valor, contexto) {
 async function abrir(chave, envelope, contexto) {
   let claro;
   try {
-    exigir(envelope?.v===VERSAO, 'FORMATO', 'Envelope inválido.');
+    exigir(envelope?.v===VERSAO&&Object.keys(envelope).length===3&&Object.hasOwn(envelope,'iv')&&Object.hasOwn(envelope,'cifra'), 'FORMATO', 'Envelope inválido.');
     const iv=bytes64(envelope.iv), cifra=bytes64(envelope.cifra);
     exigir(iv.length===12 && cifra.length>=16, 'FORMATO', 'Envelope inválido.');
     claro = new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv,additionalData:aad(contexto),tagLength:128},chave,cifra));

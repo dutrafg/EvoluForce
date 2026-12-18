@@ -24,7 +24,9 @@ async function abrirBanco(nome=BANCO) {
     if(evento.oldVersion<2)db.createObjectStore('snapshots',{keyPath:'dia'});
   };
   /** @type {IDBDatabase} */ const db=await new Promise((resolve,reject)=>{
-    req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);req.onblocked=()=>reject(new ErroDominio('BLOQUEADO','Feche outras abas para atualizar o armazenamento.'));
+    let bloqueado=false;
+    // Uma abertura recusada pode concluir depois: não deixe uma conexão órfã.
+    req.onsuccess=()=>{if(bloqueado)req.result.close();else resolve(req.result);};req.onerror=()=>reject(req.error);req.onblocked=()=>{bloqueado=true;reject(new ErroDominio('BLOQUEADO','Feche outras abas para atualizar o armazenamento.'));};
   });
   db.onversionchange=()=>db.close();
   return db;
@@ -36,6 +38,12 @@ async function ler(db) {
   const [meta,registros]=await Promise.all([pedido(tx.objectStore('meta').get('cofre')),pedido(tx.objectStore('registros').getAll()),fim]);
   return {meta,registros};
 }
+/** Consulta somente o cabeçalho para a tela de entrada, sem carregar segmentos cifrados. @param {IDBDatabase} db */
+async function lerMeta(db){const tx=db.transaction('meta','readonly');const [meta]=await Promise.all([pedido(tx.objectStore('meta').get('cofre')),confirmado(tx)]);return meta;}
+/** Obtém chaves de snapshots sem materializar envelopes volumosos. @param {IDBDatabase} db */
+async function chavesSnapshots(db){const tx=db.transaction('snapshots','readonly');const [chaves]=await Promise.all([pedido(tx.objectStore('snapshots').getAllKeys()),confirmado(tx)]);return chaves.filter(k=>typeof k==='string').map(String);}
+/** Lê apenas o snapshot selecionado. @param {IDBDatabase} db @param {string} dia */
+async function lerSnapshot(db,dia){const tx=db.transaction('snapshots','readonly');const [item]=await Promise.all([pedido(tx.objectStore('snapshots').get(dia)),confirmado(tx)]);return item;}
 /** Verifica estimativa da capacidade antes de abrir transação.
  * É uma proteção conservadora; o navegador continua sendo a autoridade de persistência.
  * @param {unknown[]} registros @param {unknown} meta @param {unknown} preservado */
@@ -92,4 +100,4 @@ async function gravarSnapshot(db,snapshot){
     await fim;
   }catch(e){try{tx.abort();}catch{} await fim.catch(()=>{});throw erroPersistencia(e);}
 }
-module.exports={BANCO,ESQUEMA,abrirBanco,ler,gravar,snapshots,gravarSnapshot,erroPersistencia};
+module.exports={BANCO,ESQUEMA,abrirBanco,ler,lerMeta,chavesSnapshots,lerSnapshot,gravar,snapshots,gravarSnapshot,erroPersistencia};

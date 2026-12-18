@@ -28,6 +28,7 @@ with sync_playwright() as p:
     page.get_by_label("Senha (mínimo 12 caracteres)").fill("senha-ficticia-123")
     page.get_by_role("button",name="Criar cofre").click()
     page.get_by_role("button",name="Ajustes",exact=True).click()
+    page.get_by_role('button',name='Todos os ajustes',exact=True).click()
     page.get_by_role("button",name="Escolher pasta — PDF das avaliações").click()
     page.get_by_role("button",name="Escolher pasta — backups criptografados").click()
     expect(page.get_by_text("PDF: pasta-teste-1 · Backup: pasta-teste-2")).to_be_visible()
@@ -56,6 +57,7 @@ with sync_playwright() as p:
     assert pdf.startswith(b"%PDF-1.4") and b"15 repeti" in pdf
     ok("PDF real confirmado em pasta diferente")
     page.get_by_role("button",name="Ajustes",exact=True).click()
+    page.get_by_role('button',name='Todos os ajustes',exact=True).click()
     page.get_by_label("Senha própria do backup").fill("backup-ficticio-123")
     page.get_by_role("button",name="Exportar backup").click()
     expect(page.get_by_text("Arquivo salvo na pasta pasta-teste-2:",exact=False)).to_be_visible()
@@ -63,7 +65,7 @@ with sync_playwright() as p:
     ok("Backup manual possui nome único, sem sobrescrever o automático")
     # Confere a restauração do backup automático na aplicação.
     page.get_by_label("Senha do backup",exact=True).fill("backup-ficticio-123")
-    page.locator("input[type=file]").set_input_files({"name":"backup.json","mimeType":"application/json","buffer":r["conteudo"].encode()})
+    page.locator("input[name=arquivo]").set_input_files({"name":"backup.json","mimeType":"application/json","buffer":r["conteudo"].encode()})
     page.get_by_role("button",name="Verificar e restaurar backup").click()
     expect(page.get_by_text("Restauração conferida: 0 novos registros.")).to_be_visible()
     ok("Backup externo automático autenticado e restaurável")
@@ -88,6 +90,7 @@ with sync_playwright() as p:
     page.get_by_label("Senha (mínimo 12 caracteres)").fill("senha-ficticia-123")
     page.get_by_role("button",name="Desbloquear",exact=True).click()
     page.get_by_role("button",name="Ajustes",exact=True).click()
+    page.get_by_role('button',name='Todos os ajustes',exact=True).click()
     expect(page.get_by_text("PDF: Downloads · Backup: Downloads")).to_be_visible()
     expect(page.get_by_text("Cópia externa automática desativada.")).to_be_visible()
     ok("Bloqueio descarta pastas e autorização de cópia")

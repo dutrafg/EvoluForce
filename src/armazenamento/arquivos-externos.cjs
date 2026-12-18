@@ -6,17 +6,21 @@
  * @param {()=>(((opcoes:{mode:"readwrite"})=>Promise<Pasta>)|undefined)} [seletorPadrao] */
 function criarDestinoExterno(seletorPadrao){
   /** @type {Partial<Record<Categoria,Pasta>>} */ const pastas={};
+  const selecoes={pdf:0,backup:0};
   /** @returns {((opcoes:{mode:'readwrite'})=>Promise<Pasta>)|undefined} */
   const seletor=seletorPadrao||(()=>/** @type {Window & {showDirectoryPicker?: (opcoes:{mode:'readwrite'})=>Promise<Pasta>}} */(window).showDirectoryPicker);
   /** @param {Categoria} categoria */
   async function escolher(categoria){
     const selecionar=seletor();if(!selecionar)throw Error('Este navegador não permite escolher pasta. Use o download e mova o arquivo pelo gerenciador.');
-    const pasta=await selecionar.call(typeof window==="undefined"?undefined:window,{mode:'readwrite'});pastas[categoria]=pasta;return pasta.name;
+    const versao=++selecoes[categoria];
+    const pasta=await selecionar.call(typeof window==="undefined"?undefined:window,{mode:'readwrite'});
+    if(versao!==selecoes[categoria])throw Error('Seleção de pasta cancelada ou substituída.');
+    pastas[categoria]=pasta;return pasta.name;
   }
   /** @param {Categoria} categoria */
   function nome(categoria){return pastas[categoria]?.name||'';}
   /** @param {Categoria} categoria */
-  function esquecer(categoria){delete pastas[categoria];}
+  function esquecer(categoria){selecoes[categoria]++;delete pastas[categoria];}
   /** Descarta permissões mantidas na sessão da aplicação ao bloquear o cofre. */
   function limpar(){esquecer('pdf');esquecer('backup');}
   /** Salva em arquivo exclusivo, sem sobrescrever versões; confirma o tamanho após fechar.

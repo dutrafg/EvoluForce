@@ -30,10 +30,15 @@ function serie(sessoes,avaliadoId,protocolo,inicio='',fim='9999-12-31'){
 /** Resume somente medições compatíveis; sem inferir melhora ou causalidade.
  * @param {{data:string,valor:number,origem:string}[]} pontos */
 function analisar(pontos){
-  if(!pontos.length)return {n:0,media:null,min:null,max:null,diferenca:null,percentual:null,comparavel:false};
-  const comparavel=pontos.every(p=>p.origem===pontos[0].origem);
-  const valores=pontos.map(p=>p.valor),a=valores[0],b=valores.at(-1);
-  const diferenca=comparavel&&pontos.length>1&&pontos[0].data!==pontos.at(-1)?.data?Number(b)-a:null;
-  return {n:pontos.length,media:comparavel?media(valores):null,min:comparavel?Math.min(...valores):null,max:comparavel?Math.max(...valores):null,diferenca,percentual:diferenca===null||a===0?null:diferenca/a*100,comparavel};
+  if(!pontos.length)return {n:0,media:null,mediana:null,min:null,max:null,diferenca:null,percentual:null,comparavel:false};
+  const comparavel=pontos.every(p=>p.origem===pontos[0].origem&&Number.isFinite(p.valor));
+  if(!comparavel)return {n:pontos.length,media:null,mediana:null,min:null,max:null,diferenca:null,percentual:null,comparavel:false};
+  const valores=pontos.map(p=>p.valor),ordenados=[...valores].sort((a,b)=>a-b),meio=Math.floor(ordenados.length/2);
+  const mediana=ordenados.length%2?ordenados[meio]:(ordenados[meio-1]+ordenados[meio])/2;
+  const a=valores[0],b=valores.at(-1),inicio=pontos[0].data,fim=pontos.at(-1)?.data;
+  // Duas leituras diferentes em um dos dias extremos não fornecem uma ordem temporal única.
+  const extremosUnivocos=pontos.every(p=>(p.data!==inicio||p.valor===a)&&(p.data!==fim||p.valor===b));
+  const diferenca=pontos.length>1&&inicio!==fim&&extremosUnivocos?Number(b)-a:null;
+  return {n:pontos.length,media:media(valores),mediana,min:ordenados[0],max:ordenados.at(-1)??null,diferenca,percentual:diferenca===null||a===0?null:diferenca/a*100,comparavel};
 }
 module.exports={serie,analisar,superadas,sessoesAtivas};

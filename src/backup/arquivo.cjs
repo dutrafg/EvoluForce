@@ -17,8 +17,12 @@ async function exportar(registros,senha){
 async function importar(conteudo,senha){
   exigir(typeof conteudo==='string'&&conteudo.length<=LIMITE,'LIMITE','Arquivo de backup excede o limite.');
   let arquivo;try{arquivo=JSON.parse(conteudo);}catch{throw new Error('Arquivo de backup inválido.');}
-  exigir(arquivo?.formato===FORMATO&&arquivo.versao===VERSAO,'FORMATO','Formato ou versão de backup incompatível.');
+  exigir(arquivo?.formato===FORMATO&&arquivo.versao===VERSAO&&Object.keys(arquivo).length===4&&Object.hasOwn(arquivo,'sal')&&Object.hasOwn(arquivo,'envelope'),'FORMATO','Formato ou versão de backup incompatível.');
   const chave=await derivar(senha,arquivo.sal),dados=await abrir(chave,arquivo.envelope,FORMATO+':'+VERSAO);
+  exigir(dados&&Object.keys(dados).length===1&&Object.hasOwn(dados,'registros'),'FORMATO','Conteúdo de backup incompatível.');
   validarRegistros(dados.registros);return dados.registros;
 }
-module.exports={exportar,importar};
+/** Autentica e valida a cópia sem gravar ou entregar os dados pessoais ao chamador.
+ * @param {string} conteudo @param {string} senha */
+async function verificar(conteudo,senha){const registros=await importar(conteudo,senha);return {registros:registros.length};}
+module.exports={exportar,importar,verificar};

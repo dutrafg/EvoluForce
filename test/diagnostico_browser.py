@@ -3,7 +3,7 @@ import os, pathlib, http.server, threading, json
 from functools import partial
 from playwright.sync_api import sync_playwright, expect
 root=pathlib.Path(__file__).resolve().parents[1]
-out=root/'evidencias/r12'
+out=root/'evidencias/r30'
 class Servidor(http.server.SimpleHTTPRequestHandler):
     def log_message(self,*args): pass
 server=http.server.ThreadingHTTPServer(('127.0.0.1',0),partial(Servidor,directory=str(root/'dist')))
@@ -16,6 +16,7 @@ with sync_playwright() as p:
     page.goto(url);page.get_by_label('Senha (mínimo 12 caracteres)').fill('senha-ficticia-123')
     page.get_by_role('button',name='Criar cofre').click()
     page.get_by_role('button',name='Ajustes',exact=True).click()
+    page.get_by_role('button',name='Todos os ajustes',exact=True).click()
     def bancos():return page.evaluate('async()=> (await indexedDB.databases()).map(x=>x.name).sort()')
     def real():return page.evaluate("""async()=>{const nome=(await indexedDB.databases()).find(x=>x.name.startsWith('evoluforce-2')).name;const d=await new Promise((ok,err)=>{const r=indexedDB.open(nome);r.onsuccess=()=>ok(r.result);r.onerror=()=>err(r.error)});const t=d.transaction(['meta','registros']);const read=r=>new Promise((ok,err)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>err(r.error)});const a=await Promise.all([read(t.objectStore('meta').getAll()),read(t.objectStore('registros').getAll())]);d.close();return JSON.stringify(a)}""")
     inicial=bancos();original=real()
@@ -34,7 +35,7 @@ with sync_playwright() as p:
         print(nome,dados['contagem'],flush=True)
         for x in dados['resultados']:
             if x['estado']=='FAIL': print('FAIL',x,flush=True)
-        assert dados['revisao']=='r12' and dados['contagem']['FAIL']==0
+        assert dados['revisao']=='r30' and dados['contagem']['FAIL']==0
         assert dados['cancelado']==nome.startswith('Cancelado')
         if nome.startswith('Cancelado'):assert dados['contagem']['NAO_EXECUTADO']>0
         if nome=='Auditoria':

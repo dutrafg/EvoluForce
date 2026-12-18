@@ -7,18 +7,23 @@ const {cadastro}=require('../avaliados/cadastro.cjs');
 const {sessao}=require('../sessoes/contrato.cjs');
 const {equipamento}=require('../equipamentos/contrato.cjs');
 
+const {validarProfissional}=require('../preferencias/profissional.cjs');
 const TIPOS=['avaliado','sessao','equipamento','preferencias'];
-/** Compara dados canônicos, independentemente da ordem das propriedades. 
- * @param {unknown} valor @returns {unknown} */
-function canonico(valor){
-  if(Array.isArray(valor))return valor.map(canonico);
-  if(valor&&typeof valor==='object')return Object.fromEntries(Object.keys(valor).sort().map(k=>[k,canonico(/** @type {Record<string,unknown>} */(valor)[k])]));
-  return valor;
+/** Compara estruturas JSON por valor sem gerar cópias canônicas ou strings gigantes.
+ * A ordem de campos de objetos é irrelevante; a ordem de arrays é preservada.
+ * @param {any} a @param {any} b @returns {boolean} */
+function iguais(a,b){
+  if(a===b)return true;
+  if(!a||!b||typeof a!=='object'||typeof b!=='object')return false;
+  if(Array.isArray(a)!==Array.isArray(b))return false;
+  if(Array.isArray(a))return a.length===b.length&&a.every((x,i)=>iguais(x,b[i]));
+  const chaves=Object.keys(a);
+  return chaves.length===Object.keys(b).length&&chaves.every(k=>Object.hasOwn(b,k)&&iguais(a[k],b[k]));
 }
-/** Rejeita dados que só seriam válidos após transformação implícita.
- * @param {unknown} a @param {unknown} b */
-function iguais(a,b){return JSON.stringify(canonico(a))===JSON.stringify(canonico(b));}
 
+/** Compara duas coleções autenticadas por identidade, sem exportar ou ordenar cópias.
+ * @param {Map<string,any>} a @param {Map<string,any>} b */
+function mapasIguais(a,b){if(a.size!==b.size)return false;for(const [id,item] of a)if(!b.has(id)||!iguais(item,b.get(id)))return false;return true;}
  /** Valida um histórico de edições contínuo a partir da primeira revisão conhecida.
  * Registros legados podem não possuir edições anteriores recuperáveis.
  * @param {any} item */
@@ -45,7 +50,7 @@ function validarRegistros(itens) {
       if(item.tipo==='avaliado') exigir(iguais(cadastro(item.dados),item.dados),'REGISTRO','Cadastro não canônico.');
       if(item.tipo==='sessao'){const s=sessao(item.dados);exigir(iguais(s,item.dados),'REGISTRO','Sessão não canônica.');for(const id of [...Object.values(s.testeIds),...(s.muscular??[]).flatMap(t=>[t.id,...t.tentativas.map(a=>a.id)])]){exigir(!identidades.has(id),'IDENTIDADE','Identidade de teste duplicada.');identidades.add(id);}}
       if(item.tipo==='equipamento'){exigir(iguais(equipamento(item.dados),item.dados),'REGISTRO','Equipamento não canônico.');historicoEquipamento(item);}else exigir(item.historico===undefined,'REGISTRO','Histórico em tipo incompatível.');
-      if(item.tipo==='preferencias'){preferencias++;exigir(typeof item.dados.profissional==='string'&&item.dados.profissional.length<=160&&Object.keys(item.dados).length===1,'REGISTRO','Preferências inválidas.');exigir(preferencias===1,'CONFLITO','Há mais de uma configuração profissional.');}
+      if(item.tipo==='preferencias'){preferencias++;validarProfissional(item.dados);exigir(preferencias===1,'CONFLITO','Há mais de uma configuração profissional.');}
     }
     mapa.set(item.id,item);
   }
@@ -115,8 +120,9 @@ async function decodificar(chave,segmentos,meta){
   exigir(Array.isArray(segmentos)&&segmentos.length<=50000,'LIMITE','Quantidade de segmentos inválida.');
   const manifesto=await cofre.abrir(chave,meta.manifesto,'manifesto:'+meta.revisao);
   exigir(manifesto&&Array.isArray(manifesto.ids)&&manifesto.ids.length===segmentos.length,'INTEGRIDADE','Registro ausente.');
-  const ids=segmentos.map(x=>x.id).sort();
-  exigir(JSON.stringify(ids)===JSON.stringify(manifesto.ids),'INTEGRIDADE','Segmentos divergentes.');
+  exigir(Array.isArray(manifesto.revisoes)&&manifesto.revisoes.length===segmentos.length,'INTEGRIDADE','Manifesto incompleto.');
+  const ids=new Set(segmentos.map(x=>x.id));
+  exigir(ids.size===segmentos.length&&manifesto.ids.every((/** @type {string} */ id,/** @type {number} */ i)=>idValido(id)&&ids.has(id)&&(i===0||manifesto.ids[i-1]<id)),'INTEGRIDADE','Segmentos divergentes.');
   const itens=[];
   for(let i=0;i<segmentos.length;i+=64){
     const lote=await Promise.all(segmentos.slice(i,i+64).map(async s=>{
@@ -126,8 +132,8 @@ async function decodificar(chave,segmentos,meta){
     }));
     itens.push(...lote);
   }
-  validarRegistros(itens);
-  exigir(JSON.stringify(itens.map(x=>[x.id,x.rev]).sort())===JSON.stringify(manifesto.revisoes),'INTEGRIDADE','Versão de segmento divergente.');return itens;
+  const mapa=validarRegistros(itens);
+  exigir(manifesto.revisoes.every((/** @type {any} */ par,/** @type {number} */ i)=>Array.isArray(par)&&par.length===2&&par[0]===manifesto.ids[i]&&mapa.get(par[0])?.rev===par[1]),'INTEGRIDADE','Versão de segmento divergente.');return mapa;
 }
 
 /** Repositório com cofre, revisão global, reserva de IDs e escrita atômica. */
@@ -142,21 +148,23 @@ class Repositorio {
     /** @type {string|null} */ this.avisoBackup=null;
   }
   /** Indica se a instalação possui cofre. */
-  async existe(){return Boolean((await this.io.ler(this.db)).meta);}
+  async existe(){return Boolean(this.io.lerMeta?await this.io.lerMeta(this.db):(await this.io.ler(this.db)).meta);}
   /** Inicializa ou desbloqueia um cofre, sem persistir senha.
    * @param {string} senha */
   async desbloquear(senha){
+    exigir(!this.ocupado&&!this.chave,'OCUPADO','Aguarde ou bloqueie o cofre antes de reabrir.');this.ocupado=true;
+    try{
     const {meta,registros}=await this.io.ler(this.db);
     const sal=meta?.sal??cofre.novoSal(), chave=await cofre.derivar(senha,sal);
     if(meta){
-      const itens=await decodificar(chave,registros,meta);
-      this.itens=validarRegistros(itens);this.meta=meta;
+      this.itens=await decodificar(chave,registros,meta);this.meta=meta;
     }else{
       exigir(registros.length===0,'INTEGRIDADE','Armazenamento inconsistente.');
       const novo={sal,revisao:0,manifesto:await cofre.cifrar(chave,{ids:[],revisoes:[]},'manifesto:0')};
       await this.io.gravar(this.db,null,novo,[]);this.itens=new Map();this.meta=novo;
     }
     this.chave=chave;
+    }finally{this.ocupado=false;}
   }
   /** Reduz a exposição em memória; não promete eliminação física pelo JS. */
   bloquear(){exigir(!this.ocupado,'OCUPADO','Aguarde a gravação antes de bloquear.');this.chave=null;this.meta=null;this.itens.clear();}
@@ -211,28 +219,31 @@ class Repositorio {
   /** Cria uma cópia local cifrada diária, sem comprometer a gravação principal. */
   async snapshotAutomatico(){
     if(!this.io.snapshots||!this.io.gravarSnapshot)return;
-    const dia=new Date().toISOString().slice(0,10),lista=await this.io.snapshots(this.db);
-    if(lista.some(x=>x.dia===dia))return;
+    const dia=new Date().toISOString().slice(0,10),lista=this.io.chavesSnapshots?await this.io.chavesSnapshots(this.db):(await this.io.snapshots(this.db)).map(x=>x.dia);
+    if(lista.includes(dia))return;
     const registro={dia,envelope:await cofre.cifrar(this.chaveAtiva(),{registros:this.exportar()},'snapshot:'+dia)};
     await this.io.gravarSnapshot(this.db,registro);this.avisoBackup=null;
   }
   /** @returns {Promise<string[]>} */
-  async diasSnapshot(){this.chaveAtiva();return (await this.io.snapshots(this.db)).map(x=>x.dia).sort().reverse();}
+  async diasSnapshot(){this.chaveAtiva();return (this.io.chavesSnapshots?await this.io.chavesSnapshots(this.db):(await this.io.snapshots(this.db)).map(x=>x.dia)).sort().reverse();}
   /** Autentica e valida snapshot antes de permitir exportação externa.
    * @param {string} dia */
   async abrirSnapshot(dia){
-    const chave=this.chaveAtiva(),item=(await this.io.snapshots(this.db)).find(x=>x.dia===dia);
+    const chave=this.chaveAtiva(),item=this.io.lerSnapshot?await this.io.lerSnapshot(this.db,dia):(await this.io.snapshots(this.db)).find(x=>x.dia===dia);
     exigir(item,'BACKUP','Snapshot não localizado.');
     const dados=await cofre.abrir(chave,item.envelope,'snapshot:'+dia);validarRegistros(dados.registros);return dados.registros;
   }
   /** Confere cofre físico, manifesto e conteúdo sem expor registros ao diagnóstico. */
   async verificarIntegridade(){
     exigir(!this.ocupado,'OCUPADO','Aguarde a gravação em curso.');
-    const chave=this.chaveAtiva(),leitura=await this.io.ler(this.db);
+    const chave=this.chaveAtiva();this.ocupado=true;
+    try{
+    const leitura=await this.io.ler(this.db);
     exigir(leitura.meta?.revisao===this.meta.revisao,'CONFLITO','Outra aba alterou o cofre. Reabra antes de verificar.');
     const itens=await decodificar(chave,leitura.registros,leitura.meta);
-    exigir(iguais(itens.sort((a,b)=>a.id.localeCompare(b.id)),this.exportar().sort((a,b)=>a.id.localeCompare(b.id))),'INTEGRIDADE','Conteúdo armazenado diverge da memória.');
+    exigir(mapasIguais(itens,this.itens),'INTEGRIDADE','Conteúdo armazenado diverge da memória.');
     return {estado:'PASS',nome:'Integridade do cofre e manifesto autenticados'};
+    }finally{this.ocupado=false;}
   }
   /** Exporta uma visão consistente de todos os segmentos, inclusive reservas. */
   exportar(){this.chaveAtiva();return [...this.itens.values()].map(copiar);}
@@ -262,12 +273,14 @@ class Repositorio {
       const preservado=anteriores.length?{dia,envelope:await cofre.cifrar(chave,{registros:anteriores},'snapshot:'+dia)}:null;
       exigir(!cancelar(),'CANCELADO','Restauração cancelada antes do commit.');
       await this.io.gravar(this.db,this.meta.revisao,meta,segmentos,false,preservado);
-      this.itens=validarRegistros(copiar([...mapa.values()]));this.meta=meta;
       // Confere o que realmente foi gravado; falha posterior não é anunciada como sucesso.
+      try{
       const leitura=await this.io.ler(this.db);
       exigir(leitura.meta?.revisao===revisao,'CONFLITO','O banco mudou após a restauração. Reabra o cofre e confira.');
       const conferidos=await decodificar(chave,leitura.registros,leitura.meta);
-      exigir(iguais(conferidos.sort((a,b)=>a.id.localeCompare(b.id)),[...mapa.values()].sort((a,b)=>a.id.localeCompare(b.id))),'INTEGRIDADE','A restauração exige conferência.');
+      exigir(mapasIguais(conferidos,mapa),'INTEGRIDADE','A restauração exige conferência.');
+      this.itens=conferidos;this.meta=leitura.meta;
+      }catch(e){this.chave=null;this.meta=null;this.itens.clear();throw e;}
       return {novos:plano.novos.length,iguais:plano.iguais};
     }finally{this.ocupado=false;}
   }

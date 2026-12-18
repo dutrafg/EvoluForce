@@ -10,8 +10,8 @@ function gerar(){
   /** @param {string} s */
   const hash=s=>crypto.createHash('sha256').update(s).digest('base64');
   const csp="default-src 'none'; script-src 'sha256-"+hash(js)+"'; style-src 'sha256-"+hash(css)+"'; img-src data:; connect-src 'none'; worker-src 'none'; manifest-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none';";
-  const html='<!doctype html>\n<html lang="pt-BR" data-tema="sistema" data-distribuicao="inspecao">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<meta http-equiv="Content-Security-Policy" content="'+csp+'">\n<title>EvoluForce 2.0 — Beta.1-r12 | Inspeção</title>\n<style>'+css+'</style>\n</head>\n<body>\n<a class="pular" href="#conteudo">Pular para conteúdo</a>\n<div id="app"></div>\n<noscript>Ative JavaScript para utilizar o HTML de inspeção.</noscript>\n<script>'+js+'</script>\n</body>\n</html>\n';
-  const destino=path.resolve(process.argv[2]||path.join(raiz,'..','EvoluForce-2.0-beta.1-r12-INSPECAO.html'));
+  const html='<!doctype html>\n<html lang="pt-BR" data-tema="sistema" data-distribuicao="inspecao">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<meta http-equiv="Content-Security-Policy" content="'+csp+'">\n<title>EvoluForce 2.0 — Beta.1-r30 | Inspeção</title>\n<style>'+css+'</style>\n</head>\n<body>\n<a class="pular" href="#conteudo">Pular para conteúdo</a>\n<div id="app"></div>\n<noscript>Ative JavaScript para utilizar o HTML de inspeção.</noscript>\n<script>'+js+'</script>\n</body>\n</html>\n';
+  const destino=path.resolve(process.argv[2]||path.join(raiz,'..','EvoluForce-2.0-beta.1-r30-INSPECAO.html'));
   fs.writeFileSync(destino,html);console.log('HTML autônomo:',destino,Buffer.byteLength(html),'bytes');
 }
 gerar();

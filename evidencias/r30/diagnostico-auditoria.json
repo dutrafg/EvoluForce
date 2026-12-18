@@ -1,0 +1,764 @@
+{
+  "esquema": 2,
+  "versao": "2.0.0-beta.1",
+  "revisao": "r30",
+  "modo": "auditoria",
+  "data": "2026-12-18T15:48:32.859Z",
+  "inicio": "2026-12-18T15:48:16.181Z",
+  "cancelado": false,
+  "sandbox": "dados sintéticos",
+  "contagem": {
+    "PASS": 57,
+    "FAIL": 0,
+    "WARN": 1,
+    "BLOQUEADO": 7,
+    "NAO_EXECUTADO": 0
+  },
+  "porModulo": {
+    "Avaliados": {
+      "PASS": 8,
+      "FAIL": 0,
+      "WARN": 0,
+      "BLOQUEADO": 0,
+      "NAO_EXECUTADO": 0
+    },
+    "Laboratório e contratos": {
+      "PASS": 8,
+      "FAIL": 0,
+      "WARN": 0,
+      "BLOQUEADO": 0,
+      "NAO_EXECUTADO": 0
+    },
+    "Avaliação funcional": {
+      "PASS": 5,
+      "FAIL": 0,
+      "WARN": 0,
+      "BLOQUEADO": 0,
+      "NAO_EXECUTADO": 0
+    },
+    "Avaliação muscular": {
+      "PASS": 5,
+      "FAIL": 0,
+      "WARN": 0,
+      "BLOQUEADO": 0,
+      "NAO_EXECUTADO": 0
+    },
+    "Backup": {
+      "PASS": 3,
+      "FAIL": 0,
+      "WARN": 0,
+      "BLOQUEADO": 0,
+      "NAO_EXECUTADO": 0
+    },
+    "Relatórios": {
+      "PASS": 5,
+      "FAIL": 0,
+      "WARN": 0,
+      "BLOQUEADO": 0,
+      "NAO_EXECUTADO": 0
+    },
+    "Segurança": {
+      "PASS": 2,
+      "FAIL": 0,
+      "WARN": 0,
+      "BLOQUEADO": 0,
+      "NAO_EXECUTADO": 0
+    },
+    "Evolução e estatística": {
+      "PASS": 3,
+      "FAIL": 0,
+      "WARN": 0,
+      "BLOQUEADO": 0,
+      "NAO_EXECUTADO": 0
+    },
+    "Avaliações": {
+      "PASS": 2,
+      "FAIL": 0,
+      "WARN": 0,
+      "BLOQUEADO": 0,
+      "NAO_EXECUTADO": 0
+    },
+    "Arquivos e permissões": {
+      "PASS": 3,
+      "FAIL": 0,
+      "WARN": 0,
+      "BLOQUEADO": 0,
+      "NAO_EXECUTADO": 0
+    },
+    "Dispositivo e PWA": {
+      "PASS": 1,
+      "FAIL": 0,
+      "WARN": 0,
+      "BLOQUEADO": 0,
+      "NAO_EXECUTADO": 0
+    },
+    "Armazenamento": {
+      "PASS": 3,
+      "FAIL": 0,
+      "WARN": 0,
+      "BLOQUEADO": 0,
+      "NAO_EXECUTADO": 0
+    },
+    "Desempenho e memória": {
+      "PASS": 4,
+      "FAIL": 0,
+      "WARN": 1,
+      "BLOQUEADO": 0,
+      "NAO_EXECUTADO": 0
+    },
+    "Avaliados e ajustes": {
+      "PASS": 1,
+      "FAIL": 0,
+      "WARN": 0,
+      "BLOQUEADO": 0,
+      "NAO_EXECUTADO": 0
+    },
+    "Recuperação e segurança": {
+      "PASS": 1,
+      "FAIL": 0,
+      "WARN": 0,
+      "BLOQUEADO": 0,
+      "NAO_EXECUTADO": 0
+    },
+    "Equipamentos": {
+      "PASS": 2,
+      "FAIL": 0,
+      "WARN": 0,
+      "BLOQUEADO": 0,
+      "NAO_EXECUTADO": 0
+    },
+    "Privacidade e backup": {
+      "PASS": 1,
+      "FAIL": 0,
+      "WARN": 0,
+      "BLOQUEADO": 0,
+      "NAO_EXECUTADO": 0
+    },
+    "Homologação externa": {
+      "PASS": 0,
+      "FAIL": 0,
+      "WARN": 0,
+      "BLOQUEADO": 7,
+      "NAO_EXECUTADO": 0
+    }
+  },
+  "porNatureza": {
+    "SINTETICO": {
+      "PASS": 39,
+      "FAIL": 0,
+      "WARN": 0,
+      "BLOQUEADO": 0,
+      "NAO_EXECUTADO": 0
+    },
+    "SIMULADO": {
+      "PASS": 2,
+      "FAIL": 0,
+      "WARN": 0,
+      "BLOQUEADO": 0,
+      "NAO_EXECUTADO": 0
+    },
+    "AMBIENTAL": {
+      "PASS": 2,
+      "FAIL": 0,
+      "WARN": 1,
+      "BLOQUEADO": 0,
+      "NAO_EXECUTADO": 0
+    },
+    "NATIVO": {
+      "PASS": 14,
+      "FAIL": 0,
+      "WARN": 0,
+      "BLOQUEADO": 0,
+      "NAO_EXECUTADO": 0
+    },
+    "EXTERNO": {
+      "PASS": 0,
+      "FAIL": 0,
+      "WARN": 0,
+      "BLOQUEADO": 7,
+      "NAO_EXECUTADO": 0
+    }
+  },
+  "resultados": [
+    {
+      "id": "D001",
+      "nome": "UUID v4",
+      "modulo": "Avaliados",
+      "natureza": "SINTETICO",
+      "estado": "PASS",
+      "ms": 0
+    },
+    {
+      "id": "D002",
+      "nome": "Zero preservado",
+      "modulo": "Laboratório e contratos",
+      "natureza": "SINTETICO",
+      "estado": "PASS",
+      "ms": 0
+    },
+    {
+      "id": "D003",
+      "nome": "Idade na avaliação",
+      "modulo": "Avaliados",
+      "natureza": "SINTETICO",
+      "estado": "PASS",
+      "ms": 0
+    },
+    {
+      "id": "D004",
+      "nome": "Cooper rotulado",
+      "modulo": "Avaliação funcional",
+      "natureza": "SINTETICO",
+      "estado": "PASS",
+      "ms": 0
+    },
+    {
+      "id": "D005",
+      "nome": "Ausência distinta de zero",
+      "modulo": "Laboratório e contratos",
+      "natureza": "SINTETICO",
+      "estado": "PASS",
+      "ms": 0
+    },
+    {
+      "id": "D006",
+      "nome": "Decimal ambíguo rejeitado",
+      "modulo": "Laboratório e contratos",
+      "natureza": "SINTETICO",
+      "estado": "PASS",
+      "ms": 0
+    },
+    {
+      "id": "D007",
+      "nome": "Teste funcional: zero válido",
+      "modulo": "Avaliação funcional",
+      "natureza": "SINTETICO",
+      "estado": "PASS",
+      "ms": 0
+    },
+    {
+      "id": "D008",
+      "nome": "Tempo zero recusado",
+      "modulo": "Avaliação funcional",
+      "natureza": "SINTETICO",
+      "estado": "PASS",
+      "ms": 0
+    },
+    {
+      "id": "D009",
+      "nome": "Preensão: limites do visor",
+      "modulo": "Avaliação muscular",
+      "natureza": "SINTETICO",
+      "estado": "PASS",
+      "ms": 0
+    },
+    {
+      "id": "D010",
+      "nome": "Balança experimental: limite do visor",
+      "modulo": "Avaliação muscular",
+      "natureza": "SINTETICO",
+      "estado": "PASS",
+      "ms": 0
+    },
+    {
+      "id": "D011",
+      "nome": "Homônimos distintos",
+      "modulo": "Avaliados",
+      "natureza": "SINTETICO",
+      "estado": "PASS",
+      "ms": 0
+    },
+    {
+      "id": "D012",
+      "nome": "UUID duplicado rejeitado",
+      "modulo": "Avaliados",
+      "natureza": "SINTETICO",
+      "estado": "PASS",
+      "ms": 0
+    },
+    {
+      "id": "D013",
+      "nome": "Média preserva zero",
+      "modulo": "Laboratório e contratos",
+      "natureza": "SINTETICO",
+      "estado": "PASS",
+      "ms": 0
+    },
+    {
+      "id": "D014",
+      "nome": "Divisão por zero rejeitada",
+      "modulo": "Laboratório e contratos",
+      "natureza": "SINTETICO",
+      "estado": "PASS",
+      "ms": 0
+    },
+    {
+      "id": "D015",
+      "nome": "Comparação incompatível bloqueada",
+      "modulo": "Laboratório e contratos",
+      "natureza": "SINTETICO",
+      "estado": "PASS",
+      "ms": 0
+    },
+    {
+      "id": "D016",
+      "nome": "Percentual com zero inicial indisponível",
+      "modulo": "Laboratório e contratos",
+      "natureza": "SINTETICO",
+      "estado": "PASS",
+      "ms": 0
+    },
+    {
+      "id": "D017",
+      "nome": "Restauração idempotente",
+      "modulo": "Backup",
+      "natureza": "SINTETICO",
+      "estado": "PASS",
+      "ms": 0
+    },
+    {
+      "id": "D018",
+      "nome": "Restauração preserva conflito",
+      "modulo": "Backup",
+      "natureza": "SINTETICO",
+      "estado": "PASS",
+      "ms": 0
+    },
+    {
+      "id": "D019",
+      "nome": "Tentativa interrompida excluída",
+      "modulo": "Avaliação muscular",
+      "natureza": "SINTETICO",
+      "estado": "PASS",
+      "ms": 0
+    },
+    {
+      "id": "D020",
+      "nome": "Comparação bilateral compatível",
+      "modulo": "Avaliação muscular",
+      "natureza": "SINTETICO",
+      "estado": "PASS",
+      "ms": 0
+    },
+    {
+      "id": "D021",
+      "nome": "Conclusão de força inferior bloqueada",
+      "modulo": "Avaliação muscular",
+      "natureza": "SINTETICO",
+      "estado": "PASS",
+      "ms": 0
+    },
+    {
+      "id": "D022",
+      "nome": "SFT: oito exceções históricas preservadas",
+      "modulo": "Avaliação funcional",
+      "natureza": "SINTETICO",
+      "estado": "PASS",
+      "ms": 13
+    },
+    {
+      "id": "D023",
+      "nome": "SFT: unidades não verificadas bloqueadas",
+      "modulo": "Avaliação funcional",
+      "natureza": "SINTETICO",
+      "estado": "PASS",
+      "ms": 0
+    },
+    {
+      "id": "D024",
+      "nome": "PDF: assinatura e paginação",
+      "modulo": "Relatórios",
+      "natureza": "SINTETICO",
+      "estado": "PASS",
+      "ms": 1
+    },
+    {
+      "id": "D025",
+      "nome": "Cofre autentica contexto",
+      "modulo": "Segurança",
+      "natureza": "SINTETICO",
+      "estado": "PASS",
+      "ms": 78
+    },
+    {
+      "id": "D026",
+      "nome": "Isolamento de séries e estados de avaliação",
+      "modulo": "Evolução e estatística",
+      "natureza": "SINTETICO",
+      "estado": "PASS",
+      "ms": 0
+    },
+    {
+      "id": "D027",
+      "nome": "Referência anterior por pessoa e data",
+      "modulo": "Avaliações",
+      "natureza": "SINTETICO",
+      "estado": "PASS",
+      "ms": 0
+    },
+    {
+      "id": "D028",
+      "nome": "Catálogo de referências e limites",
+      "modulo": "Laboratório e contratos",
+      "natureza": "SINTETICO",
+      "estado": "PASS",
+      "ms": 0
+    },
+    {
+      "id": "D029",
+      "nome": "Permissão negada e fallback sem pasta",
+      "modulo": "Arquivos e permissões",
+      "natureza": "SIMULADO",
+      "estado": "PASS",
+      "ms": 0
+    },
+    {
+      "id": "D030",
+      "nome": "Contexto seguro e recursos PWA",
+      "modulo": "Dispositivo e PWA",
+      "natureza": "AMBIENTAL",
+      "estado": "PASS",
+      "ms": 0,
+      "detalhe": "Contexto seguro e WebCrypto; instalação e offline físico não verificados."
+    },
+    {
+      "id": "D031",
+      "nome": "Capacidade de armazenamento",
+      "modulo": "Armazenamento",
+      "natureza": "AMBIENTAL",
+      "estado": "PASS",
+      "ms": 2,
+      "metricas": {
+        "quotaBytes": 10738452399,
+        "usoBytes": 1034159
+      }
+    },
+    {
+      "id": "D032",
+      "nome": "Estimativa de heap JavaScript",
+      "modulo": "Desempenho e memória",
+      "natureza": "AMBIENTAL",
+      "estado": "WARN",
+      "ms": 0,
+      "metricas": {
+        "heapUsadoBytes": 10000000,
+        "limiteHeapBytes": 3760000000
+      },
+      "detalhe": "API não padronizada; a estimativa pode ser quantizada ou constante. Não mede memória total nem vazamento."
+    },
+    {
+      "id": "D033",
+      "nome": "Integridade do cofre sintético nativo e reabertura",
+      "modulo": "Armazenamento",
+      "natureza": "NATIVO",
+      "estado": "PASS",
+      "ms": 170,
+      "metricas": {
+        "registros": 100,
+        "gravacaoMs": 14,
+        "reaberturaMs": 74,
+        "integridadeMs": 6,
+        "reaberturaEIntegridadeMs": 80,
+        "heapInicioBytes": 10000000,
+        "heapFimBytes": 10000000
+      },
+      "detalhe": "Heap sem variação observada; amostragem não conclusiva."
+    },
+    {
+      "id": "D034",
+      "nome": "Cadastro: homônimos, reservas e preferências",
+      "modulo": "Avaliados e ajustes",
+      "natureza": "NATIVO",
+      "estado": "PASS",
+      "ms": 147
+    },
+    {
+      "id": "D035",
+      "nome": "Recuperação: cancelamento antes do commit e senha incorreta",
+      "modulo": "Recuperação e segurança",
+      "natureza": "NATIVO",
+      "estado": "PASS",
+      "ms": 237
+    },
+    {
+      "id": "D036",
+      "nome": "Concorrência entre conexões e rollback atômico",
+      "modulo": "Armazenamento",
+      "natureza": "NATIVO",
+      "estado": "PASS",
+      "ms": 144
+    },
+    {
+      "id": "D037",
+      "nome": "Autosave: debounce, retomada e conclusão",
+      "modulo": "Avaliações",
+      "natureza": "NATIVO",
+      "estado": "PASS",
+      "ms": 209
+    },
+    {
+      "id": "D038",
+      "nome": "Histórico de equipamentos e recuperação por snapshot",
+      "modulo": "Equipamentos",
+      "natureza": "NATIVO",
+      "estado": "PASS",
+      "ms": 163
+    },
+    {
+      "id": "D039",
+      "nome": "Integridade cifrada: adulteração, bloqueio e recuperação",
+      "modulo": "Segurança",
+      "natureza": "NATIVO",
+      "estado": "PASS",
+      "ms": 227
+    },
+    {
+      "id": "D040",
+      "nome": "Estatística: revisão, período e indicadores",
+      "modulo": "Evolução e estatística",
+      "natureza": "SINTETICO",
+      "estado": "PASS",
+      "ms": 0
+    },
+    {
+      "id": "D041",
+      "nome": "Mediana e amostragem visual de 50 mil",
+      "modulo": "Evolução e estatística",
+      "natureza": "SINTETICO",
+      "estado": "PASS",
+      "ms": 5
+    },
+    {
+      "id": "D042",
+      "nome": "Perfil profissional cifrado e cabeçalho HOM35",
+      "modulo": "Relatórios",
+      "natureza": "NATIVO",
+      "estado": "PASS",
+      "ms": 155
+    },
+    {
+      "id": "D043",
+      "nome": "Calibração declarada e edição histórica",
+      "modulo": "Equipamentos",
+      "natureza": "NATIVO",
+      "estado": "PASS",
+      "ms": 142
+    },
+    {
+      "id": "D044",
+      "nome": "Cópia individual cifrada e conferência sem restauração",
+      "modulo": "Privacidade e backup",
+      "natureza": "SINTETICO",
+      "estado": "PASS",
+      "ms": 198
+    },
+    {
+      "id": "D045",
+      "nome": "Seletor tardio cancelado sem reter pasta",
+      "modulo": "Arquivos e permissões",
+      "natureza": "SIMULADO",
+      "estado": "PASS",
+      "ms": 0
+    },
+    {
+      "id": "D046",
+      "nome": "Backup cifrado: restauração, senha e truncamento",
+      "modulo": "Backup",
+      "natureza": "SINTETICO",
+      "estado": "PASS",
+      "ms": 196
+    },
+    {
+      "id": "D047",
+      "nome": "Arquivos OPFS: backup, PDF, nomes e integridade",
+      "modulo": "Arquivos e permissões",
+      "natureza": "NATIVO",
+      "estado": "PASS",
+      "ms": 154
+    },
+    {
+      "id": "D048",
+      "nome": "PDF HOM35 completo",
+      "modulo": "Relatórios",
+      "natureza": "SINTETICO",
+      "estado": "PASS",
+      "ms": 1
+    },
+    {
+      "id": "D049",
+      "nome": "PDF HOM35 executivo",
+      "modulo": "Relatórios",
+      "natureza": "SINTETICO",
+      "estado": "PASS",
+      "ms": 1
+    },
+    {
+      "id": "D050",
+      "nome": "PDF HOM35 periodo",
+      "modulo": "Relatórios",
+      "natureza": "SINTETICO",
+      "estado": "PASS",
+      "ms": 1
+    },
+    {
+      "id": "D051",
+      "nome": "Identidade e esquema: 100",
+      "modulo": "Avaliados",
+      "natureza": "SINTETICO",
+      "estado": "PASS",
+      "ms": 1
+    },
+    {
+      "id": "D052",
+      "nome": "IndexedDB nativo: 100 registros",
+      "modulo": "Desempenho e memória",
+      "natureza": "NATIVO",
+      "estado": "PASS",
+      "ms": 196,
+      "metricas": {
+        "registros": 100,
+        "gravacaoMs": 15,
+        "reaberturaMs": 89,
+        "integridadeMs": 7,
+        "reaberturaEIntegridadeMs": 97,
+        "heapInicioBytes": 10000000,
+        "heapFimBytes": 10000000
+      },
+      "detalhe": "Heap sem variação observada; amostragem não conclusiva."
+    },
+    {
+      "id": "D053",
+      "nome": "Identidade e esquema: 1000",
+      "modulo": "Avaliados",
+      "natureza": "SINTETICO",
+      "estado": "PASS",
+      "ms": 8
+    },
+    {
+      "id": "D054",
+      "nome": "IndexedDB nativo: 1000 registros",
+      "modulo": "Desempenho e memória",
+      "natureza": "NATIVO",
+      "estado": "PASS",
+      "ms": 400,
+      "metricas": {
+        "registros": 1000,
+        "gravacaoMs": 133,
+        "reaberturaMs": 149,
+        "integridadeMs": 39,
+        "reaberturaEIntegridadeMs": 190,
+        "heapInicioBytes": 10000000,
+        "heapFimBytes": 10000000
+      },
+      "detalhe": "Heap sem variação observada; amostragem não conclusiva."
+    },
+    {
+      "id": "D055",
+      "nome": "Identidade e esquema: 10000",
+      "modulo": "Avaliados",
+      "natureza": "SINTETICO",
+      "estado": "PASS",
+      "ms": 110
+    },
+    {
+      "id": "D056",
+      "nome": "IndexedDB nativo: 10000 registros",
+      "modulo": "Desempenho e memória",
+      "natureza": "NATIVO",
+      "estado": "PASS",
+      "ms": 2490,
+      "metricas": {
+        "registros": 10000,
+        "gravacaoMs": 1063,
+        "reaberturaMs": 660,
+        "integridadeMs": 650,
+        "reaberturaEIntegridadeMs": 1349,
+        "heapInicioBytes": 10000000,
+        "heapFimBytes": 10000000
+      },
+      "detalhe": "Heap sem variação observada; amostragem não conclusiva."
+    },
+    {
+      "id": "D057",
+      "nome": "Identidade e esquema: 50000",
+      "modulo": "Avaliados",
+      "natureza": "SINTETICO",
+      "estado": "PASS",
+      "ms": 627
+    },
+    {
+      "id": "D058",
+      "nome": "IndexedDB nativo: 50000 registros",
+      "modulo": "Desempenho e memória",
+      "natureza": "NATIVO",
+      "estado": "PASS",
+      "ms": 10451,
+      "metricas": {
+        "registros": 50000,
+        "gravacaoMs": 5406,
+        "reaberturaMs": 2515,
+        "integridadeMs": 2297,
+        "reaberturaEIntegridadeMs": 4956,
+        "heapInicioBytes": 10000000,
+        "heapFimBytes": 10000000
+      },
+      "detalhe": "Heap sem variação observada; amostragem não conclusiva."
+    },
+    {
+      "id": "D059",
+      "nome": "Validação científica independente",
+      "estado": "BLOQUEADO",
+      "modulo": "Homologação externa",
+      "natureza": "EXTERNO",
+      "detalhe": "Normas e protocolos exigem validação profissional independente."
+    },
+    {
+      "id": "D060",
+      "nome": "Validação da balança de suspensão",
+      "estado": "BLOQUEADO",
+      "modulo": "Homologação externa",
+      "natureza": "EXTERNO",
+      "detalhe": "Exige calibração e validação física do método."
+    },
+    {
+      "id": "D061",
+      "nome": "Seletor de pasta do sistema e autorização real",
+      "estado": "BLOQUEADO",
+      "modulo": "Homologação externa",
+      "natureza": "EXTERNO",
+      "detalhe": "OPFS não equivale a selecionar uma pasta externa no aparelho."
+    },
+    {
+      "id": "D062",
+      "nome": "Quota física e memória total do aparelho",
+      "estado": "BLOQUEADO",
+      "modulo": "Homologação externa",
+      "natureza": "EXTERNO",
+      "detalhe": "Medições do navegador não substituem ensaio de espaço esgotado e perfil de memória no dispositivo."
+    },
+    {
+      "id": "D063",
+      "nome": "Instalação e funcionamento em aparelho real",
+      "estado": "BLOQUEADO",
+      "modulo": "Homologação externa",
+      "natureza": "EXTERNO",
+      "detalhe": "Exige Windows e Android físicos, inclusive reabertura offline."
+    },
+    {
+      "id": "D064",
+      "nome": "Direitos de distribuição, privacidade e finalidade comercial",
+      "estado": "BLOQUEADO",
+      "modulo": "Homologação externa",
+      "natureza": "EXTERNO",
+      "detalhe": "Exige assessoria independente, política e autorização quando aplicável."
+    },
+    {
+      "id": "D065",
+      "nome": "Auditoria independente de segurança e acessibilidade",
+      "estado": "BLOQUEADO",
+      "modulo": "Homologação externa",
+      "natureza": "EXTERNO",
+      "detalhe": "Verificações automatizadas não substituem revisão independente e testes manuais."
+    }
+  ]
+}

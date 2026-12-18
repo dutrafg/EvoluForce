@@ -1,9 +1,9 @@
 // @ts-check
 'use strict';
-const {area,ir,renderizar,login}=require('./shell.cjs');
+const {area,ir,renderizar,bloquearCofre}=require('./shell.cjs');
 const {formulario,avisar,seletor,campo,card,vazio,paginado,el,botao,mensagem}=require('./componentes.cjs');
-const {estadoApp,inspecao,notificacoesInstalacao,profissional}=require('./contexto.cjs');
-const {equipamento}=require('../equipamentos/contrato.cjs');
+const {estadoApp,inspecao,notificacoesInstalacao,profissional,hoje}=require('./contexto.cjs');
+const {equipamento,estadoCalibracao}=require('../equipamentos/contrato.cjs');
 
 const {historicoEquipamento}=require('../armazenamento/repositorio.cjs');
 
@@ -11,6 +11,7 @@ const {baixar,painelPastas}=require('./arquivos.cjs');
 const backup=require('../backup/arquivo.cjs');
 
 const {TESTES}=require('../funcional/protocolos.cjs');
+const {REFERENCIAS}=require('../cientifico/referencias.cjs');
 
 const {painelDiagnostico}=require('./diagnostico.cjs');
 
@@ -21,14 +22,14 @@ function editarEquipamento(registro){
   area(registro?'Editar equipamento':'Cadastrar equipamento',formulario(async v=>{
     await estadoApp.repositorio.salvar([{id:registro?.id||estadoApp.repositorio.gerarId(),tipo:'equipamento',rev:registro?.rev||0,dados:equipamento(v)}]);
     ir('ajustes');avisar('Equipamento salvo. O cadastro não valida o instrumento.');
-  },'Salvar equipamento',seletor('tipo','Tipo',d.tipo||'cronometro',[['cronometro','Cronômetro'],['dinamometro','Dinamômetro de preensão'],['suspensao','Balança de suspensão'],['outro','Outro']]),campo('nome','Nome',d.nome||'','text',true),campo('modelo','Modelo',d.modelo||''),campo('edicao','Edição / identificação',d.edicao||'','text',true),campo('observacoes','Observações',d.observacoes||'','textarea')));
+  },'Salvar equipamento',seletor('tipo','Tipo',d.tipo||'cronometro',[['cronometro','Cronômetro'],['dinamometro','Dinamômetro de preensão'],['suspensao','Balança de suspensão'],['outro','Outro']]),campo('nome','Nome',d.nome||'','text',true),campo('modelo','Modelo',d.modelo||''),campo('edicao','Edição / identificação',d.edicao||'','text',true),campo('observacoes','Observações',d.observacoes||'','textarea'),campo('calibracao','Calibração informada (opcional)',d.calibracao||'','date'),campo('validadeCalibracao','Validade informada (opcional)',d.validadeCalibracao||'','date'),campo('certificado','Referência do certificado (opcional)',d.certificado||'')));
 }
 
  /** Exibe edições cifradas preservadas e sinaliza lacunas legadas sem fabricar dados.
  * @param {any} e */
 function verHistoricoEquipamento(e){
   const h=historicoEquipamento(e);
-  area('Histórico de equipamento',card(e.dados.nome,h[0].rev>1?vazio('Revisões anteriores a '+h[0].rev+' não estão disponíveis no catálogo legado.'):null,paginado([...h].reverse(),r=>el('div',{class:'pilha'},el('strong',{},'Revisão '+r.rev+' · '+r.dados.edicao),el('p',{},r.dados.nome+' · '+r.dados.modelo),vazio(r.dados.observacoes||'Sem observações')),20),botao('Voltar aos ajustes',()=>ir('ajustes'))));
+  area('Histórico de equipamento',card(e.dados.nome,h[0].rev>1?vazio('Revisões anteriores a '+h[0].rev+' não estão disponíveis no catálogo legado.'):null,paginado([...h].reverse(),r=>el('div',{class:'pilha'},el('strong',{},'Revisão '+r.rev+' · '+r.dados.edicao),el('p',{},r.dados.nome+' · '+r.dados.modelo),vazio(r.dados.observacoes||'Sem observações'),vazio('Calibração: '+(r.dados.calibracao||'Não informada')+' · Validade: '+(r.dados.validadeCalibracao||'Não informada')+' · Certificado: '+(r.dados.certificado||'Não informado'))),20),botao('Voltar aos ajustes',()=>ir('ajustes'))));
 }
 
  /** Mostra capacidade local sem confundir instalação, persistência e validação física. */
@@ -64,11 +65,27 @@ function ajustes(){
   estadoApp.repositorio.diasSnapshot().then(dias=>historico.replaceChildren(el('p',{class:'muted'},dias.length?'Snapshots locais (não são cópias externas)':'Nenhum snapshot automático ainda.'),...dias.map(dia=>formulario(async d=>{const dados=await estadoApp.repositorio.abrirSnapshot(dia);await baixar(await backup.exportar(dados,d.senha),'application/json','evoluforce-snapshot-'+dia+'.json');},'Exportar snapshot '+dia,campo('senha','Senha própria do arquivo','','password',true))))).catch(()=>historico.append(vazio('Histórico de snapshots indisponível.')));
   const backupForm=formulario(async d=>{const conteudo=await backup.exportar(estadoApp.repositorio.exportar(),d.senha);await baixar(conteudo,'application/json','evoluforce-backup.json');},'Exportar backup',campo('senha','Senha própria do backup','','password',true));
   const restauracao=formulario(async d=>{const arquivo=/** @type {HTMLInputElement|null} */(restauracao.querySelector('input[type=file]'))?.files?.[0];if(!arquivo)throw new Error('Selecione o backup.');if(arquivo.size>50000000)throw new Error('Arquivo grande demais.');const dados=await backup.importar(await arquivo.text(),d.senha);const plano=estadoApp.repositorio.simularRestauracao(dados);if(plano.conflitos)throw new Error(plano.conflitos+' identidades divergentes. Nada foi alterado.');if(!confirm('Importar '+plano.novos+' novos registros e manter '+plano.iguais+' idênticos? Nenhum registro será sobrescrito.'))return;const r=await estadoApp.repositorio.restaurar(dados);renderizar();avisar('Restauração conferida: '+r.novos+' novos registros.');},'Verificar e restaurar backup',campo('senha','Senha do backup','','password',true),el('label',{class:'campo'},'Arquivo de backup',el('input',{type:'file',name:'arquivo',accept:'.json',required:true})));
-  return el('div',{class:'pilha'},card('Preferências',seletor('tema','Tema',document.documentElement.dataset.tema||'sistema',[['sistema','Sistema'],['claro','Claro'],['escuro','Escuro']]),seletor('paleta','Paleta',document.documentElement.dataset.paleta||'original',[['original','Original'],['oceano','Oceano'],['esmeralda','Esmeralda'],['grafite','Grafite'],['ameixa','Ameixa']]),seletor('modo','Modo de apresentação',document.documentElement.dataset.modo||'essencial',[['essencial','Essencial'],['avancado','Avançado']]),formulario(async d=>{await estadoApp.repositorio.salvar([{id:reg?.id||estadoApp.repositorio.gerarId(),tipo:'preferencias',rev:reg?.rev||0,dados:{profissional:d.profissional.slice(0,160)}}]);renderizar();avisar('Preferência salva.');},'Salvar profissional',campo('profissional','Nome e registro profissional',profissional()))),
-    card('Equipamentos',eqs.length?eqs.map(e=>el('div',{class:'linha'},el('strong',{},e.dados.nome),el('span',{class:'muted'},e.dados.edicao+' · revisão '+e.rev),botao('Editar equipamento',()=>editarEquipamento(e)),botao('Histórico de edições',()=>verHistoricoEquipamento(e)))):vazio('Nenhum equipamento cadastrado.'),botao('Cadastrar equipamento',()=>editarEquipamento(null),'primario')),
-    card('Biblioteca',el('p',{},'Protocolos funcionais versionados'),TESTES.map(t=>el('p',{},t.nome+' · '+t.id)),el('p',{class:'muted'},'SFT: simulação histórica optativa, sem validação científica. VO₂máx Cooper é estimativa indireta, não medição laboratorial.')),
-    card('Pastas de arquivos',painelPastas()),card('Backup e restauração',vazio('Guarde cópias externas. Restauração preserva registros atuais; divergências bloqueiam a operação.'),backupForm,historico,restauracao),
-    painelDiagnostico(),
-    card('Segurança e distribuição',el('p',{class:'muted'},'Versão 2.0.0-beta.1-r12 · Candidata de inspeção com dados fictícios, não homologada para uso real.'),painelDispositivo(),estadoApp.atualizar?botao('Aplicar atualização',()=>{if(!estadoApp.gravandoColeta&&!estadoApp.coletaAlterada&&confirm('Confirme que seus rascunhos estão salvos antes de atualizar.')){estadoApp.atualizacaoSolicitada=true;estadoApp.atualizar?.postMessage('ATIVAR');}}):null,botao('Bloquear cofre',()=>{try{if(estadoApp.gravandoColeta){avisar('Aguarde a gravação da avaliação.');return;}if(estadoApp.coletaAlterada&&!confirm('Alterações não salvas. Bloquear mesmo assim?'))return;estadoApp.repositorio.bloquear();estadoApp.coletaAlterada=false;login(true);}catch(e){avisar(mensagem(e),true);}},'perigo')));
+  const verificacao=formulario(async d=>{
+    const arquivo=/** @type {HTMLInputElement|null} */(verificacao.querySelector('input[type=file]'))?.files?.[0];
+    if(!arquivo||arquivo.size>50000000)throw new Error('Selecione um arquivo de backup válido, de até 50 MB.');
+    const resultado=await backup.verificar(await arquivo.text(),d.senha);estadoApp.ultimoBackupVerificado=new Date().toISOString();
+    renderizar();avisar('Cópia autenticada: '+resultado.registros+' registros. Nenhum dado foi restaurado.');
+  },'Verificar cópia sem restaurar',campo('senha','Senha da cópia a verificar','','password',true),el('label',{class:'campo'},'Arquivo para conferência',el('input',{type:'file',name:'arquivo-verificacao',accept:'.json',required:true})));
+  const recuperacao=card('Conferência e recuperação',vazio(estadoApp.ultimaCopiaExterna?'Última gravação externa completa confirmada nesta sessão: '+new Date(estadoApp.ultimaCopiaExterna).toLocaleString('pt-BR'):'Nenhuma gravação externa completa confirmada nesta sessão. Downloads não são confirmação de arquivo gravado.'),vazio(estadoApp.ultimoBackupVerificado?'Última cópia autenticada nesta sessão: '+new Date(estadoApp.ultimoBackupVerificado).toLocaleString('pt-BR'):'Verifique periodicamente a cópia externa e a senha.'),verificacao,vazio('Não existe redefinição de senha. Para recuperar dados de um backup independente, use um perfil separado do navegador e restaure sem apagar o cofre original.'));
+  const conta=card('Preferências',seletor('tema','Tema',document.documentElement.dataset.tema||'sistema',[['sistema','Sistema'],['claro','Claro'],['escuro','Escuro']]),seletor('paleta','Paleta',document.documentElement.dataset.paleta||'original',[['original','Original'],['oceano','Oceano'],['esmeralda','Esmeralda'],['grafite','Grafite'],['ameixa','Ameixa']]),seletor('modo','Modo de apresentação',document.documentElement.dataset.modo||'essencial',[['essencial','Essencial'],['avancado','Avançado']]),formulario(async d=>{await estadoApp.repositorio.salvar([{id:reg?.id||estadoApp.repositorio.gerarId(),tipo:'preferencias',rev:reg?.rev||0,dados:{profissional:d.profissional.slice(0,160),cref:d.cref.slice(0,40),estabelecimento:d.estabelecimento.slice(0,120),contato:d.contato.slice(0,120)}}]);renderizar();avisar('Preferência salva.');},'Salvar profissional',campo('profissional','Nome profissional (ou nome e registro legado)',profissional()),campo('cref','Registro profissional / CREF',reg?.dados.cref||''),campo('estabelecimento','Estabelecimento',reg?.dados.estabelecimento||''),campo('contato','Contato profissional (opcional)',reg?.dados.contato||'')));
+  const equipamentosCard=card('Equipamentos',eqs.length?eqs.map(e=>el('div',{class:'linha'},el('strong',{},e.dados.nome),el('span',{class:'muted'},e.dados.edicao+' · revisão '+e.rev),vazio(estadoCalibracao(e.dados,hoje())),botao('Editar equipamento',()=>editarEquipamento(e)),botao('Histórico de edições',()=>verHistoricoEquipamento(e)))):vazio('Nenhum equipamento cadastrado.'),botao('Cadastrar equipamento',()=>editarEquipamento(null),'primario'));
+  const biblioteca=card('Biblioteca',el('p',{},'Protocolos funcionais versionados'),TESTES.map(t=>el('p',{},t.nome+' · '+t.id)),el('p',{class:'muted'},'SFT: simulação histórica optativa, sem validação científica. VO₂máx Cooper é estimativa indireta, não medição laboratorial.'),el('details',{},el('summary',{},'Referências e situação de validação'),...REFERENCIAS.map(r=>el('div',{class:'pilha referencia'},el('strong',{},r.nome),vazio(r.fonte),vazio(r.estado)))));
+  const pastas=card('Pastas de arquivos',painelPastas()),copias=card('Backup e restauração',vazio('Guarde cópias externas. Restauração preserva registros atuais; divergências bloqueiam a operação.'),backupForm,historico,restauracao);
+  const diagnostico=painelDiagnostico();
+  const sistema=card('Segurança e distribuição',el('p',{class:'muted'},'Versão 2.0.0-beta.1-r30 · Candidata de inspeção com dados fictícios, não homologada para uso real.'),painelDispositivo(),estadoApp.atualizar?botao('Aplicar atualização',()=>{if(!estadoApp.gravandoColeta&&!estadoApp.coletaAlterada&&confirm('Confirme que seus rascunhos estão salvos antes de atualizar.')){estadoApp.atualizacaoSolicitada=true;estadoApp.atualizar?.postMessage('ATIVAR');}}):null,botao('Bloquear cofre',bloquearCofre,'perigo'));
+  const privacidade=card('Privacidade local',vazio('O cofre utiliza armazenamento local cifrado. PDFs compartilhados não são cifrados pelo aplicativo. Não inclua informações desnecessárias nas observações.'),vazio('Consulte o perfil para exportar uma cópia individual cifrada. A versão candidata não substitui política de privacidade, análise de base legal, retenção ou atendimento de solicitações de titulares.'));
+  const grupos=[{id:'conta',nome:'Conta',paineis:[conta]},{id:'equipamentos',nome:'Equipamentos',paineis:[equipamentosCard,biblioteca]},{id:'dados',nome:'Dados e backup',paineis:[pastas,copias,recuperacao,privacidade]},{id:'sistema',nome:'Sistema',paineis:[sistema,diagnostico]}];
+  const opcoes=[...grupos.map(({id,nome})=>({id,nome})),{id:'todos',nome:'Todos os ajustes'}];
+  const navegacao=el('div',{class:'filtro-ajustes',role:'group','aria-label':'Exibir seção de ajustes'});
+  const paineis=el('div',{class:'pilha'},...grupos.flatMap(g=>g.paineis));
+  const botoes=opcoes.map(g=>botao(g.nome,()=>{estadoApp.ajustesGrupo=g.id;atualizarGrupos();}));
+  /** Mostra o grupo sem destruir campos preenchidos ou cancelar uma auditoria em execução. */
+  function atualizarGrupos(){for(const g of grupos)for(const p of g.paineis)p.hidden=estadoApp.ajustesGrupo!=='todos'&&estadoApp.ajustesGrupo!==g.id;botoes.forEach((b,i)=>{const ativo=opcoes[i].id===estadoApp.ajustesGrupo;b.setAttribute('aria-pressed',String(ativo));b.classList.toggle('primario',ativo);});}
+  navegacao.append(...botoes);atualizarGrupos();return el('div',{class:'pilha'},navegacao,paineis);
 }
 module.exports={editarEquipamento,verHistoricoEquipamento,painelDispositivo,ajustes};

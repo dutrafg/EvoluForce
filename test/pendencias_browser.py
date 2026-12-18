@@ -37,6 +37,7 @@ with sync_playwright() as p:
     page.get_by_label("Senha (mínimo 12 caracteres)").fill("senha-ficticia-123")
     page.get_by_role("button",name="Criar cofre").click()
     page.get_by_role("button",name="Ajustes",exact=True).click()
+    page.get_by_role('button',name='Todos os ajustes',exact=True).click()
     page.get_by_role("button",name="Cadastrar equipamento").click()
     page.get_by_label("Nome",exact=True).fill("Instrumento sintético")
     page.get_by_label("Edição / identificação").fill("A")

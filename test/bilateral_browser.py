@@ -41,6 +41,7 @@ with sync_playwright() as p:
     page.get_by_role("button",name="Criar cofre").click()
     expect(page.get_by_role("heading",name="Início",exact=True)).to_be_visible()
     page.locator("nav.mobile").get_by_role("button",name="Ajustes",exact=True).click()
+    page.get_by_role('button',name='Todos os ajustes',exact=True).click()
     for tipo,nome,modelo in [("dinamometro","Camry sintético","EH101"),("suspensao","Balança sintética","Modelo teste 200")]:
         page.get_by_role("button",name="Cadastrar equipamento").click()
         page.locator("select[name=tipo]").select_option(tipo)

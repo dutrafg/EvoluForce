@@ -1,6 +1,6 @@
 // @ts-check
 'use strict';
-const {estadoApp,profissional}=require('./contexto.cjs');
+const {estadoApp,profissional,profissionalPdf}=require('./contexto.cjs');
 const {sessoesAtivas,serie}=require('../longitudinal/motor.cjs');
 const {card,vazio,botao,seletor,campo,el,avisar,mensagem}=require('./componentes.cjs');
 
@@ -28,7 +28,7 @@ function relatorios(){
   /** Obtém o valor de um filtro sem confiar no texto apresentado. @param {string} n */
   const ler=n=>/** @type {HTMLInputElement|HTMLSelectElement|null} */(filtros.querySelector('[name="'+n+'"]'))?.value||'';
   /** @type {{linhas:string[],grafico?:{pontos:{data:string,valor:number}[],unidade:string},nome:string}|null} */ let documento=null;
-  const gerar=botao('Gerar e baixar PDF',async()=>{if(!documento)return;try{await baixar(gerarPdf(documento.linhas,documento.grafico),'application/pdf',documento.nome);}catch(e){avisar(mensagem(e),true);}},'primario');
+  const gerar=botao('Gerar e baixar PDF',async()=>{if(!documento)return;try{await baixar(gerarPdf(documento.linhas,documento.grafico,profissionalPdf()),'application/pdf',documento.nome);}catch(e){avisar(mensagem(e),true);}},'primario');
   /** Limpa a prévia ao trocar a seleção para impedir exportação de informações obsoletas. */
   function atualizar(){
     documento=null;limparDownloads();gerar.disabled=true;previa.replaceChildren();estado.textContent='';
@@ -60,6 +60,6 @@ function relatorios(){
     atualizar();
   }
   pessoa.addEventListener('change',trocarPessoa);filtros.addEventListener('change',atualizar);trocarPessoa();
-  return el('div',{class:'pilha'},el('div',{class:'relatorio-layout'},card('Configurar relatório',filtros,estado,gerar,botao('Configurar pasta de salvamento',()=>ir('ajustes'))),card('Prévia do conteúdo',previa)),vazio('Apenas avaliações concluídas e vigentes. Revisões superadas e registros anulados permanecem no histórico individual.'));
+  return el('div',{class:'pilha'},el('div',{class:'relatorio-layout'},card('Configurar relatório',filtros,estado,gerar,botao('Configurar pasta de salvamento',()=>{estadoApp.ajustesGrupo='dados';ir('ajustes');})),card('Prévia do conteúdo',previa)),vazio('Apenas avaliações concluídas e vigentes. Revisões superadas e registros anulados permanecem no histórico individual.'));
 }
 module.exports={relatorios};

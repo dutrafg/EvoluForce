@@ -39,6 +39,7 @@ with tempfile.TemporaryDirectory() as d:
         page.wait_for_function("async()=>Boolean((await navigator.serviceWorker.getRegistration()).waiting)",timeout=20000)
         expect(page.get_by_role("heading",name="Início",exact=True)).to_be_visible()
         page.get_by_role("button",name="Ajustes",exact=True).first.click()
+        page.get_by_role('button',name='Todos os ajustes',exact=True).click()
         page.get_by_role("button",name="Aplicar atualização").click()
         expect(page.get_by_role("heading",name="Desbloquear cofre")).to_be_visible(timeout=20000)
         page.get_by_label("Senha (mínimo 12 caracteres)").fill("senha-ficticia-123")

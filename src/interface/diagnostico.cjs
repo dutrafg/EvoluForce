@@ -25,7 +25,7 @@ function painelDiagnostico(){
         if(painel.isConnected){barra.max=total;barra.value=i;lista.append(linha(r));if(!parou())status.textContent='Verificação '+i+' de '+total+' · '+modo;}
       });
       const contagem=diagnostico.contar(itens),cancelado=parou();
-      const relatorio={esquema:2,versao:'2.0.0-beta.1',revisao:'r12',modo,data:new Date().toISOString(),inicio,cancelado,sandbox:'dados sintéticos',contagem,porModulo:diagnostico.porModulo(itens),resultados:itens};
+      const relatorio={esquema:2,versao:'2.0.0-beta.1',revisao:'r30',modo,data:new Date().toISOString(),inicio,cancelado,sandbox:'dados sintéticos',contagem,porModulo:diagnostico.porModulo(itens),porNatureza:diagnostico.porNatureza(itens),resultados:itens};
       status.textContent=(cancelado?'Cancelado · ':'')+contagem.PASS+' aprovados · '+contagem.FAIL+' falhas · '+contagem.WARN+' avisos · '+contagem.BLOQUEADO+' bloqueados · '+contagem.NAO_EXECUTADO+' não executados';
       lista.replaceChildren(...itens.map(linha),botao('Exportar diagnóstico JSON',()=>baixar(JSON.stringify(relatorio,null,2),'application/json','evoluforce-diagnostico.json')));
     }catch{status.textContent='Diagnóstico interrompido por falha de execução.';}

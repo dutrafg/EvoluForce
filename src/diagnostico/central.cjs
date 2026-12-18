@@ -13,6 +13,7 @@ const {auditarNormas,simular}=require('../funcional/sft-normas.cjs');
 const {sessao}=require('../sessoes/contrato.cjs');
 const {sinteticos}=require('./dados.cjs');
 const cenarios=require('./cenarios.cjs');
+const novos=require('./novos-cenarios.cjs');
  /** Cria medidas inteiramente fictícias para o diagnóstico, nunca a partir de um avaliado.
  * @param {boolean} [inferior] */
 function testeMuscular(inferior=false){
@@ -66,6 +67,8 @@ async function executar(modo,cancelar=()=>false,progresso=()=>{}){
   );
   // Os modos compartilham as verificações rápidas; os adicionais cobrem os fluxos persistentes.
   testes.push(['Isolamento de séries e estados de avaliação',cenarios.longitudinal,'Evolução e estatística','SINTETICO'],
+    ['Referência anterior por pessoa e data',novos.anterior,'Avaliações','SINTETICO'],
+    ['Catálogo de referências e limites',novos.referencias,'Laboratório e contratos','SINTETICO'],
     ['Permissão negada e fallback sem pasta',cenarios.permissoes,'Arquivos e permissões','SIMULADO'],
     ['Contexto seguro e recursos PWA',cenarios.ambientePwa,'Dispositivo e PWA','AMBIENTAL'],
     ['Capacidade de armazenamento',cenarios.capacidade,'Armazenamento','AMBIENTAL'],
@@ -77,6 +80,13 @@ async function executar(modo,cancelar=()=>false,progresso=()=>{}){
     ['Concorrência entre conexões e rollback atômico',cenarios.concorrencia,'Armazenamento','NATIVO'],
     ['Autosave: debounce, retomada e conclusão',cenarios.autosave,'Avaliações','NATIVO'],
     ['Histórico de equipamentos e recuperação por snapshot',cenarios.historico,'Equipamentos','NATIVO'],
+    ['Integridade cifrada: adulteração, bloqueio e recuperação',cenarios.integridadeCifrada,'Segurança','NATIVO'],
+    ['Estatística: revisão, período e indicadores',cenarios.estatistica,'Evolução e estatística','SINTETICO'],
+    ['Mediana e amostragem visual de 50 mil',novos.grafico,'Evolução e estatística','SINTETICO'],
+    ['Perfil profissional cifrado e cabeçalho HOM35',novos.perfil,'Relatórios','NATIVO'],
+    ['Calibração declarada e edição histórica',novos.calibracao,'Equipamentos','NATIVO'],
+    ['Cópia individual cifrada e conferência sem restauração',novos.privacidade,'Privacidade e backup','SINTETICO'],
+    ['Seletor tardio cancelado sem reter pasta',novos.pastaTardia,'Arquivos e permissões','SIMULADO'],
     ['Backup cifrado: restauração, senha e truncamento',cenarios.backupCifrado,'Backup','SINTETICO'],
     ['Arquivos OPFS: backup, PDF, nomes e integridade',cenarios.arquivos,'Arquivos e permissões','NATIVO'],
     .../** @type {const} */(['completo','executivo','periodo']).map(m=>/** @type {[string,()=>boolean,string,string]} */(['PDF HOM35 '+m,()=>cenarios.pdf(m),'Relatórios','SINTETICO'])));
@@ -108,7 +118,9 @@ async function executar(modo,cancelar=()=>false,progresso=()=>{}){
     ['Validação da balança de suspensão','Exige calibração e validação física do método.'],
     ['Seletor de pasta do sistema e autorização real','OPFS não equivale a selecionar uma pasta externa no aparelho.'],
     ['Quota física e memória total do aparelho','Medições do navegador não substituem ensaio de espaço esgotado e perfil de memória no dispositivo.'],
-    ['Instalação e funcionamento em aparelho real','Exige Windows e Android físicos, inclusive reabertura offline.']]){
+    ['Instalação e funcionamento em aparelho real','Exige Windows e Android físicos, inclusive reabertura offline.'],
+    ['Direitos de distribuição, privacidade e finalidade comercial','Exige assessoria independente, política e autorização quando aplicável.'],
+    ['Auditoria independente de segurança e acessibilidade','Verificações automatizadas não substituem revisão independente e testes manuais.']]){
     resultados.push({id:'D'+String(resultados.length+1).padStart(3,'0'),nome,estado:'BLOQUEADO',modulo:'Homologação externa',natureza:'EXTERNO',detalhe});
   }
   return resultados;
@@ -132,4 +144,6 @@ function contar(itens){
 }
 /** Agrupa contagens por módulo sem incluir dados pessoais. @param {ResultadoDiagnostico[]} itens */
 function porModulo(itens){return Object.fromEntries([...new Set(itens.map(r=>r.modulo||'Outros'))].map(m=>[m,contar(itens.filter(r=>(r.modulo||'Outros')===m))]));}
-module.exports={executar,sinteticos,contar,porModulo};
+/** Agrupa resultados por natureza da evidência para não confundir simulação e ensaio nativo. @param {ResultadoDiagnostico[]} itens */
+function porNatureza(itens){return Object.fromEntries([...new Set(itens.map(r=>r.natureza||'Outros'))].map(n=>[n,contar(itens.filter(r=>(r.natureza||'Outros')===n))]));}
+module.exports={executar,sinteticos,contar,porModulo,porNatureza};

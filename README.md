@@ -1,4 +1,4 @@
-# EvoluForce 2.0 — beta.1-r12
+# EvoluForce 2.0 — beta.1-r30
 
 Reconstrução independente, evolução incremental da alpha.1. Estado: candidata técnica para inspeção com dados fictícios. **NO-GO para produção** até as validações científicas, de dispositivo e profissional.
 
@@ -26,7 +26,7 @@ Abra http://localhost:8080; use apenas dados sintéticos. O build gera a PWA em 
 - npm run test:stress: IndexedDB nativo cifrado, 100/1.000/10.000/50.000 registros, merge, transações.
 - npm run test:pwa: atualização controlada, preservação do cadastro.
 - npm audit: dependências de desenvolvimento.
-- Evidências atuais: evidencias/r12. Gerações anteriores preservadas.
+- Evidências atuais: evidencias/r16-r30. Gerações anteriores preservadas.
 - Para os testes Python, instale Playwright compatível e seu Chromium. Em Linux, a dependência de desenvolvimento @sparticuz/chromium fornece um binário isolado; para utilizá-lo, exporte CHROMIUM_PATH com a saída de `node -e 'import("@sparticuz/chromium").then(m=>m.default.executablePath()).then(console.log)'`. Não integre esse binário no pacote PWA.
 
 ## Navegação
@@ -44,12 +44,12 @@ Cinco destinos: Início, Avaliados, Resultados, Relatórios e Ajustes. O HTML de
 - A revisão cria sessão independente ligada à anterior; sessões superadas, anuladas e descartadas não entram na evolução. Descartar revisão preserva a anterior ativa e permite nova revisão. Backups da alpha.6 com descarte exigem alpha.6 ou posterior; beta.1 retém novas edições de equipamento e referências SFT opcionais, use leitor beta.1.
 - Rascunhos válidos são persistidos automaticamente após pausa na edição ou ação explícita de salvar; alterações ainda não salvas recebem aviso antes de sair. Nenhuma garantia contra encerramento abrupto antes de salvar.
 - A segurança não protege contra dispositivo comprometido, perda da senha ou limpeza integral do navegador.
-- CI remoto configurado, mas não publicado/executado remotamente. Auditoria profissional e científica pendentes.
+- CI remoto configurado; aguarda confirmação após integração da r30 na main. Auditoria profissional e científica pendentes.
 
-Não foram gerados HTMLs de teste separados nem realizada publicação.
+Somente um HTML de inspeção final r30 foi gerado fora do pacote. Consulte docs/RELATORIO-BETA.1-r16-r30.md para evidências e bloqueios.
 
-## Central de diagnóstico r12
+## Central de diagnóstico r30
 
-A central usa somente registros sintéticos e bancos IndexedDB temporários com UUID exclusivo; os bancos, conexões e diretórios OPFS do teste são removidos ao fim. Não lê o cofre de produção nem solicita acesso à pasta pessoal. Rápido: contratos e ambiente; Completo: persistência, recuperação, concorrência, autosave, histórico, backup e PDF; Auditoria: acrescenta identidade/esquema e gravação/reabertura nativas de 100, 1.000, 10.000 e 50.000 registros. Cancelamento cooperativo: a operação atômica já iniciada termina antes da limpeza; casos pendentes recebem NAO_EXECUTADO. O JSON distingue PASS, FAIL, WARN, BLOQUEADO e NAO_EXECUTADO, natureza, módulo, tempo e métricas. Não inclui UUID de pessoa, resultados individuais, senha ou caminhos escolhidos. Heap e quota são estimativas do navegador, não memória total/disco físico. O renderizador PDF HOM35 e fonte incorporada são idênticos à r11.
+A central usa somente registros sintéticos e bancos IndexedDB temporários com UUID exclusivo; os bancos, conexões e diretórios OPFS do teste são removidos ao fim. Não lê o cofre de produção nem solicita acesso à pasta pessoal. Rápido: contratos e ambiente; Completo: persistência, recuperação, concorrência, autosave, histórico, backup e PDF; Auditoria: acrescenta identidade/esquema e gravação/reabertura nativas de 100, 1.000, 10.000 e 50.000 registros. Cancelamento cooperativo: a operação atômica já iniciada termina antes da limpeza; casos pendentes recebem NAO_EXECUTADO. O JSON distingue PASS, FAIL, WARN, BLOQUEADO e NAO_EXECUTADO, natureza, módulo, tempo e métricas. Não inclui UUID de pessoa, resultados individuais, senha ou caminhos escolhidos. Heap e quota são estimativas do navegador, não memória total/disco físico. O renderizador PDF HOM35 e fonte incorporada são idênticos à r15; a composição recebe os campos profissionais opcionais.
 
 Teste da central: `python3 test/diagnostico_browser.py` após `npm run build`; usa Chromium real, exporta os modos, verifica cancelamento e ausência de alteração no cofre do ambiente de teste.
