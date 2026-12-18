@@ -1,0 +1,39 @@
+// @ts-check
+'use strict';
+const {TESTES}=require('../funcional/protocolos.cjs');
+const {media}=require('../cientifico/motor.cjs');
+const {INDICADORES,resumo}=require('../muscular/preensao.cjs');
+/** @typedef {{id:string,excluido:boolean,dados:ReturnType<typeof import('../sessoes/contrato.cjs').sessao>}} RegistroSessao */
+/** Identifica versões substituídas por revisão concluída ou posteriormente anulada.
+ * Rascunhos não substituem uma avaliação publicada.
+ * @param {RegistroSessao[]} sessoes */
+function superadas(sessoes){
+  return new Set(sessoes.filter(s=>!s.excluido&&s.dados.revisaoDe&&['concluida','anulada'].includes(s.dados.estado)).map(s=>s.dados.revisaoDe));
+}
+/** Filtra registros concluídos que não possuem revisão efetivada.
+ * @param {RegistroSessao[]} sessoes */
+function sessoesAtivas(sessoes){const anteriores=superadas(sessoes);return sessoes.filter(s=>!s.excluido&&s.dados.estado==='concluida'&&!anteriores.has(s.id));}
+/** Filtra por pessoa, período e protocolo com identidade explícita.
+ * @param {RegistroSessao[]} sessoes @param {string} avaliadoId @param {string} protocolo @param {string} [inicio] @param {string} [fim] */
+function serie(sessoes,avaliadoId,protocolo,inicio='',fim='9999-12-31'){
+  const muscular=INDICADORES.find(t=>t.id===protocolo);
+  if(muscular)return sessoesAtivas(sessoes).filter(r=>r.dados.avaliadoId===avaliadoId&&r.dados.data>=inicio&&r.dados.data<=fim)
+    .flatMap(r=>(r.dados.muscular??[]).filter(t=>t.tipo===muscular.tipo&&t.lado===muscular.lado).flatMap(t=>{
+      const medidas=resumo(t),valor=muscular.metrica==='pico'?medidas.pico:medidas.media;
+      return valor===null?[]:[{id:t.id,data:r.dados.data,valor,origem:JSON.stringify([t.protocolo,t.unidade,t.lado,t.equipamentoId,t.equipamento.edicao,t.equipamento.rev,t.ajuste,t.posicao,t.dominancia,t.movimento??null,t.grupo??null])}];
+    })).sort((a,b)=>a.data.localeCompare(b.data)||a.id.localeCompare(b.id));
+  if(!TESTES.some(t=>t.id===protocolo))return [];
+  return sessoesAtivas(sessoes).filter(r=>r.dados.avaliadoId===avaliadoId&&r.dados.estado==='concluida'&&r.dados.data>=inicio&&r.dados.data<=fim&&typeof r.dados.resultados[protocolo]==='number')
+  .map(r=>({id:r.id,data:r.dados.data,valor:/** @type {number} */(r.dados.resultados[protocolo]),origem:JSON.stringify([protocolo,r.dados.equipamentoId,r.dados.equipamento?.edicao??null,r.dados.equipamento?.rev??null])}))
+  .sort((a,b)=>a.data.localeCompare(b.data)||a.id.localeCompare(b.id));
+}
+/** Resume somente medições compatíveis; sem inferir melhora ou causalidade.
+ * @param {{data:string,valor:number,origem:string}[]} pontos */
+function analisar(pontos){
+  if(!pontos.length)return {n:0,media:null,min:null,max:null,diferenca:null,percentual:null,comparavel:false};
+  const comparavel=pontos.every(p=>p.origem===pontos[0].origem);
+  const valores=pontos.map(p=>p.valor),a=valores[0],b=valores.at(-1);
+  const diferenca=comparavel&&pontos.length>1&&pontos[0].data!==pontos.at(-1)?.data?Number(b)-a:null;
+  return {n:pontos.length,media:comparavel?media(valores):null,min:comparavel?Math.min(...valores):null,max:comparavel?Math.max(...valores):null,diferenca,percentual:diferenca===null||a===0?null:diferenca/a*100,comparavel};
+}
+module.exports={serie,analisar,superadas,sessoesAtivas};

@@ -1,0 +1,410 @@
+{
+  "projeto": "EvoluForce 2.0",
+  "versao": "2.0.0-beta.1-r11",
+  "data": "2026-12-18T10:38:11.703056-03:00",
+  "base": {
+    "arquivo": "EvoluForce-2.0-beta.1-r10-FONTE.zip",
+    "sha256": "729e8feb9c6eb16d83d189d8a04d244066ead1a991519c74f34186cb7f23878a"
+  },
+  "publicado": false,
+  "decisao": {
+    "inspecao": "GO_DADOS_FICTICIOS",
+    "producao": "NO_GO"
+  },
+  "testes": {
+    "unitarios": 57,
+    "browser_verificacoes": 152,
+    "browser_suites": 14,
+    "suites_finais_falharam": 0,
+    "total_verificacoes_unitarias_browser": 209,
+    "suites": {
+      "browser": {
+        "codigo_saida": 0,
+        "resultado": {
+          "pass": 41,
+          "checks": [
+            "axe WCAG 2.1 AA: Cofre",
+            "Banco IndexedDB nativo inicializado e cofre criado",
+            "axe WCAG 2.1 AA: Início",
+            "Cadastro salvo somente após confirmação",
+            "axe WCAG 2.1 AA: Perfil",
+            "axe WCAG 2.1 AA: Coleta funcional",
+            "Rascunho com decimal negativo salvo",
+            "Senha errada rejeitada e rascunho recuperado; conclusão transacional",
+            "Download PDF real contém medida original",
+            "Revisão histórica preserva avaliação original",
+            "Filtro longitudinal por avaliado e PDF de evolução com gráfico",
+            "axe WCAG 2.1 AA: Resultados",
+            "Concorrência entre abas rejeitada; homônimo independente",
+            "axe WCAG 2.1 AA: Ajustes em tema escuro/oceano",
+            "Cadastro e edição de equipamento nativo",
+            "Backup cifrado exportado e tema alterado",
+            "Restauração idempotente nativa por arquivo",
+            "Reabertura offline em Chromium com armazenamento persistente",
+            "Layout inicial sem rolagem horizontal: 320px",
+            "Layout inicial sem rolagem horizontal: 360px",
+            "Layout inicial sem rolagem horizontal: 768px",
+            "Layout inicial sem rolagem horizontal: 1024px",
+            "Layout inicial sem rolagem horizontal: 1280px",
+            "Layout inicial sem rolagem horizontal: 1920px",
+            "Todos os cinco destinos sem rolagem horizontal: 320px",
+            "Todos os cinco destinos sem rolagem horizontal: 360px",
+            "Todos os cinco destinos sem rolagem horizontal: 768px",
+            "Todos os cinco destinos sem rolagem horizontal: 1024px",
+            "Todos os cinco destinos sem rolagem horizontal: 1280px",
+            "Todos os cinco destinos sem rolagem horizontal: 1920px",
+            "axe WCAG 2.1 AA: Ajustes claro/original",
+            "axe WCAG 2.1 AA: Ajustes claro/oceano",
+            "axe WCAG 2.1 AA: Ajustes claro/esmeralda",
+            "axe WCAG 2.1 AA: Ajustes claro/grafite",
+            "axe WCAG 2.1 AA: Ajustes claro/ameixa",
+            "axe WCAG 2.1 AA: Ajustes escuro/original",
+            "axe WCAG 2.1 AA: Ajustes escuro/oceano",
+            "axe WCAG 2.1 AA: Ajustes escuro/esmeralda",
+            "axe WCAG 2.1 AA: Ajustes escuro/grafite",
+            "axe WCAG 2.1 AA: Ajustes escuro/ameixa",
+            "Sem exceções JavaScript não tratadas no fluxo"
+          ]
+        },
+        "sha256_log": "12fe8304654d60bed14261988dfcab4a1ef06a567c88e2dcb16e88910624168f"
+      },
+      "muscular": {
+        "codigo_saida": 0,
+        "resultado": {
+          "pass": 7,
+          "checks": [
+            "Cadastro de dois instrumentos distintos",
+            "axe WCAG 2.1 AA: Preensão no celular",
+            "Preensão válida concluída; valor fora do limite rejeitado",
+            "PDF contém pico e média de preensão",
+            "axe WCAG 2.1 AA: Força inferior experimental no celular",
+            "Força inferior não validada bloqueada na conclusão e rascunho recuperado do IndexedDB",
+            "Sem exceções JavaScript"
+          ]
+        },
+        "sha256_log": "b0355b558fd507f51bdb7e5eee23965ccd10625310769f324973d596856d3c06"
+      },
+      "stress": {
+        "codigo_saida": 0,
+        "resultado": {
+          "pass": 6,
+          "bloqueado": 1,
+          "resultados": [
+            {
+              "n": 100,
+              "estado": "PASS",
+              "restauracao_ms": 24,
+              "reabertura_ms": 89
+            },
+            {
+              "n": 1000,
+              "estado": "PASS",
+              "restauracao_ms": 125,
+              "reabertura_ms": 135
+            },
+            {
+              "n": 10000,
+              "estado": "PASS",
+              "restauracao_ms": 1426,
+              "reabertura_ms": 723
+            },
+            {
+              "n": 50000,
+              "estado": "PASS",
+              "restauracao_ms": 5954,
+              "reabertura_ms": 3456
+            },
+            {
+              "estado": "PASS",
+              "nome": "restauração aditiva, snapshot anterior e conflito"
+            },
+            {
+              "nome": "cota real imposta via CDP",
+              "estado": "BLOQUEADO",
+              "quota_informada": 10738381353
+            },
+            {
+              "estado": "PASS",
+              "nome": "estimativa de quota simulada e rollback real por DataError"
+            }
+          ]
+        },
+        "sha256_log": "dfe8b09a1917a10032704047e66ec4d9d64b7d4b9d62d5ac098cbce3f098e060"
+      },
+      "autosave": {
+        "codigo_saida": 0,
+        "resultado": {
+          "pass": 3,
+          "checks": [
+            "Primeiro commit automático",
+            "Valor inválido não substitui último commit",
+            "Reabertura recupera último commit e conclusão sem duplicar sessão"
+          ]
+        },
+        "sha256_log": "a6483429f002f1f192eb959fb70de509aade891aec76bff0d95263b4ee2be31d"
+      },
+      "bilateral": {
+        "codigo_saida": 0,
+        "resultado": {
+          "pass": 9,
+          "checks": [
+            "Cadastro de dois instrumentos distintos",
+            "axe WCAG 2.1 AA: Preensão no celular",
+            "Comparação bilateral de picos na revisão",
+            "Bloqueio de comparação por configuração divergente",
+            "Preensão válida concluída; valor fora do limite rejeitado",
+            "PDF contém pico e média de preensão",
+            "axe WCAG 2.1 AA: Força inferior experimental no celular",
+            "Força inferior não validada bloqueada na conclusão e rascunho recuperado do IndexedDB",
+            "Sem exceções JavaScript"
+          ]
+        },
+        "sha256_log": "58ac26ffee086ab83cea67a226504aff1d5ca48d6e221c489e211444b10e4858"
+      },
+      "revisao": {
+        "codigo_saida": 0,
+        "resultado": {
+          "pass": 8,
+          "checks": [
+            "Primeiro commit automático",
+            "Valor inválido não substitui último commit",
+            "Reabertura recupera último commit e conclusão sem duplicar sessão",
+            "Revisão descartada não invalida resultado original",
+            "Resultado anterior permanece disponível",
+            "axe WCAG 2.1 AA: Diagnóstico com resultados",
+            "Exportação diagnóstica correta e sem dados do avaliado",
+            "Navegação por teclado com foco no título de destino"
+          ]
+        },
+        "sha256_log": "4712edfa9a1917f44c4d57efa1d33f49478b2ad0da884036d18690137de22443"
+      },
+      "pendencias": {
+        "codigo_saida": 0,
+        "resultado": {
+          "pass": 8,
+          "checks": [
+            "axe WCAG 2.1 AA: Histórico equipamento mobile",
+            "Histórico de edições persistido e acessível",
+            "Diagnóstico de integridade real sem vazamento",
+            "Painel de dispositivo informa modo e persistência sem alegar instalação",
+            "axe WCAG 2.1 AA: SFT experimental mobile",
+            "Classe experimental somente em protocolo permitido",
+            "PDF experimental preserva ressalvas e bloqueios",
+            "PWA reabre offline com banco preservado"
+          ]
+        },
+        "sha256_log": "26d7d1fa57df7264d842f3ef7dc471a488ffbf8861de6637c6fbf33246c765b7"
+      },
+      "pwa-update": {
+        "codigo_saida": 0,
+        "resultado": {
+          "estado": "PASS",
+          "nome": "atualização aguardou ação explícita e preservou cadastro"
+        },
+        "sha256_log": "01e9ac71d5dbb0e360a3331e3954ac9a2b86f7964fa6695a5d27e5e370566313"
+      },
+      "html-browser": {
+        "codigo_saida": 0,
+        "resultado": {
+          "pass": 43,
+          "checks": [
+            "Aviso de inspeção e criptografia disponíveis no arquivo local",
+            "axe WCAG 2.1 AA: Cofre",
+            "Banco IndexedDB nativo inicializado e cofre criado",
+            "axe WCAG 2.1 AA: Início",
+            "Cadastro salvo somente após confirmação",
+            "axe WCAG 2.1 AA: Perfil",
+            "axe WCAG 2.1 AA: Coleta funcional",
+            "Rascunho com decimal negativo salvo",
+            "Senha errada rejeitada e rascunho recuperado; conclusão transacional",
+            "Download PDF real contém medida original",
+            "Revisão histórica preserva avaliação original",
+            "Filtro longitudinal por avaliado e PDF de evolução com gráfico",
+            "axe WCAG 2.1 AA: Resultados",
+            "Concorrência entre abas rejeitada; homônimo independente",
+            "axe WCAG 2.1 AA: Ajustes em tema escuro/oceano",
+            "Cadastro e edição de equipamento nativo",
+            "Backup cifrado exportado e tema alterado",
+            "Restauração idempotente nativa por arquivo",
+            "Banco isolado, sem service worker e sem requisições externas",
+            "Reabertura offline do arquivo local",
+            "Layout inicial sem rolagem horizontal: 320px",
+            "Layout inicial sem rolagem horizontal: 360px",
+            "Layout inicial sem rolagem horizontal: 768px",
+            "Layout inicial sem rolagem horizontal: 1024px",
+            "Layout inicial sem rolagem horizontal: 1280px",
+            "Layout inicial sem rolagem horizontal: 1920px",
+            "Todos os cinco destinos sem rolagem horizontal: 320px",
+            "Todos os cinco destinos sem rolagem horizontal: 360px",
+            "Todos os cinco destinos sem rolagem horizontal: 768px",
+            "Todos os cinco destinos sem rolagem horizontal: 1024px",
+            "Todos os cinco destinos sem rolagem horizontal: 1280px",
+            "Todos os cinco destinos sem rolagem horizontal: 1920px",
+            "axe WCAG 2.1 AA: Ajustes claro/original",
+            "axe WCAG 2.1 AA: Ajustes claro/oceano",
+            "axe WCAG 2.1 AA: Ajustes claro/esmeralda",
+            "axe WCAG 2.1 AA: Ajustes claro/grafite",
+            "axe WCAG 2.1 AA: Ajustes claro/ameixa",
+            "axe WCAG 2.1 AA: Ajustes escuro/original",
+            "axe WCAG 2.1 AA: Ajustes escuro/oceano",
+            "axe WCAG 2.1 AA: Ajustes escuro/esmeralda",
+            "axe WCAG 2.1 AA: Ajustes escuro/grafite",
+            "axe WCAG 2.1 AA: Ajustes escuro/ameixa",
+            "Sem exceções JavaScript não tratadas no fluxo"
+          ]
+        },
+        "sha256_log": "b3ec1ad703db823ac8063e729747453e3d4429ffddb6f56744e51be7d226f90a"
+      },
+      "html-muscular": {
+        "codigo_saida": 0,
+        "resultado": {
+          "pass": 7,
+          "checks": [
+            "Cadastro de dois instrumentos distintos",
+            "axe WCAG 2.1 AA: Preensão no celular",
+            "Preensão válida concluída; valor fora do limite rejeitado",
+            "PDF contém pico e média de preensão",
+            "axe WCAG 2.1 AA: Força inferior experimental no celular",
+            "Força inferior não validada bloqueada na conclusão e rascunho recuperado do IndexedDB",
+            "Sem exceções JavaScript"
+          ]
+        },
+        "sha256_log": "b0355b558fd507f51bdb7e5eee23965ccd10625310769f324973d596856d3c06"
+      },
+      "html-relatorios": {
+        "codigo_saida": 0,
+        "resultado": {
+          "pass": 9,
+          "checks": [
+            "Atalho no início e estado vazio",
+            "Completo: PDF íntegro, UUID do homônimo correto e medida original",
+            "Executivo com conteúdo resumido",
+            "Troca de homônimo limpa prévia e seleção; sem mistura",
+            "Período gera estatística e gráfico; intervalo invertido bloqueado",
+            "Período filtra datas e ausência não gera PDF",
+            "Sem rolagem horizontal a 320/360/768/1280 px",
+            "Central PDF: acessibilidade automática WCAG 2.1 AA",
+            "Sem exceção JavaScript"
+          ]
+        },
+        "sha256_log": "f2ab29a82632e48b8ee15d70690df59b4b252b1e0b4b53d9f2db633f3d2cc979"
+      },
+      "html-pastas": {
+        "codigo_saida": 0,
+        "resultado": {
+          "pass": 8,
+          "checks": [
+            "Pastas distintas configuradas por gesto explícito",
+            "Conclusão gera backup cifrado confirmado na pasta externa simulada",
+            "PDF real confirmado em pasta diferente",
+            "Backup manual possui nome único, sem sobrescrever o automático",
+            "Backup externo automático autenticado e restaurável",
+            "Permissão recusada e falha de escrita não são anunciadas como sucesso",
+            "Alternativa de download real e link manual persistente",
+            "Bloqueio descarta pastas e autorização de cópia"
+          ]
+        },
+        "sha256_log": "bc7b0d250a3c572bf39c07f1aab4d625693cefa5f0a444643945ca707ddb438f"
+      },
+      "html-misto": {
+        "codigo_saida": 0,
+        "resultado": {
+          "estado": "PASS",
+          "avaliados": 1000,
+          "sessoes": 2000,
+          "registros": 3000,
+          "gravacao_ms": 441,
+          "reabertura_ms": 281,
+          "integridade": "PASS"
+        },
+        "sha256_log": "e161f25aa9f709d9e5fef72a04faedb4e555f9c2996e823e1bee266282bf9d76"
+      },
+      "nativa": {
+        "codigo_saida": 0,
+        "resultado": {
+          "pass": 1,
+          "bloqueado": 1,
+          "resultados": [
+            {
+              "estado": "PASS",
+              "nome": "OPFS nativo: bytes, dois nomes exclusivos, reabertura e remoção de autorização na sessão"
+            },
+            {
+              "estado": "BLOQUEADO",
+              "nome": "Quota imposta via CDP e rollback IndexedDB",
+              "erro": null,
+              "quota": 10738381353,
+              "registros": 2
+            }
+          ]
+        },
+        "sha256_log": "9399a8fcc1f3f283f7f02edceaaed076849322830b42c564aeeada21cea9a0aa"
+      }
+    }
+  },
+  "qualidade": {
+    "npm_ci": "PASS",
+    "npm_ci_offline_preliminar": "FAIL_CACHE_INCOMPLETO_RESOLVIDO_COM_CI_ONLINE",
+    "npm_audit": "PASS_0_VULNERABILIDADES_CONHECIDAS",
+    "eslint": "PASS",
+    "typescript_strict": "PASS",
+    "build": "PASS",
+    "dependencias_lock_conferidas": 85,
+    "any_ocorrencias_sem_blob_fonte": {
+      "r10": 61,
+      "r11": 28,
+      "estado": "PARCIAL"
+    },
+    "pdf_HOM35": {
+      "estado": "PASS",
+      "evidencia": [
+        "completo PASS: PDF binário idêntico 33053903e13a02c9525fc6e822e406c7c245fa8ba6f6a445454ef250614d35a9",
+        "executivo PASS: PDF binário idêntico a5a0ad1974e746b68cbf5b6a7c0e4a671f92125bd3170d5c8f33ab085aee2d1d",
+        "evolucao PASS: PDF binário idêntico e2d9f51d0da30027867ff4276d747b1106cf12a4d6aa5c1f0b7019f1d0eee32d"
+      ],
+      "renderizador_e_recurso_fonte_inalterados": true
+    },
+    "HTML": {
+      "bytes": 333503,
+      "sha256": "f3a63f4d448f11979fee90ddf835c631de1491ab2c9338ff4a6b493752518661"
+    }
+  },
+  "correcoes": [
+    "Validação de forma e retenção de registros importados",
+    "Validação de objetos e revisão do cofre",
+    "Congelamento de entrada assíncrona em gravação e backup",
+    "Impedimento de exportação acima do limite de importação",
+    "Tipagem de contratos validados e relatórios"
+  ],
+  "bloqueios": [
+    {
+      "nome": "SFT e validação científica de protocolos e instrumentos",
+      "estado": "BLOQUEADO",
+      "consulta": "UDESC e Jones/Rikli 2002; DOI 10.1123/japa.7.2.162 identificado; não se afirma validação clínica"
+    },
+    {
+      "nome": "Instalação PWA e reabertura em dispositivos físicos Android/Windows",
+      "estado": "NAO_EXECUTADO"
+    },
+    {
+      "nome": "Seletor nativo de pasta e permissões do sistema operacional",
+      "estado": "NAO_EXECUTADO",
+      "teste": "OPFS nativo com seleção injetada: PASS"
+    },
+    {
+      "nome": "Quota física real",
+      "estado": "BLOQUEADO",
+      "teste": "Quota CDP ignorada; previsão simulada e rollback nativo por DataError: PASS"
+    },
+    {
+      "nome": "Tipagem legada completa",
+      "estado": "PARCIAL",
+      "ocorrencias_restantes": 28
+    },
+    {
+      "nome": "Pacote de backup acima de 50 milhões de caracteres",
+      "estado": "LIMITACAO_FORMATO",
+      "proteção": "não é exportado arquivo inexequível; 50 mil registros sintéticos passaram"
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+// @ts-check
+'use strict';
+const {aplicarAparencia,prefixoPreferencias,estadoApp,inspecao,root}=require('./contexto.cjs');
+
+const {Repositorio}=require('../armazenamento/repositorio.cjs');
+const {abrirBanco}=require('../armazenamento/indexeddb.cjs');
+
+const {login}=require('./shell.cjs');
+
+const {el,card,botao,avisar}=require('./componentes.cjs');
+
+/** Inicia armazenamento real; falha é exibida, não simulada. */
+async function iniciar(){
+  try{for(const [chave,padrao] of [['tema','sistema'],['paleta','original'],['modo','essencial']])document.documentElement.dataset[chave]=localStorage.getItem(prefixoPreferencias+chave)||padrao;}catch{}
+  aplicarAparencia();
+  try{estadoApp.repositorio=new Repositorio(await abrirBanco(inspecao?'evoluforce-2-inspecao-beta1':undefined));login(await estadoApp.repositorio.existe());}
+  catch(e){root.replaceChildren(el('main',{class:'entrada',id:'conteudo'},card('Armazenamento indisponível',el('p',{},'Não foi possível abrir o armazenamento local. Nenhum registro foi alterado.'),botao('Tentar novamente',()=>iniciar()))));}
+  if(!inspecao&&'serviceWorker'in navigator){try{const r=await navigator.serviceWorker.register('./sw.js');estadoApp.atualizar=r.waiting;r.addEventListener('updatefound',()=>r.installing?.addEventListener('statechange',()=>{if(r.waiting)estadoApp.atualizar=r.waiting;}));navigator.serviceWorker.addEventListener('controllerchange',()=>{if(estadoApp.atualizacaoSolicitada&&!estadoApp.coletaAlterada)location.reload();else avisar('Nova versão ativa. Salve seu trabalho antes de recarregar.');});}catch{}}
+}
+window.addEventListener('beforeunload',evento=>{if(estadoApp.coletaAlterada||estadoApp.gravandoColeta){evento.preventDefault();evento.returnValue='';}});
+iniciar();

@@ -1,0 +1,53 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const {novoId}=require('../src/nucleo/contratos.cjs');
+const {PROTOCOLO,SUSPENSAO,leitura,testePreensao,muscular,resumo}=require('../src/muscular/preensao.cjs');
+const {sessao}=require('../src/sessoes/contrato.cjs');
+const {serie,analisar}=require('../src/longitudinal/motor.cjs');
+const {linhasRelatorio}=require('../src/relatorios/pdf.cjs');
+const {validarRegistros}=require('../src/armazenamento/repositorio.cjs');
+const {sinteticos}=require('../src/diagnostico/central.cjs');
+/** Produz exclusivamente dados sintéticos para teste. */
+function exemplo(inferior=false){
+ const equipamento={tipo:inferior?'suspensao':'dinamometro',nome:'Instrumento fictício',modelo:inferior?'200-TESTE':'EH101',edicao:'1',observacoes:'',rev:1};
+ return {id:novoId(),tipo:inferior?'suspensao':'preensao',protocolo:inferior?SUSPENSAO:PROTOCOLO,unidade:'kg',lado:'direito',dominancia:'direita',equipamentoId:novoId(),equipamento,ajuste:'A',posicao:'B',...(inferior?{perfil200:true,movimento:'M',grupo:'G'}:{}),tentativas:[{id:novoId(),valor:0,descanso:null,desconforto:'',interrompida:false},{id:novoId(),valor:20.1,descanso:60,desconforto:'',interrompida:false},{id:novoId(),valor:40,descanso:60,desconforto:'',interrompida:true}]};
+}
+test('Leitura de visor: limites, zero, vírgula e resolução',()=>{
+ assert.equal(leitura('90,0'),90);assert.equal(leitura('200,0',true),200);assert.equal(leitura(''),null);assert.equal(leitura(0),0);
+ for(const v of [-0.1,90.1,0.01,'1e2'])assert.throws(()=>leitura(v));
+ assert.throws(()=>leitura(200.1,true));
+});
+test('Resumo exclui interrupção e preserva zero',()=>assert.deepEqual(resumo(testePreensao(exemplo())),{n:2,pico:20.1,media:10.05}));
+test('Tipo de instrumento, lado, declaração de capacidade, unidade',()=>{
+ const g=exemplo(),i=exemplo(true);
+ assert.throws(()=>testePreensao({...g,lado:'bilateral'}));assert.equal(testePreensao({...i,lado:'bilateral'}).lado,'bilateral');
+ assert.throws(()=>testePreensao({...i,perfil200:false}));
+ assert.throws(()=>testePreensao({...g,equipamento:i.equipamento}));
+ assert.throws(()=>testePreensao({...g,unidade:'N'}));
+ assert.throws(()=>testePreensao({...i,equipamento:{...i.equipamento,modelo:''}}));
+});
+test('Identidades de testes e tentativas exclusivas',()=>{const g=exemplo();assert.throws(()=>muscular([g,g]));assert.throws(()=>testePreensao({...g,tentativas:[g.tentativas[0],g.tentativas[0]]}));});
+test('Conclusão de preensão, bloqueio científico de força inferior e compatibilidade antiga',()=>{
+ const b={avaliadoId:novoId(),data:'2025-01-01',modelo:'muscular',estado:'concluida',resultados:{}};
+ assert.equal(sessao({...b,muscular:[exemplo()]}).estado,'concluida');
+ assert.throws(()=>sessao({...b,muscular:[exemplo(true)]}),{codigo:'VALIDACAO_PENDENTE'});
+ assert.equal(sessao({...b,estado:'rascunho',muscular:[exemplo(true)]}).muscular[0].perfil200,true);
+ assert.equal('muscular' in sessao({...b,modelo:'funcional',estado:'rascunho'}),false);
+});
+test('Relatório identifica medida e caráter experimental',()=>{
+ const b={avaliadoId:novoId(),data:'2025-01-01',modelo:'muscular',estado:'rascunho',resultados:{},muscular:[exemplo(true)]};
+ const l=linhasRelatorio({dados:{nome:'Teste',nascimento:'1990-01-01'}},{id:novoId(),dados:sessao(b)},false).join('\n');
+ assert.match(l,/Força inferior experimental/);assert.match(l,/não validados/);assert.match(l,/kg \(visor\)/);assert.match(l,/interrompida/);
+});
+test('Evolução exclui rascunho, separa lados e impede comparação de contextos',()=>{
+ const id=novoId(),g=exemplo(),i=exemplo(true),dados={avaliadoId:id,estado:'concluida',data:'2025-01-01',muscular:[g]};
+ const registros=[{id:novoId(),dados},{id:novoId(),dados:{...dados,data:'2025-02-01',muscular:[{...g,id:novoId(),ajuste:'C'}]}},{id:novoId(),dados:{...dados,estado:'rascunho',muscular:[i]}}];
+ const p=serie(registros,id,'preensao-direita-pico-v1');assert.equal(p.length,2);assert.equal(analisar(p).comparavel,false);
+ assert.equal(serie(registros,id,'suspensao-direito-pico-v1').length,0);assert.equal(serie(registros,id,'preensao-esquerda-pico-v1').length,0);
+});
+test('Vínculo real de equipamento e proteção de snapshot',()=>{
+ const p=sinteticos(1)[0],g=exemplo(),{rev,...dados}=g.equipamento;
+ const eq={id:g.equipamentoId,tipo:'equipamento',rev,excluido:false,dados};
+ const s={id:novoId(),tipo:'sessao',rev:1,excluido:false,dados:sessao({avaliadoId:p.id,data:'2025-01-01',modelo:'muscular',estado:'rascunho',muscular:[g]})};
+ assert.equal(validarRegistros([p,eq,s]).size,3);assert.throws(()=>validarRegistros([p,s]));assert.throws(()=>validarRegistros([p,{...eq,dados:{...dados,nome:'Outro'}},s]));
+});

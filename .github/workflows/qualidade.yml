@@ -1,0 +1,30 @@
+name: Qualidade EvoluForce 2.0
+on: [push, pull_request]
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts
+      - run: npm run check
+      - run: npm audit --audit-level=high
+      - run: |
+          cp dist/SHA256.txt /tmp/ef-hashes.txt
+          npm run build
+          diff /tmp/ef-hashes.txt dist/SHA256.txt
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright==1.62.0
+      - run: python -m playwright install --with-deps chromium
+      - run: npm run test:browser
+      - run: npm run test:muscular
+      - run: npm run test:autosave
+      - run: npm run test:bilateral
+      - run: npm run test:revisao
+      - run: npm run test:pendencias
+      - run: npm run test:stress
+      - run: npm run test:pwa

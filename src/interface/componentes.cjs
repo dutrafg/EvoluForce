@@ -1,0 +1,73 @@
+// @ts-check
+'use strict';
+const {estadoApp}=require('./contexto.cjs');
+
+/** @param {unknown} erro */
+function mensagem(erro){return erro instanceof Error?erro.message:'Operação não concluída.';}
+
+/** @typedef {string|number|boolean|null|undefined|Node|Array<string|number|boolean|null|undefined|Node|Node[]>} Filho */
+
+/** Cria elementos seguros; conteúdo do avaliado sempre tratado como texto.
+ * @template {keyof HTMLElementTagNameMap} K @param {K} tag @param {Record<string,unknown>} [atributos] @param {...Filho} filhos @returns {HTMLElementTagNameMap[K]} */
+function el(tag,atributos={},...filhos){
+  const n=document.createElement(tag);
+  for(const [k,v] of Object.entries(atributos)){
+    if(k.startsWith('on')&&typeof v==='function')n.addEventListener(k.slice(2),/** @type {EventListener} */(v));
+    else if(k==='class')n.className=String(v);
+    else if(k==='value'&&(n instanceof HTMLInputElement||n instanceof HTMLSelectElement||n instanceof HTMLOptionElement||n instanceof HTMLTextAreaElement))n.value=String(v);
+    else if(k==='checked'&&n instanceof HTMLInputElement)n.checked=Boolean(v);
+    else if(v!==false&&v!==null&&v!==undefined)n.setAttribute(k,v===true?'':String(v));
+  }
+  /** Expande filhos sem coerção de elementos nem HTML interpretado. @param {Filho} f */
+  function anexar(f){if(Array.isArray(f))f.forEach(anexar);else if(f!==null&&f!==undefined&&f!==false)n.append(f instanceof Node?f:document.createTextNode(String(f)));}
+  filhos.forEach(anexar);
+  return n;
+}
+
+/** Botão padronizado, sem submissão acidental.
+ * @param {string} nome @param {()=>unknown} acao @param {string} [classe] */
+function botao(nome,acao,classe=''){return el('button',{type:'button',class:'botao '+classe,onclick:acao},nome);}
+
+/** Agrupa informações e campos em painel consistente.
+ * @param {string} titulo @param {...Filho} filhos */
+function card(titulo,...filhos){return el('section',{class:'card'},el('h2',{},titulo),...filhos);}
+
+/** Campo de formulário associado ao rótulo nativo.
+ * @param {string} nome @param {string} label @param {string} [valor] @param {string} [tipo] @param {boolean} [obrigatorio] */
+function campo(nome,label,valor='',tipo='text',obrigatorio=false){
+  const controle=tipo==='textarea'?el('textarea',{name:nome,required:obrigatorio},valor):el('input',{name:nome,type:tipo,value:valor,required:obrigatorio,autocomplete:tipo==='password'?'current-password':'off'});
+  return el('label',{class:'campo'},label,controle);
+}
+
+/** Seletor nativo com valores explícitos.
+ * @param {string} nome @param {string} label @param {string} atual @param {string[][]} opcoes */
+function seletor(nome,label,atual,opcoes){
+  const select=el('select',{name:nome},opcoes.map(([v,l])=>el('option',{value:v},l)));select.value=atual;return el('label',{class:'campo'},label,select);
+}
+
+/** Formulário com ação assíncrona e confirmação após gravação.
+ * @param {(dados:Record<string,string>)=>Promise<unknown>} acao @param {string} titulo @param {...Filho} campos */
+function formulario(acao,titulo,...campos){
+  const f=el('form',{class:'pilha'},el('div',{class:'formgrade'},...campos),el('button',{type:'submit',class:'botao primario'},titulo));
+  f.addEventListener('submit',async e=>{e.preventDefault();if(estadoApp.executando)return;estadoApp.executando=true;const b=f.querySelector('button');if(!b){estadoApp.executando=false;return;}b.disabled=true;try{await acao(Object.fromEntries([...new FormData(f)].map(([k,v])=>[k,typeof v==='string'?v:v.name])));}catch(err){avisar(mensagem(err),true);}finally{estadoApp.executando=false;b.disabled=false;}});
+  return f;
+}
+
+/** Mensagem de estado anunciada a tecnologias assistivas.
+ * @param {string} s @param {boolean} [erro] */
+function avisar(s,erro=false){const n=document.getElementById('status');if(n){n.className='alerta'+(erro?' erro':'');n.textContent=s+(estadoApp.repositorio?.avisoBackup?' '+estadoApp.repositorio.avisoBackup:'');n.hidden=false;}}
+
+/** Informa estado vazio sem criar indicadores decorativos.
+ * @param {string} s */
+function vazio(s){return el('p',{class:'muted'},s);}
+
+/** Pagina listas extensas sem criar milhares de nós DOM.
+ * @template T @param {T[]} itens @param {(item:T)=>Node} renderItem @param {number} [tamanho] @param {string} [layout] */
+function paginado(itens,renderItem,tamanho=30,layout='pilha'){
+  let pagina=0;const total=Math.max(1,Math.ceil(itens.length/tamanho)),lista=el('div',{class:layout}),rotulo=el('span',{class:'muted',role:'status','aria-live':'polite'});
+  const anterior=botao('Anterior',()=>{pagina=Math.max(0,pagina-1);atualizarPagina();}),proximo=botao('Próxima',()=>{pagina=Math.min(total-1,pagina+1);atualizarPagina();});
+  /** Renderiza somente o recorte atual e atualiza os controles. */
+  function atualizarPagina(){lista.replaceChildren(...itens.slice(pagina*tamanho,(pagina+1)*tamanho).map(renderItem));rotulo.textContent='Página '+(pagina+1)+' de '+total+' · '+itens.length+' registros';anterior.disabled=pagina===0;proximo.disabled=pagina===total-1;}
+  atualizarPagina();return el('div',{class:'pilha'},lista,total>1?el('div',{class:'linha'},anterior,rotulo,proximo):null);
+}
+module.exports={mensagem,el,botao,card,campo,seletor,formulario,avisar,vazio,paginado};

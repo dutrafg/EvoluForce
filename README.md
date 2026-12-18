@@ -1,16 +1,55 @@
-# EvoluForce
+# EvoluForce 2.0 — beta.1-r12
 
-Aplicativo modular de avaliação física, com operação local/offline, cadastro de avaliados, avaliações, evolução, estatística, biblioteca e configurações.
+Reconstrução independente, evolução incremental da alpha.1. Estado: candidata técnica para inspeção com dados fictícios. **NO-GO para produção** até as validações científicas, de dispositivo e profissional.
 
-## Estado do repositório
+## Executar
 
-Repositório inicializado para receber o projeto. A base de inspeção atual é F20-CONT10 (0.20.49-cont.10). A importação integral do código-fonte ainda está pendente.
+Node.js 24 recomendado para ferramentas de desenvolvimento. O produto não possui dependências npm de produção.
+```sh
+npm ci --ignore-scripts
+npm run check
+python3 -m http.server 8080 --directory dist
+```
+Abra http://localhost:8080; use apenas dados sintéticos. O build gera a PWA em dist. Não edite o HTML/CSS/JS gerados; altere src e public.
 
-## Fluxo de desenvolvimento
+## Qualidade
 
-- `desenvolvimento`: correções incrementais, testes, diagnóstico e documentação em português.
-- `main`: integração de versões homologadas, após aprovação explícita.
-- Preservar os sete módulos, os dados, as fórmulas científicas e a segurança do armazenamento.
-- Não versionar dados de avaliados, backups reais, credenciais, dependências instaladas ou arquivos temporários.
+- npm run lint: ESLint e verificação sintática.
+- npm run typecheck: TypeScript strict, checkJs de módulos-fonte e scripts.
+- npm test: unidade, contratos, adaptador IndexedDB simulado.
+- npm run test:browser: Chromium real, fluxo de interface e axe.
+- npm run test:autosave: salvamento automático e recuperação do último commit válido.
+- npm run test:pendencias: novas edições, integridade, SFT experimental, elegibilidade da PWA e offline.
+- npm run test:revisao: descarte de rascunho, exportação de diagnóstico e foco.
+- npm run test:bilateral: comparação de preensão e PDF.
+- npm run test:muscular: fluxo muscular e acessibilidade no Chromium.
+- npm run test:stress: IndexedDB nativo cifrado, 100/1.000/10.000/50.000 registros, merge, transações.
+- npm run test:pwa: atualização controlada, preservação do cadastro.
+- npm audit: dependências de desenvolvimento.
+- Evidências atuais: evidencias/r12. Gerações anteriores preservadas.
+- Para os testes Python, instale Playwright compatível e seu Chromium. Em Linux, a dependência de desenvolvimento @sparticuz/chromium fornece um binário isolado; para utilizá-lo, exporte CHROMIUM_PATH com a saída de `node -e 'import("@sparticuz/chromium").then(m=>m.default.executablePath()).then(console.log)'`. Não integre esse binário no pacote PWA.
 
-**Canal atual: inspeção com dados fictícios; NO-GO para produção.** Nenhum deploy foi solicitado.
+## Navegação
+
+Cinco destinos: Início, Avaliados, Resultados, Relatórios e Ajustes. O HTML de inspeção não é instalável; a PWA gerada em dist é a distribuição instalável em origem adequada.
+
+## Limitações conhecidas
+
+- Preensão EH101: leitura do visor em kg, sem conversão, sem classificação normativa. Balança suspensa 200 kg: apenas rascunho experimental com dados fictícios; conclusão bloqueada até validação independente do equipamento e método.
+- SFT: classificação histórica experimental optativa (cadeira e agilidade; demais testes sem classe por divergência de unidades/carga), oito exceções preservadas; sem validação científica (HOM21 e HOM34).
+- PWA testada em Chromium desktop automatizado; elegibilidade CDP sem erros, painel de instalação e persistência, mas não homologada como instalada em Android ou Windows reais.
+- A imposição de quota pelo CDP não foi respeitada pelo navegador headless. Há proteção estimada e rollback nativo comprovado; não é ensaio de disco físico esgotado.
+- Acessibilidade axe é automática, não substitui leitor de tela, testes manuais de teclado e auditoria integral.
+- Backups mesclam apenas registros novos e ignoram idênticos, bloqueando toda divergência. Cópia prévia cifrada e conferência após gravação. Sem mescla automática de identidades divergentes.
+- A revisão cria sessão independente ligada à anterior; sessões superadas, anuladas e descartadas não entram na evolução. Descartar revisão preserva a anterior ativa e permite nova revisão. Backups da alpha.6 com descarte exigem alpha.6 ou posterior; beta.1 retém novas edições de equipamento e referências SFT opcionais, use leitor beta.1.
+- Rascunhos válidos são persistidos automaticamente após pausa na edição ou ação explícita de salvar; alterações ainda não salvas recebem aviso antes de sair. Nenhuma garantia contra encerramento abrupto antes de salvar.
+- A segurança não protege contra dispositivo comprometido, perda da senha ou limpeza integral do navegador.
+- CI remoto configurado, mas não publicado/executado remotamente. Auditoria profissional e científica pendentes.
+
+Não foram gerados HTMLs de teste separados nem realizada publicação.
+
+## Central de diagnóstico r12
+
+A central usa somente registros sintéticos e bancos IndexedDB temporários com UUID exclusivo; os bancos, conexões e diretórios OPFS do teste são removidos ao fim. Não lê o cofre de produção nem solicita acesso à pasta pessoal. Rápido: contratos e ambiente; Completo: persistência, recuperação, concorrência, autosave, histórico, backup e PDF; Auditoria: acrescenta identidade/esquema e gravação/reabertura nativas de 100, 1.000, 10.000 e 50.000 registros. Cancelamento cooperativo: a operação atômica já iniciada termina antes da limpeza; casos pendentes recebem NAO_EXECUTADO. O JSON distingue PASS, FAIL, WARN, BLOQUEADO e NAO_EXECUTADO, natureza, módulo, tempo e métricas. Não inclui UUID de pessoa, resultados individuais, senha ou caminhos escolhidos. Heap e quota são estimativas do navegador, não memória total/disco físico. O renderizador PDF HOM35 e fonte incorporada são idênticos à r11.
+
+Teste da central: `python3 test/diagnostico_browser.py` após `npm run build`; usa Chromium real, exporta os modos, verifica cancelamento e ausência de alteração no cofre do ambiente de teste.

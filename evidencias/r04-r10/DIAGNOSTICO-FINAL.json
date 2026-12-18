@@ -1,0 +1,740 @@
+{
+  "projeto": "EvoluForce 2.0",
+  "versao": "2.0.0-beta.1-r10",
+  "data": "2026-12-18T10:28:29.567150-03:00",
+  "status": "GO_INSPECAO_COM_DADOS_FICTICIOS",
+  "producao": "NO_GO",
+  "publicado": false,
+  "base": {
+    "arquivo": "EvoluForce-2.0-beta.1-r03-FONTE.zip",
+    "sha256": "fe281bacea4a4c5e50aa4b59bc5eb55f8e01bb11797e51bbc59f1ab236c58c79"
+  },
+  "navegacao": [
+    "Início",
+    "Avaliados",
+    "Resultados",
+    "Relatórios",
+    "Ajustes"
+  ],
+  "revisoes": {
+    "r04": {
+      "browser": {
+        "codigo_saida": 0,
+        "resultado": {
+          "pass": 35,
+          "checks": [
+            "axe WCAG 2.1 AA: Cofre",
+            "Banco IndexedDB nativo inicializado e cofre criado",
+            "axe WCAG 2.1 AA: Início",
+            "Cadastro salvo somente após confirmação",
+            "axe WCAG 2.1 AA: Perfil",
+            "axe WCAG 2.1 AA: Coleta funcional",
+            "Rascunho com decimal negativo salvo",
+            "Senha errada rejeitada e rascunho recuperado; conclusão transacional",
+            "Download PDF real contém medida original",
+            "Revisão histórica preserva avaliação original",
+            "Filtro longitudinal por avaliado e PDF de evolução com gráfico",
+            "axe WCAG 2.1 AA: Resultados",
+            "Concorrência entre abas rejeitada; homônimo independente",
+            "axe WCAG 2.1 AA: Ajustes em tema escuro/oceano",
+            "Cadastro e edição de equipamento nativo",
+            "Backup cifrado exportado e tema alterado",
+            "Restauração idempotente nativa por arquivo",
+            "Reabertura offline em Chromium com armazenamento persistente",
+            "Layout inicial sem rolagem horizontal: 360px",
+            "Layout inicial sem rolagem horizontal: 768px",
+            "Layout inicial sem rolagem horizontal: 1280px",
+            "Todos os destinos sem rolagem horizontal: 360px",
+            "Todos os destinos sem rolagem horizontal: 768px",
+            "Todos os destinos sem rolagem horizontal: 1280px",
+            "axe WCAG 2.1 AA: Ajustes claro/original",
+            "axe WCAG 2.1 AA: Ajustes claro/oceano",
+            "axe WCAG 2.1 AA: Ajustes claro/esmeralda",
+            "axe WCAG 2.1 AA: Ajustes claro/grafite",
+            "axe WCAG 2.1 AA: Ajustes claro/ameixa",
+            "axe WCAG 2.1 AA: Ajustes escuro/original",
+            "axe WCAG 2.1 AA: Ajustes escuro/oceano",
+            "axe WCAG 2.1 AA: Ajustes escuro/esmeralda",
+            "axe WCAG 2.1 AA: Ajustes escuro/grafite",
+            "axe WCAG 2.1 AA: Ajustes escuro/ameixa",
+            "Sem exceções JavaScript não tratadas no fluxo"
+          ]
+        },
+        "sha256": "fb9ff2474b11c1fcc1867a525bc5681af0a7d7e0621f6d4e5223d5603118c525"
+      },
+      "check": {
+        "codigo_saida": 0,
+        "resultado": {},
+        "sha256": "9a76220d0e37a98a3d12a8c15cbc912b0fa66a12da6e0ad7bfb1d73d0fe25a98"
+      },
+      "muscular": {
+        "codigo_saida": 0,
+        "resultado": {
+          "pass": 7,
+          "checks": [
+            "Cadastro de dois instrumentos distintos",
+            "axe WCAG 2.1 AA: Preensão no celular",
+            "Preensão válida concluída; valor fora do limite rejeitado",
+            "PDF contém pico e média de preensão",
+            "axe WCAG 2.1 AA: Força inferior experimental no celular",
+            "Força inferior não validada bloqueada na conclusão e rascunho recuperado do IndexedDB",
+            "Sem exceções JavaScript"
+          ]
+        },
+        "sha256": "b0355b558fd507f51bdb7e5eee23965ccd10625310769f324973d596856d3c06"
+      }
+    },
+    "r05": {
+      "browser": {
+        "codigo_saida": 0,
+        "resultado": {
+          "pass": 35,
+          "checks": [
+            "axe WCAG 2.1 AA: Cofre",
+            "Banco IndexedDB nativo inicializado e cofre criado",
+            "axe WCAG 2.1 AA: Início",
+            "Cadastro salvo somente após confirmação",
+            "axe WCAG 2.1 AA: Perfil",
+            "axe WCAG 2.1 AA: Coleta funcional",
+            "Rascunho com decimal negativo salvo",
+            "Senha errada rejeitada e rascunho recuperado; conclusão transacional",
+            "Download PDF real contém medida original",
+            "Revisão histórica preserva avaliação original",
+            "Filtro longitudinal por avaliado e PDF de evolução com gráfico",
+            "axe WCAG 2.1 AA: Resultados",
+            "Concorrência entre abas rejeitada; homônimo independente",
+            "axe WCAG 2.1 AA: Ajustes em tema escuro/oceano",
+            "Cadastro e edição de equipamento nativo",
+            "Backup cifrado exportado e tema alterado",
+            "Restauração idempotente nativa por arquivo",
+            "Reabertura offline em Chromium com armazenamento persistente",
+            "Layout inicial sem rolagem horizontal: 360px",
+            "Layout inicial sem rolagem horizontal: 768px",
+            "Layout inicial sem rolagem horizontal: 1280px",
+            "Todos os destinos sem rolagem horizontal: 360px",
+            "Todos os destinos sem rolagem horizontal: 768px",
+            "Todos os destinos sem rolagem horizontal: 1280px",
+            "axe WCAG 2.1 AA: Ajustes claro/original",
+            "axe WCAG 2.1 AA: Ajustes claro/oceano",
+            "axe WCAG 2.1 AA: Ajustes claro/esmeralda",
+            "axe WCAG 2.1 AA: Ajustes claro/grafite",
+            "axe WCAG 2.1 AA: Ajustes claro/ameixa",
+            "axe WCAG 2.1 AA: Ajustes escuro/original",
+            "axe WCAG 2.1 AA: Ajustes escuro/oceano",
+            "axe WCAG 2.1 AA: Ajustes escuro/esmeralda",
+            "axe WCAG 2.1 AA: Ajustes escuro/grafite",
+            "axe WCAG 2.1 AA: Ajustes escuro/ameixa",
+            "Sem exceções JavaScript não tratadas no fluxo"
+          ]
+        },
+        "sha256": "fb9ff2474b11c1fcc1867a525bc5681af0a7d7e0621f6d4e5223d5603118c525"
+      },
+      "check": {
+        "codigo_saida": 0,
+        "resultado": {},
+        "sha256": "585589b96917e7892ccf694e395ce13ca78484817bbb44b12290d613d1b1b4f7"
+      }
+    },
+    "r06": {
+      "browser": {
+        "codigo_saida": 0,
+        "resultado": {
+          "pass": 35,
+          "checks": [
+            "axe WCAG 2.1 AA: Cofre",
+            "Banco IndexedDB nativo inicializado e cofre criado",
+            "axe WCAG 2.1 AA: Início",
+            "Cadastro salvo somente após confirmação",
+            "axe WCAG 2.1 AA: Perfil",
+            "axe WCAG 2.1 AA: Coleta funcional",
+            "Rascunho com decimal negativo salvo",
+            "Senha errada rejeitada e rascunho recuperado; conclusão transacional",
+            "Download PDF real contém medida original",
+            "Revisão histórica preserva avaliação original",
+            "Filtro longitudinal por avaliado e PDF de evolução com gráfico",
+            "axe WCAG 2.1 AA: Resultados",
+            "Concorrência entre abas rejeitada; homônimo independente",
+            "axe WCAG 2.1 AA: Ajustes em tema escuro/oceano",
+            "Cadastro e edição de equipamento nativo",
+            "Backup cifrado exportado e tema alterado",
+            "Restauração idempotente nativa por arquivo",
+            "Reabertura offline em Chromium com armazenamento persistente",
+            "Layout inicial sem rolagem horizontal: 360px",
+            "Layout inicial sem rolagem horizontal: 768px",
+            "Layout inicial sem rolagem horizontal: 1280px",
+            "Todos os destinos sem rolagem horizontal: 360px",
+            "Todos os destinos sem rolagem horizontal: 768px",
+            "Todos os destinos sem rolagem horizontal: 1280px",
+            "axe WCAG 2.1 AA: Ajustes claro/original",
+            "axe WCAG 2.1 AA: Ajustes claro/oceano",
+            "axe WCAG 2.1 AA: Ajustes claro/esmeralda",
+            "axe WCAG 2.1 AA: Ajustes claro/grafite",
+            "axe WCAG 2.1 AA: Ajustes claro/ameixa",
+            "axe WCAG 2.1 AA: Ajustes escuro/original",
+            "axe WCAG 2.1 AA: Ajustes escuro/oceano",
+            "axe WCAG 2.1 AA: Ajustes escuro/esmeralda",
+            "axe WCAG 2.1 AA: Ajustes escuro/grafite",
+            "axe WCAG 2.1 AA: Ajustes escuro/ameixa",
+            "Sem exceções JavaScript não tratadas no fluxo"
+          ]
+        },
+        "sha256": "fb9ff2474b11c1fcc1867a525bc5681af0a7d7e0621f6d4e5223d5603118c525"
+      },
+      "check": {
+        "codigo_saida": 0,
+        "resultado": {},
+        "sha256": "fcd98f623ea5601078a15ff2af81f4050f7eab65256f84551d17a2b8077a6a4f"
+      }
+    },
+    "r07": {
+      "browser": {
+        "codigo_saida": 0,
+        "resultado": {
+          "pass": 41,
+          "checks": [
+            "axe WCAG 2.1 AA: Cofre",
+            "Banco IndexedDB nativo inicializado e cofre criado",
+            "axe WCAG 2.1 AA: Início",
+            "Cadastro salvo somente após confirmação",
+            "axe WCAG 2.1 AA: Perfil",
+            "axe WCAG 2.1 AA: Coleta funcional",
+            "Rascunho com decimal negativo salvo",
+            "Senha errada rejeitada e rascunho recuperado; conclusão transacional",
+            "Download PDF real contém medida original",
+            "Revisão histórica preserva avaliação original",
+            "Filtro longitudinal por avaliado e PDF de evolução com gráfico",
+            "axe WCAG 2.1 AA: Resultados",
+            "Concorrência entre abas rejeitada; homônimo independente",
+            "axe WCAG 2.1 AA: Ajustes em tema escuro/oceano",
+            "Cadastro e edição de equipamento nativo",
+            "Backup cifrado exportado e tema alterado",
+            "Restauração idempotente nativa por arquivo",
+            "Reabertura offline em Chromium com armazenamento persistente",
+            "Layout inicial sem rolagem horizontal: 320px",
+            "Layout inicial sem rolagem horizontal: 360px",
+            "Layout inicial sem rolagem horizontal: 768px",
+            "Layout inicial sem rolagem horizontal: 1024px",
+            "Layout inicial sem rolagem horizontal: 1280px",
+            "Layout inicial sem rolagem horizontal: 1920px",
+            "Todos os destinos sem rolagem horizontal: 320px",
+            "Todos os destinos sem rolagem horizontal: 360px",
+            "Todos os destinos sem rolagem horizontal: 768px",
+            "Todos os destinos sem rolagem horizontal: 1024px",
+            "Todos os destinos sem rolagem horizontal: 1280px",
+            "Todos os destinos sem rolagem horizontal: 1920px",
+            "axe WCAG 2.1 AA: Ajustes claro/original",
+            "axe WCAG 2.1 AA: Ajustes claro/oceano",
+            "axe WCAG 2.1 AA: Ajustes claro/esmeralda",
+            "axe WCAG 2.1 AA: Ajustes claro/grafite",
+            "axe WCAG 2.1 AA: Ajustes claro/ameixa",
+            "axe WCAG 2.1 AA: Ajustes escuro/original",
+            "axe WCAG 2.1 AA: Ajustes escuro/oceano",
+            "axe WCAG 2.1 AA: Ajustes escuro/esmeralda",
+            "axe WCAG 2.1 AA: Ajustes escuro/grafite",
+            "axe WCAG 2.1 AA: Ajustes escuro/ameixa",
+            "Sem exceções JavaScript não tratadas no fluxo"
+          ]
+        },
+        "sha256": "163408483bbf916238d5765c4bc786f9be4eabde38bb147a7295c67cd0ad0b81"
+      },
+      "check": {
+        "codigo_saida": 0,
+        "resultado": {},
+        "sha256": "3cd0ace93199d43ba4fdfec36aedf0061d42c8d1c8423482632bb5841457fdb4"
+      }
+    },
+    "r08": {
+      "browser-tentativa-ambiente": {
+        "codigo_saida": null,
+        "resultado": {},
+        "sha256": "e0e7f13550948587d18a659881ef7053eb204c2bd1656fd29ecb393cb34c9117"
+      },
+      "browser": {
+        "codigo_saida": 0,
+        "resultado": {
+          "pass": 41,
+          "checks": [
+            "axe WCAG 2.1 AA: Cofre",
+            "Banco IndexedDB nativo inicializado e cofre criado",
+            "axe WCAG 2.1 AA: Início",
+            "Cadastro salvo somente após confirmação",
+            "axe WCAG 2.1 AA: Perfil",
+            "axe WCAG 2.1 AA: Coleta funcional",
+            "Rascunho com decimal negativo salvo",
+            "Senha errada rejeitada e rascunho recuperado; conclusão transacional",
+            "Download PDF real contém medida original",
+            "Revisão histórica preserva avaliação original",
+            "Filtro longitudinal por avaliado e PDF de evolução com gráfico",
+            "axe WCAG 2.1 AA: Resultados",
+            "Concorrência entre abas rejeitada; homônimo independente",
+            "axe WCAG 2.1 AA: Ajustes em tema escuro/oceano",
+            "Cadastro e edição de equipamento nativo",
+            "Backup cifrado exportado e tema alterado",
+            "Restauração idempotente nativa por arquivo",
+            "Reabertura offline em Chromium com armazenamento persistente",
+            "Layout inicial sem rolagem horizontal: 320px",
+            "Layout inicial sem rolagem horizontal: 360px",
+            "Layout inicial sem rolagem horizontal: 768px",
+            "Layout inicial sem rolagem horizontal: 1024px",
+            "Layout inicial sem rolagem horizontal: 1280px",
+            "Layout inicial sem rolagem horizontal: 1920px",
+            "Todos os destinos sem rolagem horizontal: 320px",
+            "Todos os destinos sem rolagem horizontal: 360px",
+            "Todos os destinos sem rolagem horizontal: 768px",
+            "Todos os destinos sem rolagem horizontal: 1024px",
+            "Todos os destinos sem rolagem horizontal: 1280px",
+            "Todos os destinos sem rolagem horizontal: 1920px",
+            "axe WCAG 2.1 AA: Ajustes claro/original",
+            "axe WCAG 2.1 AA: Ajustes claro/oceano",
+            "axe WCAG 2.1 AA: Ajustes claro/esmeralda",
+            "axe WCAG 2.1 AA: Ajustes claro/grafite",
+            "axe WCAG 2.1 AA: Ajustes claro/ameixa",
+            "axe WCAG 2.1 AA: Ajustes escuro/original",
+            "axe WCAG 2.1 AA: Ajustes escuro/oceano",
+            "axe WCAG 2.1 AA: Ajustes escuro/esmeralda",
+            "axe WCAG 2.1 AA: Ajustes escuro/grafite",
+            "axe WCAG 2.1 AA: Ajustes escuro/ameixa",
+            "Sem exceções JavaScript não tratadas no fluxo"
+          ]
+        },
+        "sha256": "163408483bbf916238d5765c4bc786f9be4eabde38bb147a7295c67cd0ad0b81"
+      },
+      "check": {
+        "codigo_saida": 0,
+        "resultado": {},
+        "sha256": "015b852f783c3059790f9f4bef1e051dfbeb5b471c0389de05ece13a7ad5d617"
+      },
+      "fonte": {
+        "codigo_saida": null,
+        "resultado": {},
+        "sha256": "83b6a787791ae2b85ecf2873988c317e8cf6804dc23820f3041eebe73d21c14f"
+      }
+    },
+    "r09": {
+      "browser": {
+        "codigo_saida": 0,
+        "resultado": {
+          "pass": 41,
+          "checks": [
+            "axe WCAG 2.1 AA: Cofre",
+            "Banco IndexedDB nativo inicializado e cofre criado",
+            "axe WCAG 2.1 AA: Início",
+            "Cadastro salvo somente após confirmação",
+            "axe WCAG 2.1 AA: Perfil",
+            "axe WCAG 2.1 AA: Coleta funcional",
+            "Rascunho com decimal negativo salvo",
+            "Senha errada rejeitada e rascunho recuperado; conclusão transacional",
+            "Download PDF real contém medida original",
+            "Revisão histórica preserva avaliação original",
+            "Filtro longitudinal por avaliado e PDF de evolução com gráfico",
+            "axe WCAG 2.1 AA: Resultados",
+            "Concorrência entre abas rejeitada; homônimo independente",
+            "axe WCAG 2.1 AA: Ajustes em tema escuro/oceano",
+            "Cadastro e edição de equipamento nativo",
+            "Backup cifrado exportado e tema alterado",
+            "Restauração idempotente nativa por arquivo",
+            "Reabertura offline em Chromium com armazenamento persistente",
+            "Layout inicial sem rolagem horizontal: 320px",
+            "Layout inicial sem rolagem horizontal: 360px",
+            "Layout inicial sem rolagem horizontal: 768px",
+            "Layout inicial sem rolagem horizontal: 1024px",
+            "Layout inicial sem rolagem horizontal: 1280px",
+            "Layout inicial sem rolagem horizontal: 1920px",
+            "Todos os destinos sem rolagem horizontal: 320px",
+            "Todos os destinos sem rolagem horizontal: 360px",
+            "Todos os destinos sem rolagem horizontal: 768px",
+            "Todos os destinos sem rolagem horizontal: 1024px",
+            "Todos os destinos sem rolagem horizontal: 1280px",
+            "Todos os destinos sem rolagem horizontal: 1920px",
+            "axe WCAG 2.1 AA: Ajustes claro/original",
+            "axe WCAG 2.1 AA: Ajustes claro/oceano",
+            "axe WCAG 2.1 AA: Ajustes claro/esmeralda",
+            "axe WCAG 2.1 AA: Ajustes claro/grafite",
+            "axe WCAG 2.1 AA: Ajustes claro/ameixa",
+            "axe WCAG 2.1 AA: Ajustes escuro/original",
+            "axe WCAG 2.1 AA: Ajustes escuro/oceano",
+            "axe WCAG 2.1 AA: Ajustes escuro/esmeralda",
+            "axe WCAG 2.1 AA: Ajustes escuro/grafite",
+            "axe WCAG 2.1 AA: Ajustes escuro/ameixa",
+            "Sem exceções JavaScript não tratadas no fluxo"
+          ]
+        },
+        "sha256": "163408483bbf916238d5765c4bc786f9be4eabde38bb147a7295c67cd0ad0b81"
+      },
+      "check": {
+        "codigo_saida": 0,
+        "resultado": {},
+        "sha256": "a11699dab193a3652f2b37624e6e1bba9c64ee94cb25ca2c6df878c2a3f7a89d"
+      }
+    },
+    "r10": {
+      "autosave": {
+        "codigo_saida": 0,
+        "resultado": {
+          "pass": 3,
+          "checks": [
+            "Primeiro commit automático",
+            "Valor inválido não substitui último commit",
+            "Reabertura recupera último commit e conclusão sem duplicar sessão"
+          ]
+        },
+        "sha256": "a6483429f002f1f192eb959fb70de509aade891aec76bff0d95263b4ee2be31d"
+      },
+      "bilateral": {
+        "codigo_saida": 0,
+        "resultado": {
+          "pass": 9,
+          "checks": [
+            "Cadastro de dois instrumentos distintos",
+            "axe WCAG 2.1 AA: Preensão no celular",
+            "Comparação bilateral de picos na revisão",
+            "Bloqueio de comparação por configuração divergente",
+            "Preensão válida concluída; valor fora do limite rejeitado",
+            "PDF contém pico e média de preensão",
+            "axe WCAG 2.1 AA: Força inferior experimental no celular",
+            "Força inferior não validada bloqueada na conclusão e rascunho recuperado do IndexedDB",
+            "Sem exceções JavaScript"
+          ]
+        },
+        "sha256": "58ac26ffee086ab83cea67a226504aff1d5ca48d6e221c489e211444b10e4858"
+      },
+      "browser": {
+        "codigo_saida": 0,
+        "resultado": {
+          "pass": 41,
+          "checks": [
+            "axe WCAG 2.1 AA: Cofre",
+            "Banco IndexedDB nativo inicializado e cofre criado",
+            "axe WCAG 2.1 AA: Início",
+            "Cadastro salvo somente após confirmação",
+            "axe WCAG 2.1 AA: Perfil",
+            "axe WCAG 2.1 AA: Coleta funcional",
+            "Rascunho com decimal negativo salvo",
+            "Senha errada rejeitada e rascunho recuperado; conclusão transacional",
+            "Download PDF real contém medida original",
+            "Revisão histórica preserva avaliação original",
+            "Filtro longitudinal por avaliado e PDF de evolução com gráfico",
+            "axe WCAG 2.1 AA: Resultados",
+            "Concorrência entre abas rejeitada; homônimo independente",
+            "axe WCAG 2.1 AA: Ajustes em tema escuro/oceano",
+            "Cadastro e edição de equipamento nativo",
+            "Backup cifrado exportado e tema alterado",
+            "Restauração idempotente nativa por arquivo",
+            "Reabertura offline em Chromium com armazenamento persistente",
+            "Layout inicial sem rolagem horizontal: 320px",
+            "Layout inicial sem rolagem horizontal: 360px",
+            "Layout inicial sem rolagem horizontal: 768px",
+            "Layout inicial sem rolagem horizontal: 1024px",
+            "Layout inicial sem rolagem horizontal: 1280px",
+            "Layout inicial sem rolagem horizontal: 1920px",
+            "Todos os cinco destinos sem rolagem horizontal: 320px",
+            "Todos os cinco destinos sem rolagem horizontal: 360px",
+            "Todos os cinco destinos sem rolagem horizontal: 768px",
+            "Todos os cinco destinos sem rolagem horizontal: 1024px",
+            "Todos os cinco destinos sem rolagem horizontal: 1280px",
+            "Todos os cinco destinos sem rolagem horizontal: 1920px",
+            "axe WCAG 2.1 AA: Ajustes claro/original",
+            "axe WCAG 2.1 AA: Ajustes claro/oceano",
+            "axe WCAG 2.1 AA: Ajustes claro/esmeralda",
+            "axe WCAG 2.1 AA: Ajustes claro/grafite",
+            "axe WCAG 2.1 AA: Ajustes claro/ameixa",
+            "axe WCAG 2.1 AA: Ajustes escuro/original",
+            "axe WCAG 2.1 AA: Ajustes escuro/oceano",
+            "axe WCAG 2.1 AA: Ajustes escuro/esmeralda",
+            "axe WCAG 2.1 AA: Ajustes escuro/grafite",
+            "axe WCAG 2.1 AA: Ajustes escuro/ameixa",
+            "Sem exceções JavaScript não tratadas no fluxo"
+          ]
+        },
+        "sha256": "12fe8304654d60bed14261988dfcab4a1ef06a567c88e2dcb16e88910624168f"
+      },
+      "check": {
+        "codigo_saida": 0,
+        "resultado": {},
+        "sha256": "71824913541e66e2ef55e56f82fc7b28a67e8840ac1d4f8572eb98eaa72b824c"
+      },
+      "html-browser": {
+        "codigo_saida": 0,
+        "resultado": {
+          "pass": 43,
+          "checks": [
+            "Aviso de inspeção e criptografia disponíveis no arquivo local",
+            "axe WCAG 2.1 AA: Cofre",
+            "Banco IndexedDB nativo inicializado e cofre criado",
+            "axe WCAG 2.1 AA: Início",
+            "Cadastro salvo somente após confirmação",
+            "axe WCAG 2.1 AA: Perfil",
+            "axe WCAG 2.1 AA: Coleta funcional",
+            "Rascunho com decimal negativo salvo",
+            "Senha errada rejeitada e rascunho recuperado; conclusão transacional",
+            "Download PDF real contém medida original",
+            "Revisão histórica preserva avaliação original",
+            "Filtro longitudinal por avaliado e PDF de evolução com gráfico",
+            "axe WCAG 2.1 AA: Resultados",
+            "Concorrência entre abas rejeitada; homônimo independente",
+            "axe WCAG 2.1 AA: Ajustes em tema escuro/oceano",
+            "Cadastro e edição de equipamento nativo",
+            "Backup cifrado exportado e tema alterado",
+            "Restauração idempotente nativa por arquivo",
+            "Banco isolado, sem service worker e sem requisições externas",
+            "Reabertura offline do arquivo local",
+            "Layout inicial sem rolagem horizontal: 320px",
+            "Layout inicial sem rolagem horizontal: 360px",
+            "Layout inicial sem rolagem horizontal: 768px",
+            "Layout inicial sem rolagem horizontal: 1024px",
+            "Layout inicial sem rolagem horizontal: 1280px",
+            "Layout inicial sem rolagem horizontal: 1920px",
+            "Todos os cinco destinos sem rolagem horizontal: 320px",
+            "Todos os cinco destinos sem rolagem horizontal: 360px",
+            "Todos os cinco destinos sem rolagem horizontal: 768px",
+            "Todos os cinco destinos sem rolagem horizontal: 1024px",
+            "Todos os cinco destinos sem rolagem horizontal: 1280px",
+            "Todos os cinco destinos sem rolagem horizontal: 1920px",
+            "axe WCAG 2.1 AA: Ajustes claro/original",
+            "axe WCAG 2.1 AA: Ajustes claro/oceano",
+            "axe WCAG 2.1 AA: Ajustes claro/esmeralda",
+            "axe WCAG 2.1 AA: Ajustes claro/grafite",
+            "axe WCAG 2.1 AA: Ajustes claro/ameixa",
+            "axe WCAG 2.1 AA: Ajustes escuro/original",
+            "axe WCAG 2.1 AA: Ajustes escuro/oceano",
+            "axe WCAG 2.1 AA: Ajustes escuro/esmeralda",
+            "axe WCAG 2.1 AA: Ajustes escuro/grafite",
+            "axe WCAG 2.1 AA: Ajustes escuro/ameixa",
+            "Sem exceções JavaScript não tratadas no fluxo"
+          ]
+        },
+        "sha256": "b3ec1ad703db823ac8063e729747453e3d4429ffddb6f56744e51be7d226f90a"
+      },
+      "html-misto": {
+        "codigo_saida": 0,
+        "resultado": {
+          "estado": "PASS",
+          "avaliados": 1000,
+          "sessoes": 2000,
+          "registros": 3000,
+          "gravacao_ms": 449,
+          "reabertura_ms": 288,
+          "integridade": "PASS"
+        },
+        "sha256": "b4bff0bd099139ba5dd031420f1e0affc2be69a19e26afbf2e2dcd72c6cf009b"
+      },
+      "html-muscular": {
+        "codigo_saida": 0,
+        "resultado": {
+          "pass": 7,
+          "checks": [
+            "Cadastro de dois instrumentos distintos",
+            "axe WCAG 2.1 AA: Preensão no celular",
+            "Preensão válida concluída; valor fora do limite rejeitado",
+            "PDF contém pico e média de preensão",
+            "axe WCAG 2.1 AA: Força inferior experimental no celular",
+            "Força inferior não validada bloqueada na conclusão e rascunho recuperado do IndexedDB",
+            "Sem exceções JavaScript"
+          ]
+        },
+        "sha256": "b0355b558fd507f51bdb7e5eee23965ccd10625310769f324973d596856d3c06"
+      },
+      "html-pastas": {
+        "codigo_saida": 0,
+        "resultado": {
+          "pass": 8,
+          "checks": [
+            "Pastas distintas configuradas por gesto explícito",
+            "Conclusão gera backup cifrado confirmado na pasta externa simulada",
+            "PDF real confirmado em pasta diferente",
+            "Backup manual possui nome único, sem sobrescrever o automático",
+            "Backup externo automático autenticado e restaurável",
+            "Permissão recusada e falha de escrita não são anunciadas como sucesso",
+            "Alternativa de download real e link manual persistente",
+            "Bloqueio descarta pastas e autorização de cópia"
+          ]
+        },
+        "sha256": "bc7b0d250a3c572bf39c07f1aab4d625693cefa5f0a444643945ca707ddb438f"
+      },
+      "html-relatorios": {
+        "codigo_saida": 0,
+        "resultado": {
+          "pass": 9,
+          "checks": [
+            "Atalho no início e estado vazio",
+            "Completo: PDF íntegro, UUID do homônimo correto e medida original",
+            "Executivo com conteúdo resumido",
+            "Troca de homônimo limpa prévia e seleção; sem mistura",
+            "Período gera estatística e gráfico; intervalo invertido bloqueado",
+            "Período filtra datas e ausência não gera PDF",
+            "Sem rolagem horizontal a 320/360/768/1280 px",
+            "Central PDF: acessibilidade automática WCAG 2.1 AA",
+            "Sem exceção JavaScript"
+          ]
+        },
+        "sha256": "f2ab29a82632e48b8ee15d70690df59b4b252b1e0b4b53d9f2db633f3d2cc979"
+      },
+      "muscular": {
+        "codigo_saida": 0,
+        "resultado": {
+          "pass": 7,
+          "checks": [
+            "Cadastro de dois instrumentos distintos",
+            "axe WCAG 2.1 AA: Preensão no celular",
+            "Preensão válida concluída; valor fora do limite rejeitado",
+            "PDF contém pico e média de preensão",
+            "axe WCAG 2.1 AA: Força inferior experimental no celular",
+            "Força inferior não validada bloqueada na conclusão e rascunho recuperado do IndexedDB",
+            "Sem exceções JavaScript"
+          ]
+        },
+        "sha256": "b0355b558fd507f51bdb7e5eee23965ccd10625310769f324973d596856d3c06"
+      },
+      "pendencias": {
+        "codigo_saida": 0,
+        "resultado": {
+          "pass": 8,
+          "checks": [
+            "axe WCAG 2.1 AA: Histórico equipamento mobile",
+            "Histórico de edições persistido e acessível",
+            "Diagnóstico de integridade real sem vazamento",
+            "Painel de dispositivo informa modo e persistência sem alegar instalação",
+            "axe WCAG 2.1 AA: SFT experimental mobile",
+            "Classe experimental somente em protocolo permitido",
+            "PDF experimental preserva ressalvas e bloqueios",
+            "PWA reabre offline com banco preservado"
+          ]
+        },
+        "sha256": "26d7d1fa57df7264d842f3ef7dc471a488ffbf8861de6637c6fbf33246c765b7"
+      },
+      "pwa-update": {
+        "codigo_saida": 0,
+        "resultado": {
+          "estado": "PASS",
+          "nome": "atualização aguardou ação explícita e preservou cadastro"
+        },
+        "sha256": "01e9ac71d5dbb0e360a3331e3954ac9a2b86f7964fa6695a5d27e5e370566313"
+      },
+      "revisao": {
+        "codigo_saida": 0,
+        "resultado": {
+          "pass": 8,
+          "checks": [
+            "Primeiro commit automático",
+            "Valor inválido não substitui último commit",
+            "Reabertura recupera último commit e conclusão sem duplicar sessão",
+            "Revisão descartada não invalida resultado original",
+            "Resultado anterior permanece disponível",
+            "axe WCAG 2.1 AA: Diagnóstico com resultados",
+            "Exportação diagnóstica correta e sem dados do avaliado",
+            "Navegação por teclado com foco no título de destino"
+          ]
+        },
+        "sha256": "4712edfa9a1917f44c4d57efa1d33f49478b2ad0da884036d18690137de22443"
+      },
+      "stress": {
+        "codigo_saida": 0,
+        "resultado": {
+          "pass": 6,
+          "bloqueado": 1,
+          "resultados": [
+            {
+              "n": 100,
+              "estado": "PASS",
+              "restauracao_ms": 26,
+              "reabertura_ms": 90
+            },
+            {
+              "n": 1000,
+              "estado": "PASS",
+              "restauracao_ms": 202,
+              "reabertura_ms": 199
+            },
+            {
+              "n": 10000,
+              "estado": "PASS",
+              "restauracao_ms": 1605,
+              "reabertura_ms": 769
+            },
+            {
+              "n": 50000,
+              "estado": "PASS",
+              "restauracao_ms": 7084,
+              "reabertura_ms": 3558
+            },
+            {
+              "estado": "PASS",
+              "nome": "restauração aditiva, snapshot anterior e conflito"
+            },
+            {
+              "nome": "cota real imposta via CDP",
+              "estado": "BLOQUEADO",
+              "quota_informada": 10738376912
+            },
+            {
+              "estado": "PASS",
+              "nome": "estimativa de quota simulada e rollback real por DataError"
+            }
+          ]
+        },
+        "sha256": "5ab8a20a92fe9e159f971a95af24eacec0accf0412695272a1b804d489c93433"
+      }
+    }
+  },
+  "final": {
+    "testes_unitarios": 51,
+    "verificacoes_browser": 151,
+    "suites_browser": 13,
+    "falhas_suites": 0,
+    "eslint": "PASS",
+    "typescript_strict": "PASS",
+    "build": "PASS",
+    "html": {
+      "bytes": 331110,
+      "sha256": "a67157690861210bd6ea13daa79d1aea0ec26c7e4898bafbcdce9577446aaf03"
+    },
+    "fonte_pdf": {
+      "r03_bytes": 172748,
+      "r10_bytes": 144587,
+      "ttf_sha256": "12d362afea8a49e715d305e6f0fd51b1904178592a389fc84261c78d38345920",
+      "resultado": "PASS: TTF, mapas, métricas, licença e exemplo rasterizado idênticos"
+    },
+    "any_ocorrencias": {
+      "r03": 89,
+      "r10": 63,
+      "estado": "PARCIAL"
+    },
+    "resolucoes_px": [
+      320,
+      360,
+      768,
+      1024,
+      1280,
+      1920
+    ]
+  },
+  "bloqueios": [
+    {
+      "nome": "SFT — oito inconsistências históricas e validação de limites/unidades",
+      "estado": "BLOQUEADO",
+      "protecao": "sem classificação ambígua; resultados experimentais apenas sintéticos"
+    },
+    {
+      "nome": "Validação física e científica do equipamento e protocolo",
+      "estado": "BLOQUEADO"
+    },
+    {
+      "nome": "Instalação/reabertura física em Android e Windows",
+      "estado": "NAO_EXECUTADO"
+    },
+    {
+      "nome": "Seletor nativo de pastas e permissões reais",
+      "estado": "NAO_EXECUTADO",
+      "teste": "API simulada em navegador, backup e PDF reais"
+    },
+    {
+      "nome": "Quota física real do dispositivo",
+      "estado": "BLOQUEADO",
+      "teste": "estimativa simulada, rollback nativo DataError"
+    },
+    {
+      "nome": "Remoção completa da tipagem any",
+      "estado": "PARCIAL"
+    }
+  ]
+}

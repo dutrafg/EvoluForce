@@ -1,0 +1,34 @@
+{
+  "name": "evoluforce-2",
+  "version": "2.0.0-beta.1",
+  "private": true,
+  "description": "EvoluForce 2.0 — nova geração offline-first",
+  "scripts": {
+    "test": "node --test test/*.test.cjs",
+    "build": "node scripts/build.cjs",
+    "lint": "eslint src scripts test public/sw.js && node scripts/lint.cjs",
+    "test:browser": "python3 test/browser.py",
+    "check": "npm run lint && npm run typecheck && npm test && npm run build",
+    "typecheck": "tsc --noEmit",
+    "test:stress": "python3 test/stress_browser.py",
+    "test:pwa": "python3 test/pwa_update.py",
+    "test:muscular": "python3 test/muscular_browser.py",
+    "test:autosave": "python3 test/autosave_browser.py",
+    "test:bilateral": "python3 test/bilateral_browser.py",
+    "test:revisao": "python3 test/revisao_browser.py",
+    "test:pendencias": "python3 test/pendencias_browser.py"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@sparticuz/chromium": "158.0.1",
+    "@types/node": "24.19.5",
+    "axe-core": "4.14.1",
+    "eslint": "10.17.0",
+    "fake-indexeddb": "6.2.9",
+    "globals": "17.15.0",
+    "typescript": "5.9.3"
+  }
+}
