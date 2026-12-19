@@ -23,33 +23,40 @@ function downloadLocal(blob,nome){
   a.click();if(!status)setTimeout(()=>URL.revokeObjectURL(url),30000);
 }
 
+// Geração invalida operações cujo relatório foi trocado durante uma gravação externa.
+let geracaoArquivo=0;
 /** Elimina links temporários de arquivos ao trocar relatório ou iniciar nova exportação. */
-function limparDownloads(){root.querySelectorAll('[data-arquivo-temporario]').forEach(n=>n.remove());}
+function limparDownloads(){geracaoArquivo++;root.querySelectorAll('[data-arquivo-temporario]').forEach(n=>n.remove());const status=document.getElementById('status');if(status?.dataset.avisoArquivo){status.hidden=true;delete status.dataset.avisoArquivo;}}
+/** Marca avisos de exportação para que sejam removidos ao trocar a seleção.
+ * @param {string} texto @param {boolean} [erro] */
+function avisarArquivo(texto,erro=false){avisar(texto,erro);const status=document.getElementById('status');if(status)status.dataset.avisoArquivo='true';}
 
 /** Salva na pasta escolhida ou inicia download normal quando nenhuma pasta foi selecionada.
  * @param {BlobPart} dados @param {string} tipo @param {string} nome */
 async function baixar(dados,tipo,nome){
-  limparDownloads();const blob=new Blob([dados],{type:tipo});
+  limparDownloads();const blob=new Blob([dados],{type:tipo}),origem=document.getElementById('status'),geracao=geracaoArquivo;
+  const atual=()=>origem?.isConnected&&geracao===geracaoArquivo;
   const categoria=tipo==='application/pdf'?'pdf':/^evoluforce-(backup|snapshot)-?/.test(nome)?'backup':null;
   estadoApp.exportando++;
   try{
     const salvo=categoria?await destinoExterno.salvar(categoria,blob,nome):null;
-    if(salvo){if(nome==='evoluforce-backup.json')estadoApp.ultimaCopiaExterna=new Date().toISOString();avisar('Arquivo salvo na pasta '+salvo.pasta+': '+salvo.arquivo);return true;}
-    downloadLocal(blob,nome);avisar('Arquivo preparado. Confira o download ou toque em Baixar arquivo.');return true;
-  }catch(e){avisar('Não foi possível gravar na pasta selecionada: '+mensagem(e)+'. Escolha outra pasta ou use o download normal.',true);return false;}finally{estadoApp.exportando--;}
+    if(salvo){if(nome==='evoluforce-backup.json')estadoApp.ultimaCopiaExterna=new Date().toISOString();if(atual())avisarArquivo('Arquivo salvo na pasta '+salvo.pasta+': '+salvo.arquivo);return true;}
+    if(!atual())return false;
+    downloadLocal(blob,nome);avisarArquivo('Arquivo preparado. Confira o download ou toque em Baixar arquivo.');return true;
+  }catch(e){if(atual())avisarArquivo('Não foi possível gravar na pasta selecionada: '+mensagem(e)+'. Escolha outra pasta ou use o download normal.',true);return false;}finally{estadoApp.exportando--;}
 }
 
 /** Copia o cofre cifrado após conclusão, apenas se ativado na sessão pelo usuário.
  * Falha externa nunca invalida a avaliação já confirmada no armazenamento local. */
 async function copiaExternaAposAvaliacao(){
   if(!estadoApp.senhaCopiaExterna||!destinoExterno.nome('backup'))return;
-  const senha=estadoApp.senhaCopiaExterna;estadoApp.exportando++;
+  const senha=estadoApp.senhaCopiaExterna,origem=document.getElementById('status');estadoApp.exportando++;
   try{
     const conteudo=await backup.exportar(estadoApp.repositorio.exportar(),senha);
     if(estadoApp.senhaCopiaExterna!==senha||!destinoExterno.nome('backup'))return;
     const salvo=await destinoExterno.salvar('backup',new Blob([conteudo],{type:'application/json'}),'evoluforce-backup-avaliacao-'+hoje()+'.json');
-    if(salvo){estadoApp.ultimaCopiaExterna=new Date().toISOString();avisar('Avaliação concluída e salva. Cópia externa cifrada confirmada: '+salvo.arquivo);}
-  }catch(e){avisar('Avaliação concluída e salva localmente. A cópia externa falhou: '+mensagem(e)+'. Exporte o backup manualmente.',true);}finally{estadoApp.exportando--;}
+    if(salvo){estadoApp.ultimaCopiaExterna=new Date().toISOString();if(origem?.isConnected)avisar('Avaliação concluída e salva. Cópia externa cifrada confirmada: '+salvo.arquivo);}
+  }catch(e){if(origem?.isConnected)avisar('Avaliação concluída e salva localmente. A cópia externa falhou: '+mensagem(e)+'. Exporte o backup manualmente.',true);}finally{estadoApp.exportando--;}
 }
 
 /** Exibe as pastas da sessão e ações explícitas de concessão ou remoção de acesso. */
@@ -63,7 +70,7 @@ function painelPastas(){
   }
   atualizar();
   if(!destinoExterno.disponivel())painel.prepend(vazio('Seleção direta de pasta não disponível neste navegador. Use Downloads e mova os arquivos pelo gerenciador de arquivos.'));
-  painel.append(estado,auto,vazio('A pasta é escolhida novamente após bloquear/reabrir o cofre. PDFs não são criptografados; backups incluem as avaliações e são cifrados.'),
+  painel.append(estado,auto,vazio('A pasta é escolhida novamente após reiniciar a sessão. PDFs não são criptografados; backups incluem as avaliações e são cifrados.'),
     formulario(async d=>{if(!destinoExterno.nome('backup'))throw Error('Escolha uma pasta para backups primeiro.');if(String(d.senha).length<12)throw Error('Informe uma senha com pelo menos 12 caracteres.');estadoApp.senhaCopiaExterna=String(d.senha);const input=painel.querySelector('input[name=senha]');if(input instanceof HTMLInputElement)input.value='';atualizar();avisar('Cópia automática ativada até reiniciar ou fechar o aplicativo.');},'Ativar cópia após concluir avaliação',campo('senha','Senha da cópia automática','','password',true)),botao('Desativar cópia automática',()=>{estadoApp.senhaCopiaExterna=null;atualizar();}),vazio('Opcional: gera um backup completo e criptografado a cada conclusão. A senha permanece apenas na memória desta sessão.'));
   return painel;
 }

@@ -49,13 +49,13 @@ function seletor(nome,label,atual,opcoes){
  * @param {(dados:Record<string,string>)=>Promise<unknown>} acao @param {string} titulo @param {...Filho} campos */
 function formulario(acao,titulo,...campos){
   const f=el('form',{class:'pilha'},el('div',{class:'formgrade'},...campos),el('button',{type:'submit',class:'botao primario'},titulo));
-  f.addEventListener('submit',async e=>{e.preventDefault();if(estadoApp.executando)return;estadoApp.executando=true;const b=f.querySelector('button');if(!b){estadoApp.executando=false;return;}b.disabled=true;try{await acao(Object.fromEntries([...new FormData(f)].map(([k,v])=>[k,typeof v==='string'?v:v.name])));}catch(err){avisar(mensagem(err),true);}finally{estadoApp.executando=false;b.disabled=false;}});
+  f.addEventListener('submit',async e=>{e.preventDefault();if(estadoApp.executando)return;estadoApp.executando=true;const b=f.querySelector('button');if(!b){estadoApp.executando=false;return;}const dados=Object.fromEntries([...new FormData(f)].map(([k,v])=>[k,typeof v==='string'?v:v.name]));const controles=[...f.querySelectorAll('input,select,textarea,button')].map(n=>/** @type {HTMLInputElement} */(n));const estados=controles.map(c=>c.disabled);controles.forEach(c=>c.disabled=true);f.setAttribute('aria-busy','true');try{await acao(dados);}catch(err){if(f.isConnected)avisar(mensagem(err),true);}finally{estadoApp.executando=false;controles.forEach((c,i)=>c.disabled=estados[i]);f.removeAttribute('aria-busy');}});
   return f;
 }
 
 /** Mensagem de estado anunciada a tecnologias assistivas.
  * @param {string} s @param {boolean} [erro] */
-function avisar(s,erro=false){const n=document.getElementById('status');if(n){n.className='alerta'+(erro?' erro':'');n.textContent=s+(estadoApp.repositorio?.avisoBackup?' '+estadoApp.repositorio.avisoBackup:'');n.hidden=false;}}
+function avisar(s,erro=false){const n=document.getElementById('status');if(n){delete n.dataset.avisoArquivo;n.className='alerta'+(erro?' erro':'');n.textContent=s+(estadoApp.repositorio?.avisoBackup?' '+estadoApp.repositorio.avisoBackup:'');n.hidden=false;}}
 
 /** Informa estado vazio sem criar indicadores decorativos.
  * @param {string} s */

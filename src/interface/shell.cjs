@@ -12,7 +12,7 @@ function avisoInspecao(){return inspecao?el('p',{class:'alerta'},'HTML de inspe�
 
 /** Exibe a tela selecionada, conservando a identidade de navegação.
  * @param {string} rota */
-function ir(rota){if(estadoApp.gravandoColeta){avisar('Aguarde a gravação da avaliação.');return;}if(estadoApp.coletaAlterada&&!confirm('Existem alterações não salvas. Deseja sair da coleta?'))return;if(estadoApp.auditoriaAtiva)estadoApp.cancelarAuditoria=true;estadoApp.coletaAlterada=false;estadoApp.tela=rota;renderizar();}
+function ir(rota){if(estadoApp.repositorio?.ocupado){avisar('Aguarde a operação de armazenamento.');return;}if(estadoApp.gravandoColeta){avisar('Aguarde a gravação da avaliação.');return;}if(estadoApp.coletaAlterada&&!confirm('Existem alterações não salvas. Deseja sair da coleta?'))return;if(estadoApp.auditoriaAtiva)estadoApp.cancelarAuditoria=true;estadoApp.coletaAlterada=false;estadoApp.tela=rota;renderizar();}
 
  /** Encaminha a nova avaliação de forma explícita, sem reutilizar silenciosamente outro cadastro. */
 function iniciarAvaliacao(){

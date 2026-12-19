@@ -1,4 +1,4 @@
-# EvoluForce 2.0 — beta.2-r21
+# EvoluForce 2.0 — beta.2-r30
 
 Reconstrução independente, evolução incremental da alpha.1. Estado: candidata técnica para inspeção com dados fictícios. **NO-GO para produção** até as validações científicas, de dispositivo e profissional.
 
@@ -61,3 +61,7 @@ Somente um HTML de inspeção final r30 foi gerado fora do pacote. Consulte docs
 A central usa somente registros sintéticos e bancos IndexedDB temporários com UUID exclusivo; os bancos, conexões e diretórios OPFS do teste são removidos ao fim. Não lê o cofre de produção nem solicita acesso à pasta pessoal. Rápido: contratos e ambiente; Completo: persistência, recuperação, concorrência, autosave, histórico, backup e PDF; Auditoria: acrescenta identidade/esquema e gravação/reabertura nativas de 100, 1.000, 10.000 e 50.000 registros. Cancelamento cooperativo: a operação atômica já iniciada termina antes da limpeza; casos pendentes recebem NAO_EXECUTADO. O JSON distingue PASS, FAIL, WARN, BLOQUEADO e NAO_EXECUTADO, natureza, módulo, tempo e métricas. Não inclui UUID de pessoa, resultados individuais, senha ou caminhos escolhidos. Heap e quota são estimativas do navegador, não memória total/disco físico. O renderizador PDF HOM35 e fonte incorporada são idênticos à r15; a composição recebe os campos profissionais opcionais.
 
 Teste da central: `python3 test/diagnostico_browser.py` após `npm run build`; usa Chromium real, exporta os modos, verifica cancelamento e ausência de alteração no cofre do ambiente de teste.
+
+## Consolidação beta.2-r22–r30
+
+Consulte [R22–R30](docs/BETA2-R22-R30.md). Pesquisa paginada, consulta individual com projeção leve para contagens, coleta guiada revisada, proteção contra exportações tardias, correção de detecção de atualização PWA e sete cenários adicionais de diagnóstico (53/111/119 verificações).

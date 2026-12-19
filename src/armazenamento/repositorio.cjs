@@ -210,6 +210,11 @@ class Repositorio {
   /** Lista cópias dos registros, nunca referências mutáveis.
    * @param {string} [tipo] */
   listar(tipo){this.chaveAtiva();return [...this.itens.values()].filter(x=>!x.excluido&&(!tipo||x.tipo===tipo)).map(copiar);}
+  /** Copia somente avaliações do UUID solicitado; não expõe objetos internos.
+   * @param {string|null} avaliadoId */
+  listarSessoes(avaliadoId){this.chaveAtiva();return [...this.itens.values()].filter(x=>!x.excluido&&x.tipo==='sessao'&&x.dados.avaliadoId===avaliadoId).map(copiar);}
+  /** Projeção leve para contagens e datas; não copia resultados, notas ou medições. */
+  resumoSessoes(){this.chaveAtiva();return [...this.itens.values()].filter(x=>!x.excluido&&x.tipo==='sessao').map(x=>({id:x.id,excluido:false,dados:{avaliadoId:x.dados.avaliadoId,data:x.dados.data,estado:x.dados.estado,revisaoDe:x.dados.revisaoDe}}));}
   /** @param {string|null} id */
   obter(id){this.chaveAtiva();const r=id?this.itens.get(id):null;return r&&!r.excluido?copiar(r):null;}
   /** Gera identidade sem colidir nem reutilizar tombstones. */

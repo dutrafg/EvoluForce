@@ -109,14 +109,14 @@ function painelPreensao(form,equipamentos,iniciais){
 /** Coleta e revisão. A força é registrada como indicação do visor, sem classificação.
  * @param {string|null} id @param {boolean} [corrigir] @param {boolean} [guiado] */
 function editarSessao(id,corrigir=false,guiado=false){
-  const origem=id?estadoApp.repositorio.obter(id):null,registro=corrigir?null:origem;const d=corrigir&&origem?{...origem.dados,estado:'rascunho',testeIds:{},...(origem.dados.muscular?{muscular:origem.dados.muscular.map((/** @type {any} */ t)=>({...t,id:novoId(),tentativas:t.tentativas.map((/** @type {any} */ a)=>({...a,id:novoId()}))}))}:{}),revisaoDe:origem.id,motivoRevisao:''}:registro?.dados||{avaliadoId:estadoApp.pessoaId,data:hoje(),modelo:'funcional',estado:'rascunho',resultados:{}};
+  const origem=id?estadoApp.repositorio.obter(id):null;if(id&&(!origem||origem.tipo!=='sessao')){avisar('Avaliação não encontrada. Volte ao histórico.',true);return;}const registro=corrigir?null:origem;const d=corrigir&&origem?{...origem.dados,estado:'rascunho',testeIds:{},...(origem.dados.muscular?{muscular:origem.dados.muscular.map((/** @type {any} */ t)=>({...t,id:novoId(),tentativas:t.tentativas.map((/** @type {any} */ a)=>({...a,id:novoId()}))}))}:{}),revisaoDe:origem.id,motivoRevisao:''}:registro?.dados||{avaliadoId:estadoApp.pessoaId,data:hoje(),modelo:'funcional',estado:'rascunho',resultados:{}};
   estadoApp.pessoaId=d.avaliadoId;const pessoa=estadoApp.repositorio.obter(estadoApp.pessoaId);
   if(!pessoa){ir('avaliados');return;}
   estadoApp.tela='coleta';
   if(!registro&&pessoa.dados.arquivado){ir('perfil');avisar('Reative este cadastro para iniciar outra avaliação.',true);return;}
   if(registro&&d.estado!=='rascunho'){
     const linhas=linhasRelatorio(pessoa,registro,false,profissional());
-    area('Avaliação',card(pessoa.dados.nome,linhas.map(x=>el('p',{},x)),el('div',{class:'linha'},botao('PDF completo',()=>baixar(gerarPdf(linhas,undefined,profissionalPdf()),'application/pdf','avaliacao.pdf'),'primario'),botao('PDF executivo',()=>baixar(gerarPdf(linhasRelatorio(pessoa,registro,true,profissional()),undefined,profissionalPdf()),'application/pdf','avaliacao-executiva.pdf')),botao('CSV',()=>baixar(csv(linhas),'text/csv;charset=utf-8','avaliacao.csv')),botao('Voltar ao perfil',()=>ir('perfil')),d.estado==='concluida'&&!superadas(estadoApp.repositorio.listar('sessao')).has(registro.id)&&!estadoApp.repositorio.listar('sessao').some(s=>s.dados.revisaoDe===registro.id&&s.dados.estado!=='descartada')&&botao('Criar revisão',()=>editarSessao(registro.id,true))),
+    area('Avaliação',card(pessoa.dados.nome,linhas.map(x=>el('p',{},x)),el('div',{class:'linha'},botao('PDF completo',()=>baixar(gerarPdf(linhas,undefined,profissionalPdf()),'application/pdf','avaliacao.pdf'),'primario'),botao('PDF executivo',()=>baixar(gerarPdf(linhasRelatorio(pessoa,registro,true,profissional()),undefined,profissionalPdf()),'application/pdf','avaliacao-executiva.pdf')),botao('CSV',()=>baixar(csv(linhas),'text/csv;charset=utf-8','avaliacao.csv')),botao('Voltar ao perfil',()=>ir('perfil')),d.estado==='concluida'&&!superadas(estadoApp.repositorio.listarSessoes(pessoa.id)).has(registro.id)&&!estadoApp.repositorio.listarSessoes(pessoa.id).some(s=>s.dados.revisaoDe===registro.id&&s.dados.estado!=='descartada')&&botao('Criar revisão',()=>editarSessao(registro.id,true))),
       d.estado==='concluida'&&botao('Anular avaliação',async()=>{if(!confirm('Anular esta avaliação? O registro será mantido no histórico.'))return;try{await estadoApp.repositorio.salvar([{...registro,dados:sessao({...d,estado:'anulada'})}]);ir('perfil');avisar('Avaliação anulada.');}catch(e){avisar(mensagem(e),true);}},'perigo')));
     return;
   }
@@ -126,7 +126,7 @@ function editarSessao(id,corrigir=false,guiado=false){
   const sessaoId=registro?.id||estadoApp.repositorio.gerarId(),testeIds={...Object.fromEntries(TESTES.map(t=>[t.id,novoId()])),...d.testeIds};
   const estadoSalvamento=el('p',{class:'estado-salvamento',role:'status'},registro?'Rascunho salvo.':'Salvamento automático após dados válidos.');
   const controles=el('div',{class:'formgrade'},campo('data','Data da avaliação',d.data,'date',true),seletor('modelo','Tipo de avaliação',d.modelo,[['funcional','Funcional'],['observacional','Observacional'],['muscular','Muscular'],['completa','Completa']]),seletor('equipamentoId','Equipamento (quando usado)',d.equipamentoId||'',[['','Não informado'],...equipamentos.map(e=>[e.id,e.dados.nome])]));
-  const registrosAnteriores=estadoApp.repositorio.listar('sessao');
+  const registrosAnteriores=estadoApp.repositorio.listarSessoes(pessoa.id);
   const funcionalidades=el('div',{class:'formgrade'},TESTES.map(t=>{const c=campo(t.id,t.nome+' ('+t.unidade+')',String(d.resultados[t.id]??''));const input=c.querySelector('input');if(input)input.inputMode='decimal';return el('div',{class:'campo-historico'},c,el('small',{'data-anterior':t.id,class:'muted'}));}));
   const resumo=el('div',{class:'pilha'}),preensao=painelPreensao(f,equipamentos,d.muscular??[]);const forcaCard=card('Força',preensao.painel),funcionalCard=card('Funcional',funcionalidades,el('label',{class:'linha'},el('input',{type:'checkbox',name:'sftExperimental',checked:!!d.sftReferencia}),'Simular classificação histórica SFT (somente dados fictícios; não validada)'),painelCronometro(f));
   /** Gera a referência experimental congelada por data, sem inventar categoria. 
@@ -136,8 +136,10 @@ function editarSessao(id,corrigir=false,guiado=false){
     if(d.sftReferencia?.data===v.data)return d.sftReferencia;
     return {versao:'udesc-pdf-v1-experimental',data:String(v.data),idade:idadeEm(pessoa.dados.nascimento,String(v.data)),categoria:pessoa.dados.categoria};
   }
+  // Histórico é imutável nesta coleta; recalcular apenas quando a data mudou.
+  let dataHistorico='',anteriores=anterioresFuncionais(registrosAnteriores,pessoa.id,'',d.revisaoDe||null);
   function revisar(){const v=Object.fromEntries(new FormData(f));
-    const anteriores=anterioresFuncionais(registrosAnteriores,pessoa.id,String(v.data||''),d.revisaoDe||null);
+    if(dataHistorico!==String(v.data||'')){dataHistorico=String(v.data||'');anteriores=anterioresFuncionais(registrosAnteriores,pessoa.id,dataHistorico,d.revisaoDe||null);}
     for(const t of TESTES){const n=funcionalidades.querySelector('[data-anterior="'+t.id+'"]'),a=anteriores.get(t.id);if(n)n.textContent=a?(a.valor===null?'Histórico anterior: múltiplos valores em '+a.data:'Anterior: '+a.valor+' '+t.unidade+' · '+dataBr(a.data)+' (histórico)'):'Sem registro anterior';}
     forcaCard.hidden=!['muscular','completa'].includes(String(v.modelo))&&!preensao.quantidade();funcionalCard.hidden=!['funcional','completa'].includes(String(v.modelo))&&!TESTES.some(t=>v[t.id]);resumo.replaceChildren(el('p',{},'Pessoa: '+pessoa.dados.nome+' · Data: '+dataBr(String(v.data||''))),el('p',{},'Testes preenchidos: '+TESTES.filter(t=>v[t.id]!==''&&v[t.id]!==undefined).length+' de '+TESTES.length),el('p',{class:'muted'},classificacaoSft().texto));
     const erros=TESTES.filter(t=>{try{resultado(t.id,v[t.id]);return false;}catch{return true;}});
@@ -149,7 +151,7 @@ function editarSessao(id,corrigir=false,guiado=false){
   }
   const dadosCard=card('Dados',controles,el('p',{class:'muted'},'Escolha o tipo de avaliação para exibir os testes correspondentes.')),obsCard=card('Observações',d.revisaoDe?campo('motivoRevisao','Motivo da revisão',d.motivoRevisao||'','textarea',true):null,campo('observacoes','Contexto e condições',d.observacoes||'','textarea'),campo('parecer','Parecer profissional',d.parecer||'','textarea'));
   const medidas=el('div',{class:'pilha'},forcaCard,funcionalCard),campos=el('div',{class:'pilha'},dadosCard,medidas,obsCard);
-  const revisao=card('Revisão',resumo,estadoSalvamento,el('div',{class:'linha'},el('button',{class:'botao',type:'submit',value:'rascunho'},'Salvar rascunho'),el('button',{class:'botao primario',type:'submit',value:'concluir'},'Concluir avaliação'),botao('Descartar rascunho',descartar,'perigo')));
+  const revisao=card('Revisão',resumo,el('div',{class:'linha'},el('button',{class:'botao',type:'submit',value:'rascunho'},'Salvar rascunho'),el('button',{class:'botao primario',type:'submit',value:'concluir'},'Concluir avaliação'),botao('Descartar rascunho',descartar,'perigo')));
   const lateral=el('aside',{class:'coleta-resumo','aria-label':'Resumo da avaliação'},revisao);
   let passo=0;const paginas=[dadosCard,medidas,obsCard],legendas=['Dados','Medidas','Revisão'];
   const etapas=legendas.map((nome,i)=>botao((i+1)+'. '+nome,()=>{passo=i;mostrarPasso();}));
@@ -158,8 +160,8 @@ function editarSessao(id,corrigir=false,guiado=false){
   const navegacao=el('div',{class:'linha'},anterior,proxima),trilha=el('div',{class:'passos-coleta','aria-label':'Etapas da avaliação'},...etapas);
   const legenda=el('p',{role:'status',class:'muted'});
   /** Controla somente a visibilidade. Os campos continuam no mesmo formulário e autosave. */
-  function mostrarPasso(){paginas.forEach((p,i)=>p.hidden=guiado&&i!==passo);lateral.hidden=guiado&&passo!==2;trilha.hidden=!guiado;navegacao.hidden=!guiado;modo.textContent=guiado?'Formulário completo':'Modo guiado';legenda.textContent=guiado?'Etapa '+(passo+1)+' de 3 · '+legendas[passo]:'';etapas.forEach((b,i)=>b.setAttribute('aria-current',i===passo?'step':'false'));anterior.disabled=passo===0;proxima.disabled=passo===2;}
-  f.append(el('div',{class:'linha'},modo,botao('Voltar ao perfil',()=>ir('perfil'))),trilha,legenda,el('div',{class:'coleta-layout'},campos,lateral),navegacao);
+  function mostrarPasso(){f.dataset.guiado=String(guiado);f.dataset.etapa=String(passo);paginas.forEach((p,i)=>p.hidden=guiado&&i!==passo);lateral.hidden=guiado&&passo!==2;trilha.hidden=!guiado;navegacao.hidden=!guiado;modo.textContent=guiado?'Formulário completo':'Modo guiado';legenda.textContent=guiado?'Etapa '+(passo+1)+' de 3 · '+legendas[passo]:'';etapas.forEach((b,i)=>b.setAttribute('aria-current',i===passo?'step':'false'));anterior.disabled=passo===0;proxima.disabled=passo===2;}
+  f.append(el('div',{class:'linha'},modo,botao('Voltar ao perfil',()=>ir('perfil'))),trilha,legenda,estadoSalvamento,el('div',{class:'coleta-layout'},campos,lateral),navegacao);
   f.addEventListener('invalid',e=>{if(!guiado)return;const i=paginas.findIndex(p=>e.target instanceof Node&&p.contains(e.target));if(i>=0){passo=i;mostrarPasso();}},true);
   mostrarPasso();
   /** Abandona a edição sem apagar identidades já registradas.
@@ -168,13 +170,13 @@ function editarSessao(id,corrigir=false,guiado=false){
     if(estadoApp.executando||estadoApp.gravandoColeta||!confirm('Descartar este rascunho? O último registro salvo será mantido como descartado, sem entrar nos resultados.'))return;
     autosave.cancelar();
     estadoApp.gravandoColeta=true;estadoApp.executando=true;
-    const controlesForm=[...f.querySelectorAll('input,select,textarea,button')];controlesForm.forEach(c=>{/** @type {HTMLInputElement} */(c).disabled=true;});
+    const controlesForm=[...f.querySelectorAll('input,select,textarea,button')].map(c=>/** @type {HTMLInputElement} */(c)),estados=controlesForm.map(c=>c.disabled);controlesForm.forEach(c=>c.disabled=true);
     let ok=false;
     try{
       if(registroAtual)await estadoApp.repositorio.salvar([{...registroAtual,dados:sessao({...registroAtual.dados,estado:'descartada'})}]);
       estadoApp.coletaAlterada=false;ok=true;
     }catch(e){avisar(mensagem(e),true);}
-    finally{estadoApp.gravandoColeta=false;estadoApp.executando=false;controlesForm.forEach(c=>{/** @type {HTMLInputElement} */(c).disabled=false;});}
+    finally{estadoApp.gravandoColeta=false;estadoApp.executando=false;controlesForm.forEach((c,i)=>c.disabled=estados[i]);}
     if(ok){ir('perfil');avisar('Rascunho descartado.');}
   }
   /** Gera o contrato canônico usando IDs estáveis entre salvamentos.
@@ -198,8 +200,7 @@ function editarSessao(id,corrigir=false,guiado=false){
     try{dados=dadosAtuais(finalizar);}catch(e){estadoSalvamento.textContent=automatico?'Não salvo: '+mensagem(e):'Alterações não salvas.';if(!automatico){avisar(mensagem(e),true);const invalido=f.querySelector('[aria-invalid="true"]');if(invalido instanceof HTMLElement){if(guiado){passo=1;mostrarPasso();}invalido.focus();}}return;}
     if(finalizar&&!confirm('Confirmar conclusão desta avaliação?\nTestes funcionais preenchidos: '+Object.values(dados.resultados).filter(v=>v!==null).length+' de '+TESTES.length+'; testes musculares registrados: '+(dados.muscular?.length||0)+'.\nConfira as medidas e o parecer antes de concluir.')){if(estadoApp.coletaAlterada)agendar();return;}
     estadoApp.gravandoColeta=true;estadoApp.executando=true;
-    const botoes=[...f.querySelectorAll('button')];botoes.forEach(b=>b.disabled=true);
-    if(!automatico)for(const c of f.querySelectorAll('input,select,textarea'))/** @type {HTMLInputElement} */(c).disabled=true;
+    const controlesSalvar=[...f.querySelectorAll(automatico?'button':'input,select,textarea,button')].map(c=>/** @type {HTMLInputElement} */(c)),estados=controlesSalvar.map(c=>c.disabled);controlesSalvar.forEach(c=>c.disabled=true);
     estadoSalvamento.textContent='Salvando…';
     let sair=false;
     try{
@@ -210,7 +211,7 @@ function editarSessao(id,corrigir=false,guiado=false){
       estadoSalvamento.textContent=estadoApp.coletaAlterada?'Alterações aguardando salvamento.':'Rascunho salvo automaticamente.';
       sair=!automatico;
     }catch(e){estadoApp.coletaAlterada=true;estadoSalvamento.textContent=automatico?'Não salvo: '+mensagem(e):'Alterações não salvas.';if(!automatico)avisar(mensagem(e),true);}
-    finally{estadoApp.gravandoColeta=false;estadoApp.executando=false;botoes.forEach(b=>b.disabled=false);if(!automatico)for(const c of f.querySelectorAll('input,select,textarea'))/** @type {HTMLInputElement} */(c).disabled=false;}
+    finally{estadoApp.gravandoColeta=false;estadoApp.executando=false;controlesSalvar.forEach((c,i)=>c.disabled=estados[i]);}
     if(sair){estadoApp.coletaAlterada=false;ir('perfil');avisar(finalizar?'Avaliação concluída e salva.':'Rascunho salvo.');if(finalizar)void copiaExternaAposAvaliacao();}
     else if(alteracoes!==versao&&estadoApp.coletaAlterada)agendar();
   }

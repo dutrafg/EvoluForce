@@ -117,3 +117,13 @@ details>summary{cursor:pointer;min-height:var(--toque);align-content:center;font
 .metrica strong{font-size:1.3rem;font-variant-numeric:tabular-nums}
 input[aria-invalid=true]{outline:2px solid var(--erro,#b91c1c);outline-offset:1px}
 @media(max-width:390px){.passos-coleta{gap:4px}.passos-coleta>.botao{padding-inline:4px;font-size:.85rem}.grade-atalhos{grid-template-columns:1fr}}
+
+/* Consolidação R30: listas extensas, formulário guiado e foco em telas estreitas. */
+.seletor-pesquisa,.seletor-pesquisa .campo,.seletor-paginacao,.card,.texto-registro{min-width:0}
+.seletor-pesquisa select{max-width:100%}
+.seletor-paginacao{flex-wrap:wrap}
+
+form[data-guiado="true"]:not([data-etapa="2"]) .coleta-layout{grid-template-columns:minmax(0,1fr)}
+.cabecalho h1,.texto-registro,.card h2{overflow-wrap:anywhere}
+:where(input,select,textarea)[aria-invalid="true"]{outline:2px solid var(--danger,#bb3030);outline-offset:1px}
+@media(max-width:760px){html{scroll-padding-bottom:calc(90px + env(safe-area-inset-bottom))}.seletor-paginacao .botao{flex:0 0 auto}.cabecalho h1{min-width:0}}

@@ -4,14 +4,15 @@ const {TESTES}=require('../funcional/protocolos.cjs');
 const {media}=require('../cientifico/motor.cjs');
 const {INDICADORES,resumo}=require('../muscular/preensao.cjs');
 /** @typedef {{id:string,excluido:boolean,dados:ReturnType<typeof import('../sessoes/contrato.cjs').sessao>}} RegistroSessao */
-/** Identifica versões substituídas por revisão concluída ou posteriormente anulada.
+ /** @typedef {{id:string,excluido:boolean,dados:{estado:string,revisaoDe?:string|null}}} ResumoSessao */
+ /** Identifica versões substituídas por revisão concluída ou posteriormente anulada.
  * Rascunhos não substituem uma avaliação publicada.
- * @param {RegistroSessao[]} sessoes */
+ * @param {ResumoSessao[]} sessoes */
 function superadas(sessoes){
   return new Set(sessoes.filter(s=>!s.excluido&&s.dados.revisaoDe&&['concluida','anulada'].includes(s.dados.estado)).map(s=>s.dados.revisaoDe));
 }
 /** Filtra registros concluídos que não possuem revisão efetivada.
- * @param {RegistroSessao[]} sessoes */
+ * @template {ResumoSessao} T @param {T[]} sessoes */
 function sessoesAtivas(sessoes){const anteriores=superadas(sessoes);return sessoes.filter(s=>!s.excluido&&s.dados.estado==='concluida'&&!anteriores.has(s.id));}
 /** Filtra por pessoa, período e protocolo com identidade explícita.
  * @param {RegistroSessao[]} sessoes @param {string} avaliadoId @param {string} protocolo @param {string} [inicio] @param {string} [fim] */

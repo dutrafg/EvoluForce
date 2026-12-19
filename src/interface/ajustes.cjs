@@ -70,8 +70,8 @@ function painelAtualizacao(){
   /** @type {ServiceWorkerRegistration|null} */ let registro=null;
   /** Habilita a aplicação apenas quando há uma nova versão aguardando. */
   function sincronizar(){
-    const pendente=registro?.waiting||estadoApp.atualizar;
-    const disponivel=Boolean(pendente&&navigator.serviceWorker?.controller);
+    const pendente=registro?.waiting||null;
+    const disponivel=Boolean(pendente&&navigator.serviceWorker?.controller&&!estadoApp.atualizacaoSolicitada);
     aplicar.disabled=inspecao||!disponivel;
     if(disponivel){estadoApp.atualizar=pendente;estado.textContent='Nova atualização disponível. Salve o trabalho e escolha Aplicar atualização.';}
     return disponivel;
@@ -94,7 +94,7 @@ function painelAtualizacao(){
     verificar.disabled=true;
     estado.textContent='Procurando atualizações…';
     try{
-      registro=await navigator.serviceWorker.getRegistration('./')||await navigator.serviceWorker.register('./sw.js');
+      registro=await navigator.serviceWorker.getRegistration()||await navigator.serviceWorker.register('./sw.js');
       if(sincronizar())return;
       registro.removeEventListener('updatefound',observar);
       registro.addEventListener('updatefound',observar,{once:true});
@@ -106,7 +106,7 @@ function painelAtualizacao(){
     finally{verificar.disabled=false;}
   },'primario');
   const aplicar=botao('Aplicar atualização',()=>{
-    const pendente=registro?.waiting||estadoApp.atualizar;
+    const pendente=registro?.waiting||null;
     if(!pendente){sincronizar();estado.textContent='Nenhuma atualização pronta. Use Verificar atualizações.';return;}
     if(estadoApp.coletaAlterada||estadoApp.gravandoColeta||estadoApp.executando||estadoApp.exportando){
       estado.textContent='Salve e conclua a operação atual antes de aplicar a atualização.';
@@ -122,7 +122,14 @@ function painelAtualizacao(){
   verificar.disabled=inspecao;
   painel.append(el('div',{class:'linha'},verificar,aplicar),estado);
   if(!inspecao&&'serviceWorker'in navigator){
-    void navigator.serviceWorker.getRegistration('./').then(r=>{if(painel.isConnected){registro=r||null;sincronizar();}}).catch(()=>{});
+    // A instalação pode terminar entre a abertura do painel e o evento statechange.
+    // Consulta o registro da página enquanto o painel existe, mesmo se perdeu o evento.
+    async function consultarPendente(){
+      if(!painel.isConnected)return;
+      try{registro=await navigator.serviceWorker.getRegistration()||null;if(painel.isConnected)sincronizar();}catch{}
+      if(painel.isConnected)setTimeout(consultarPendente,1000);
+    }
+    setTimeout(consultarPendente,0);
   }
   return painel;
 }
