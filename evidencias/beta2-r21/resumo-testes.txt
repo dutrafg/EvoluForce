@@ -1,0 +1,24 @@
+125 testes Node aprovados
+Build PWA: 1840223ee6427661
+autosave_browser: 0
+beta2_browser: 0
+bilateral_browser: 0
+browser: 0
+diagnostico_browser: 0
+entrada_r21_browser: 0
+fluxo-r20: 0
+fluxo-r25: 0
+fluxo-r27: 0
+homologacao_nativa: 0
+memoria_browser: 0
+migracao_nativa: 0
+misto_browser: 0
+muscular_browser: 0
+pastas_browser: 0
+pendencias_browser: 0
+pwa_update: 0
+relatorios_browser: 0
+revisao_browser: 0
+stress_browser: 0
+ux_r20_browser: 0
+Auditoria: 104 PASS, 0 FAIL, 1 WARN, 7 BLOQUEADO

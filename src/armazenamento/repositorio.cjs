@@ -166,6 +166,43 @@ class Repositorio {
     this.chave=chave;
     }finally{this.ocupado=false;}
   }
+  /** Abre diretamente com chave AES local não exportável. Em cofres antigos, exige
+   * a senha uma única vez para autenticar todos os registros e preservar snapshots.
+   * A chave gravada no IndexedDB não protege contra quem já acessa o perfil do navegador.
+   * @param {string} [senhaLegada] @returns {Promise<'aberto'|'senha-legada'>} */
+  async abrirLocal(senhaLegada){
+    exigir(!this.ocupado&&!this.chave,'OCUPADO','Aguarde a abertura do armazenamento.');this.ocupado=true;
+    try{
+      const {meta,registros}=await this.io.ler(this.db);
+      if(!meta){
+        exigir(registros.length===0,'INTEGRIDADE','Armazenamento inconsistente.');
+        const chave=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+        const novo={sal:cofre.novoSal(),revisao:0,modoEntrada:'local',chaveLocal:chave,manifesto:await cofre.cifrar(chave,{ids:[],revisoes:[]},'manifesto:0')};
+        try{await this.io.gravar(this.db,null,novo,[]);}
+        catch(e){
+          // Duas abas podem inicializar simultaneamente. Somente a vencedora grava;
+          // a perdedora reabre o cofre persistido, sem sobrescrevê-lo.
+          if(!(e&&typeof e==='object'&&'codigo' in e&&e.codigo==='CONFLITO'))throw e;
+          this.ocupado=false;return await this.abrirLocal(senhaLegada);
+        }
+        this.chave=chave;this.meta=novo;this.itens=new Map();return 'aberto';
+      }
+      if(meta.modoEntrada==='local'){
+        const chave=meta.chaveLocal;
+        exigir(chave&&chave.type==='secret'&&chave.algorithm?.name==='AES-GCM'&&chave.algorithm?.length===256&&!chave.extractable&&chave.usages.includes('encrypt')&&chave.usages.includes('decrypt'),'INTEGRIDADE','Chave local indisponível. Não apague o banco; recupere uma cópia externa.');
+        const itens=await decodificar(chave,registros,meta);
+        this.itens=itens;this.meta=meta;this.chave=chave;return 'aberto';
+      }
+      exigir(meta.modoEntrada===undefined&&meta.chaveLocal===undefined,'INTEGRIDADE','Formato de entrada desconhecido.');
+      if(senhaLegada===undefined)return 'senha-legada';
+      const chave=await cofre.derivar(senhaLegada,meta.sal),itens=await decodificar(chave,registros,meta),revisao=meta.revisao+1;
+      const novo={...meta,modoEntrada:'local',chaveLocal:chave,revisao,manifesto:await cofre.cifrar(chave,{ids:[...itens.keys()].sort(),revisoes:[...itens.values()].map(x=>[x.id,x.rev]).sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0)},'manifesto:'+revisao)};
+      // CAS impede migração sobre alterações de uma aba antiga. Os envelopes e snapshots
+      // mantêm a chave que já os autenticava; somente o manifesto recebe a nova revisão.
+      await this.io.gravar(this.db,meta.revisao,novo,[]);
+      this.itens=itens;this.meta=novo;this.chave=chave;return 'aberto';
+    }finally{this.ocupado=false;}
+  }
   /** Reduz a exposição em memória; não promete eliminação física pelo JS. */
   bloquear(){exigir(!this.ocupado,'OCUPADO','Aguarde a gravação antes de bloquear.');this.chave=null;this.meta=null;this.avisoBackup=null;this.itens.clear();}
   /** @returns {CryptoKey} */

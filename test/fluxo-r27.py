@@ -11,7 +11,7 @@ with sync_playwright() as p:
     browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or None,args=['--no-sandbox'])
     page=browser.new_page(viewport={'width':1440,'height':900},accept_downloads=True);page.on('dialog',lambda d:d.accept())
     erros=[];page.on('pageerror',lambda e:erros.append(str(e)))
-    page.goto(f'http://127.0.0.1:{server.server_address[1]}/');page.get_by_label('Senha (mínimo 12 caracteres)').fill('senha-sintetica-123');page.get_by_role('button',name='Criar cofre').click()
+    page.goto(f'http://127.0.0.1:{server.server_address[1]}/');expect(page.get_by_role("heading",name="Início",exact=True)).to_be_visible()
     for nasc in ['1980-01-01','1990-01-01']:
         page.get_by_role('button',name='Avaliados',exact=True).first.click();page.get_by_role('button',name='Cadastrar avaliado').click();page.get_by_label('Nome',exact=True).fill('Pessoa Homonima');page.get_by_label('Nascimento').fill(nasc);page.get_by_role('button',name='Salvar cadastro').click();expect(page.get_by_text('Cadastro salvo.')).to_be_visible()
     page.get_by_text('Cópia individual cifrada',exact=True).click()
@@ -24,8 +24,8 @@ with sync_playwright() as p:
     page.get_by_role('button',name='Avaliados',exact=True).first.click()
     expect(page.get_by_role('heading',name='Pessoa Homonima',exact=True)).to_have_count(2)
     page.get_by_role('button',name='Abrir perfil',exact=True).first.click()
-    page.get_by_role('button',name='Bloquear',exact=True).first.click()
-    page.get_by_label('Senha (mínimo 12 caracteres)').fill('senha-sintetica-123');page.get_by_role('button',name='Desbloquear',exact=True).click()
+    page.get_by_role('button',name='Reiniciar sessão',exact=True).first.click()
+    expect(page.get_by_role("heading",name="Início",exact=True)).to_be_visible()
     page.get_by_role('button',name='Relatórios',exact=True).first.click()
     expect(page.locator('select[name=pdf-pessoa]')).to_have_value('')
     assert not erros,erros

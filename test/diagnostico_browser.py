@@ -13,8 +13,8 @@ with sync_playwright() as p:
     browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or None,args=['--no-sandbox'])
     page=browser.new_page(accept_downloads=True,viewport={'width':1200,'height':850})
     errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
-    page.goto(url);page.get_by_label('Senha (mínimo 12 caracteres)').fill('senha-ficticia-123')
-    page.get_by_role('button',name='Criar cofre').click()
+    page.goto(url)
+    expect(page.get_by_role("heading",name="Início",exact=True)).to_be_visible()
     page.get_by_role('button',name='Ajustes',exact=True).click()
     page.get_by_role('button',name='Todos os ajustes',exact=True).click()
     def bancos():return page.evaluate('async()=> (await indexedDB.databases()).map(x=>x.name).sort()')
@@ -37,7 +37,7 @@ with sync_playwright() as p:
         print(nome,dados['contagem'],flush=True)
         for x in dados['resultados']:
             if x['estado']=='FAIL': print('FAIL',x,flush=True)
-        assert dados['revisao']=='beta.2-r20' and dados['contagem']['FAIL']==0
+        assert dados['revisao']=='beta.2-r21' and dados['contagem']['FAIL']==0
         assert len({x['id'] for x in dados['resultados']})==len(dados['resultados'])
         assert sum(dados['contagem'].values())==len(dados['resultados'])
         assert dados['cancelado']==nome.startswith('Cancelado')

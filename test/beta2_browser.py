@@ -35,9 +35,8 @@ with sync_playwright() as p:
     page.on("dialog", lambda d: d.accept())
 
     page.goto(url)
-    expect(page.get_by_role("heading", name="Criar cofre local")).to_be_visible()
-    page.get_by_label("Senha (mínimo 12 caracteres)").fill("senha-ficticia-beta2-123")
-    page.get_by_role("button", name="Criar cofre").click()
+    expect(page.get_by_role("heading", name="Início",exact=True)).to_be_visible()
+    expect(page.get_by_role("heading",name="Início",exact=True)).to_be_visible()
     expect(page.get_by_role("heading", name="Início", exact=True)).to_be_visible()
     ok("Cofre Beta.2 inicializado com prefers-reduced-motion: reduce")
 
@@ -87,7 +86,7 @@ with sync_playwright() as p:
     page.wait_for_function("() => !!navigator.serviceWorker.controller")
     context.set_offline(True)
     page.goto(url + "?source=pwa")
-    expect(page.get_by_role("heading", name="Desbloquear cofre")).to_be_visible()
+    expect(page.get_by_role("heading", name="Início",exact=True)).to_be_visible()
     context.set_offline(False)
     ok("PWA offline com query string (?source=pwa) abriu via fallback sem tela branca")
 

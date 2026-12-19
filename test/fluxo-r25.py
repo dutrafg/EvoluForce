@@ -11,7 +11,7 @@ with sync_playwright() as p:
     browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or None,args=['--no-sandbox'])
     page=browser.new_page(viewport={'width':1440,'height':900},accept_downloads=True);page.on('dialog',lambda d:d.accept())
     errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
-    page.goto(f'http://127.0.0.1:{server.server_address[1]}/');page.get_by_label('Senha (mínimo 12 caracteres)').fill('senha-sintetica-123');page.get_by_role('button',name='Criar cofre').click()
+    page.goto(f'http://127.0.0.1:{server.server_address[1]}/');expect(page.get_by_role("heading",name="Início",exact=True)).to_be_visible()
     page.get_by_role('button',name='Ajustes',exact=True).first.click()
     expect(page.get_by_role('button',name='Conta',exact=True)).to_have_attribute('aria-pressed','true')
     page.get_by_label('Nome profissional',exact=False).fill('Profissional Ficticio')

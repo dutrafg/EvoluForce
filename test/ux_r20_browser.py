@@ -13,8 +13,7 @@ with sync_playwright() as p:
     page=context.new_page(); erros=[]
     page.on('pageerror',lambda e:erros.append(str(e)));page.on('dialog',lambda d:d.accept())
     page.goto(f'http://127.0.0.1:{server.server_address[1]}/')
-    page.get_by_label('Senha (mínimo 12 caracteres)').fill('senha-r20-ficticia')
-    page.get_by_role('button',name='Criar cofre').click()
+    expect(page.get_by_role("heading",name="Início",exact=True)).to_be_visible()
     expect(page.get_by_role('heading',name='Primeiros passos')).to_be_visible()
     page.get_by_role('button',name='Nova avaliação',exact=True).click()
     page.get_by_role('button',name='Cadastrar e avaliar').click()

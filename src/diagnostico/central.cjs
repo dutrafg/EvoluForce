@@ -16,6 +16,7 @@ const cenarios=require('./cenarios.cjs');
 const novos=require('./novos-cenarios.cjs');
 const regressoes=require('./regressoes-r03.cjs');
 const ux=require('./regressoes-r20.cjs');
+const {sandbox,SENHA}=require('./sandbox.cjs');
 const {VERSAO,REVISAO}=require('../nucleo/versao.cjs');
  /** Cria medidas inteiramente fictícias para o diagnóstico, nunca a partir de um avaliado.
  * @param {boolean} [inferior] */
@@ -102,6 +103,9 @@ async function executar(modo,cancelar=()=>false,progresso=()=>{}){
   // Novos IDs não deslocam a numeração dos diagnósticos históricos (inclusive externos).
   const legadoTotal=testes.length;
   for(const [id,nome,modulo,verificar,natureza] of [...regressoes.rapidos,...(modo==='rapido'?[]:regressoes.completos),...ux.rapidos,...(modo==='rapido'?[]:ux.completos)])testes.push([nome,verificar,modulo,natureza||'SINTETICO',id]);
+  if(modo!=='rapido')testes.push(
+    ['Entrada direta: chave local e reabertura',()=>sandbox(async(a,abrir)=>{const [p]=sinteticos(1);await a.restaurar([p]);const b=await abrir();return b.obter(p.id)?.id===p.id&&!b.chaveAtiva().extractable;},true),'Armazenamento','NATIVO','D-R21-01'],
+    ['Migração autenticada de entrada legada',()=>sandbox(async(a)=>{const [p]=sinteticos(1);await a.restaurar([p]);a.bloquear();if(await a.abrirLocal()!=='senha-legada')return false;let recusada=false;try{await a.abrirLocal('senha-incorreta-sintetica');}catch{recusada=true;}if(!recusada)return false;await a.abrirLocal(SENHA);a.bloquear();await a.abrirLocal();return a.obter(p.id)?.id===p.id&&(await a.verificarIntegridade()).estado==='PASS';}),'Armazenamento','NATIVO','D-R21-02']);
   /** @type {ResultadoDiagnostico[]} */ const resultados=[];
   for(const [nome,verificar,modulo,natureza,id] of testes){
     /** @type {ResultadoDiagnostico} */ const r={id:id||'D'+String(resultados.length+1).padStart(3,'0'),nome,modulo:modulo||moduloBase(nome),objetivo:'Verificar '+nome.toLowerCase()+'.',natureza:natureza||'SINTETICO',estado:'NAO_EXECUTADO',ms:0};

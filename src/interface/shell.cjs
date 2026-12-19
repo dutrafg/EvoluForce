@@ -21,24 +21,37 @@ function iniciarAvaliacao(){
   ir('selecionar-avaliado');
 }
 
-/** Tela de cofre; criação e abertura compartilham proteção criptográfica.
- * @param {boolean} existe */
-function login(existe){
+/** Limpa credenciais transitórias de exportação e a seleção anterior. */
+function limparSessao(){
   destinoExterno.limpar();estadoApp.senhaCopiaExterna=null;estadoApp.ultimaCopiaExterna='';estadoApp.ultimoBackupVerificado='';estadoApp.pessoaId=null;estadoApp.ajustesGrupo='conta';if(estadoApp.auditoriaAtiva)estadoApp.cancelarAuditoria=true;
-  root.replaceChildren(el('main',{class:'entrada',id:'conteudo'},el('section',{class:'card'},
-    marca(),el('h1',{},existe?'Desbloquear cofre':'Criar cofre local'),avisoInspecao(),
-    el('p',{class:'muted'},'Seus registros ficam neste dispositivo. Guarde a senha e faça backups externos; não existe recuperação remota da senha.'),el('details',{},el('summary',{},'Primeiros passos e recuperação'),el('p',{},'Configure os dados profissionais, cadastre os instrumentos e escolha uma pasta de backup. Guarde a senha do backup separadamente e teste a cópia em Ajustes. Se esquecer a senha do cofre, use um perfil de navegador separado e restaure uma cópia cifrada cuja senha você conhece; não apague o cofre original.')),
-    el('div',{id:'status',role:'status','aria-live':'polite',hidden:true}),
-    formulario(async d=>{await estadoApp.repositorio.desbloquear(d.senha);ir('inicio');},existe?'Desbloquear':'Criar cofre',campo('senha','Senha (mínimo 12 caracteres)','','password',true))
-  )));
 }
 
-/** Bloqueio único em todas as telas; impede exportação após encerrar a sessão. */
-function bloquearCofre(){
+/** Abre diretamente, salvo quando a instalação anterior precisa migrar uma chave. */
+async function abrirEntrada(){
+  limparSessao();
+  root.replaceChildren(el('main',{class:'entrada',id:'conteudo'},cardEntrada('Abrindo EvoluForce…','Carregando os registros locais.')));
+  const resultado=await estadoApp.repositorio.abrirLocal();
+  if(resultado==='aberto'){ir('inicio');return;}
+  root.replaceChildren(el('main',{class:'entrada',id:'conteudo'},el('section',{class:'card'},
+    marca(),el('h1',{},'Atualizar acesso ao aplicativo'),avisoInspecao(),
+    el('p',{},'Informe a senha antiga uma única vez para preservar os seus registros e liberar a entrada direta neste dispositivo.'),
+    el('p',{class:'alerta'},'Após a migração, qualquer pessoa com acesso ao seu perfil do navegador poderá abrir o aplicativo. A senha dos backups externos continua obrigatória.'),
+    el('div',{id:'status',role:'status','aria-live':'polite',hidden:true}),
+    formulario(async d=>{await estadoApp.repositorio.abrirLocal(d.senha);ir('inicio');},'Migrar e entrar',campo('senha','Senha antiga','','password',true)),
+    vazio('Se não lembrar a senha antiga, não apague o banco. Restaure uma cópia externa autenticada em outro perfil do navegador.'))));
+}
+
+/** Painel simples durante a abertura ou recuperação. @param {string} titulo @param {string} texto */
+function cardEntrada(titulo,texto){return el('section',{class:'card'},marca(),el('h1',{},titulo),el('p',{role:'status'},texto));}
+
+/** Encerra a sessão em memória e reabre diretamente, sem prometer bloqueio de acesso. */
+async function reiniciarSessao(){
   try{
     if(estadoApp.gravandoColeta||estadoApp.executando||estadoApp.exportando){avisar('Aguarde a operação de salvamento, exportação ou diagnóstico.');return;}
-    if(estadoApp.coletaAlterada&&!confirm('Alterações não salvas. Bloquear mesmo assim?'))return;
-    estadoApp.repositorio.bloquear();estadoApp.coletaAlterada=false;login(true);
+    if(estadoApp.coletaAlterada&&!confirm('Alterações não salvas. Reiniciar mesmo assim?'))return;
+    estadoApp.repositorio.bloquear();estadoApp.coletaAlterada=false;
+    // Recarregar elimina controles e permissões transitórias e utiliza a abertura normal.
+    location.reload();
   }catch(e){avisar(mensagem(e),true);}
 }
 
@@ -49,7 +62,7 @@ function area(titulo,conteudo){
   const recolher=botao('Recolher menu',()=>{const r=document.documentElement.dataset.nav!=='compacta';document.documentElement.dataset.nav=r?'compacta':'aberta';try{localStorage.setItem(prefixoPreferencias+'nav',r?'compacta':'aberta');}catch{}atualizarMenu();},'nav-toggle');
   function atualizarMenu(){const r=document.documentElement.dataset.nav==='compacta';recolher.textContent=r?'›':'‹';recolher.setAttribute('aria-label',r?'Expandir menu':'Recolher menu');recolher.setAttribute('aria-expanded',String(!r));recolher.title=r?'Expandir menu':'Recolher menu';}
   atualizarMenu();
-  root.replaceChildren(el('div',{class:'shell'},el('aside',{class:'lateral'},el('div',{class:'nav-marca'},marca(),recolher),el('nav',{class:'menu','aria-label':'Menu principal'},menu()),el('div',{class:'rodape-nav'},vazio('Local · '+REVISAO),botao('Bloquear',bloquearCofre,'perigo'))),el('main',{id:'conteudo',class:'principal'},el('header',{class:'cabecalho'},el('h1',{tabindex:'-1'},titulo),!['coleta','cadastro','selecionar-avaliado'].includes(estadoApp.tela)?botao('Nova avaliação',iniciarAvaliacao,'primario'):null),el('div',{id:'status',role:'status','aria-live':'polite',hidden:true}),avisoInspecao(),conteudo),el('nav',{class:'mobile','aria-label':'Navegação móvel'},menu())));
+  root.replaceChildren(el('div',{class:'shell'},el('aside',{class:'lateral'},el('div',{class:'nav-marca'},marca(),recolher),el('nav',{class:'menu','aria-label':'Menu principal'},menu()),el('div',{class:'rodape-nav'},vazio('Local · '+REVISAO),botao('Reiniciar sessão',reiniciarSessao))),el('main',{id:'conteudo',class:'principal'},el('header',{class:'cabecalho'},el('h1',{tabindex:'-1'},titulo),!['coleta','cadastro','selecionar-avaliado'].includes(estadoApp.tela)?botao('Nova avaliação',iniciarAvaliacao,'primario'):null),el('div',{id:'status',role:'status','aria-live':'polite',hidden:true}),avisoInspecao(),conteudo),el('nav',{class:'mobile','aria-label':'Navegação móvel'},menu())));
   root.querySelector('h1')?.focus();
   for(const chave of ['tema','paleta','modo']){
     const controle=/** @type {HTMLSelectElement|null} */(root.querySelector('[name='+chave+']'));
@@ -59,4 +72,4 @@ function area(titulo,conteudo){
 
 /** Renderiza destino sem duplicar motores de domínio. */
 function renderizar(){switch(estadoApp.tela){case 'selecionar-avaliado':area('Nova avaliação',require('./avaliados.cjs').selecionarAvaliado());break;case 'avaliados':area('Avaliados',require('./avaliados.cjs').avaliados());break;case 'perfil':area('Perfil do avaliado',require('./avaliados.cjs').perfil());break;case 'resultados':area('Resultados',require('./resultados.cjs').resultados());break;case 'relatorios':area('Relatórios PDF',require('./relatorios.cjs').relatorios());break;case 'ferramentas':area('Ferramentas',require('./ferramentas.cjs').ferramentas());break;case 'ajustes':area('Ajustes',require('./ajustes.cjs').ajustes());break;default:area('Início',require('./inicio.cjs').inicio());}}
-module.exports={iniciarAvaliacao,bloquearCofre,avisoInspecao,ir,login,area,renderizar};
+module.exports={iniciarAvaliacao,reiniciarSessao,avisoInspecao,ir,abrirEntrada,area,renderizar};

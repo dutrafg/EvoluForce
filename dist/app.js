@@ -325,6 +325,43 @@ class Repositorio {
     this.chave=chave;
     }finally{this.ocupado=false;}
   }
+  /** Abre diretamente com chave AES local não exportável. Em cofres antigos, exige
+   * a senha uma única vez para autenticar todos os registros e preservar snapshots.
+   * A chave gravada no IndexedDB não protege contra quem já acessa o perfil do navegador.
+   * @param {string} [senhaLegada] @returns {Promise<'aberto'|'senha-legada'>} */
+  async abrirLocal(senhaLegada){
+    exigir(!this.ocupado&&!this.chave,'OCUPADO','Aguarde a abertura do armazenamento.');this.ocupado=true;
+    try{
+      const {meta,registros}=await this.io.ler(this.db);
+      if(!meta){
+        exigir(registros.length===0,'INTEGRIDADE','Armazenamento inconsistente.');
+        const chave=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+        const novo={sal:cofre.novoSal(),revisao:0,modoEntrada:'local',chaveLocal:chave,manifesto:await cofre.cifrar(chave,{ids:[],revisoes:[]},'manifesto:0')};
+        try{await this.io.gravar(this.db,null,novo,[]);}
+        catch(e){
+          // Duas abas podem inicializar simultaneamente. Somente a vencedora grava;
+          // a perdedora reabre o cofre persistido, sem sobrescrevê-lo.
+          if(!(e&&typeof e==='object'&&'codigo' in e&&e.codigo==='CONFLITO'))throw e;
+          this.ocupado=false;return await this.abrirLocal(senhaLegada);
+        }
+        this.chave=chave;this.meta=novo;this.itens=new Map();return 'aberto';
+      }
+      if(meta.modoEntrada==='local'){
+        const chave=meta.chaveLocal;
+        exigir(chave&&chave.type==='secret'&&chave.algorithm?.name==='AES-GCM'&&chave.algorithm?.length===256&&!chave.extractable&&chave.usages.includes('encrypt')&&chave.usages.includes('decrypt'),'INTEGRIDADE','Chave local indisponível. Não apague o banco; recupere uma cópia externa.');
+        const itens=await decodificar(chave,registros,meta);
+        this.itens=itens;this.meta=meta;this.chave=chave;return 'aberto';
+      }
+      exigir(meta.modoEntrada===undefined&&meta.chaveLocal===undefined,'INTEGRIDADE','Formato de entrada desconhecido.');
+      if(senhaLegada===undefined)return 'senha-legada';
+      const chave=await cofre.derivar(senhaLegada,meta.sal),itens=await decodificar(chave,registros,meta),revisao=meta.revisao+1;
+      const novo={...meta,modoEntrada:'local',chaveLocal:chave,revisao,manifesto:await cofre.cifrar(chave,{ids:[...itens.keys()].sort(),revisoes:[...itens.values()].map(x=>[x.id,x.rev]).sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0)},'manifesto:'+revisao)};
+      // CAS impede migração sobre alterações de uma aba antiga. Os envelopes e snapshots
+      // mantêm a chave que já os autenticava; somente o manifesto recebe a nova revisão.
+      await this.io.gravar(this.db,meta.revisao,novo,[]);
+      this.itens=itens;this.meta=novo;this.chave=chave;return 'aberto';
+    }finally{this.ocupado=false;}
+  }
   /** Reduz a exposição em memória; não promete eliminação física pelo JS. */
   bloquear(){exigir(!this.ocupado,'OCUPADO','Aguarde a gravação antes de bloquear.');this.chave=null;this.meta=null;this.avisoBackup=null;this.itens.clear();}
   /** @returns {CryptoKey} */
@@ -698,6 +735,7 @@ const cenarios=require("diagnostico/cenarios.cjs");
 const novos=require("diagnostico/novos-cenarios.cjs");
 const regressoes=require("diagnostico/regressoes-r03.cjs");
 const ux=require("diagnostico/regressoes-r20.cjs");
+const {sandbox,SENHA}=require("diagnostico/sandbox.cjs");
 const {VERSAO,REVISAO}=require("nucleo/versao.cjs");
  /** Cria medidas inteiramente fictícias para o diagnóstico, nunca a partir de um avaliado.
  * @param {boolean} [inferior] */
@@ -784,6 +822,9 @@ async function executar(modo,cancelar=()=>false,progresso=()=>{}){
   // Novos IDs não deslocam a numeração dos diagnósticos históricos (inclusive externos).
   const legadoTotal=testes.length;
   for(const [id,nome,modulo,verificar,natureza] of [...regressoes.rapidos,...(modo==='rapido'?[]:regressoes.completos),...ux.rapidos,...(modo==='rapido'?[]:ux.completos)])testes.push([nome,verificar,modulo,natureza||'SINTETICO',id]);
+  if(modo!=='rapido')testes.push(
+    ['Entrada direta: chave local e reabertura',()=>sandbox(async(a,abrir)=>{const [p]=sinteticos(1);await a.restaurar([p]);const b=await abrir();return b.obter(p.id)?.id===p.id&&!b.chaveAtiva().extractable;},true),'Armazenamento','NATIVO','D-R21-01'],
+    ['Migração autenticada de entrada legada',()=>sandbox(async(a)=>{const [p]=sinteticos(1);await a.restaurar([p]);a.bloquear();if(await a.abrirLocal()!=='senha-legada')return false;let recusada=false;try{await a.abrirLocal('senha-incorreta-sintetica');}catch{recusada=true;}if(!recusada)return false;await a.abrirLocal(SENHA);a.bloquear();await a.abrirLocal();return a.obter(p.id)?.id===p.id&&(await a.verificarIntegridade()).estado==='PASS';}),'Armazenamento','NATIVO','D-R21-02']);
   /** @type {ResultadoDiagnostico[]} */ const resultados=[];
   for(const [nome,verificar,modulo,natureza,id] of testes){
     /** @type {ResultadoDiagnostico} */ const r={id:id||'D'+String(resultados.length+1).padStart(3,'0'),nome,modulo:modulo||moduloBase(nome),objetivo:'Verificar '+nome.toLowerCase()+'.',natureza:natureza||'SINTETICO',estado:'NAO_EXECUTADO',ms:0};
@@ -1003,12 +1044,12 @@ const {Repositorio}=require("armazenamento/repositorio.cjs");
 const {novoId}=require("nucleo/contratos.cjs");
 const SENHA='senha-sintetica-diagnostico-123';
 /** Cria um banco imprevisível e isolado. Encerra todas as conexões e confirma remoção.
- * @param {(repo:Repositorio,abrir:()=>Promise<Repositorio>)=>Promise<any>} verificar */
-async function sandbox(verificar){
+ * @param {(repo:Repositorio,abrir:()=>Promise<Repositorio>)=>Promise<any>} verificar @param {boolean} [local] */
+async function sandbox(verificar,local=false){
   if(typeof window==='undefined'||typeof indexedDB==='undefined')return {estado:'BLOQUEADO',detalhe:'IndexedDB nativo indisponível neste ambiente.'};
   const nome='evoluforce-diag-beta2-'+novoId();
   /** @type {Repositorio[]} */ const repos=[];
-  async function abrir(){const db=await idb.abrirBanco(nome),repo=new Repositorio(db);repos.push(repo);await repo.desbloquear(SENHA);return repo;}
+  async function abrir(){const db=await idb.abrirBanco(nome),repo=new Repositorio(db);repos.push(repo);if(local)await repo.abrirLocal();else await repo.desbloquear(SENHA);return repo;}
   try{return await verificar(await abrir(),abrir);}
   finally{
     for(const repo of repos){try{repo.bloquear();}finally{repo.db.close();}}
@@ -1203,7 +1244,7 @@ module.exports={FONTE,AVISO_NORMA,EXCECOES_DA_FONTE,auditarNormas,simular,linhas
 // @ts-check
 'use strict';
 const {VERSAO,REVISAO}=require("nucleo/versao.cjs");
-const {area,ir,renderizar,bloquearCofre}=require("interface/shell.cjs");
+const {area,ir,renderizar,reiniciarSessao}=require("interface/shell.cjs");
 const {formulario,avisar,seletor,campo,card,vazio,paginado,el,botao,mensagem}=require("interface/componentes.cjs");
 const {estadoApp,inspecao,notificacoesInstalacao,profissional,hoje}=require("interface/contexto.cjs");
 const {equipamento,estadoCalibracao}=require("equipamentos/contrato.cjs");
@@ -1342,14 +1383,14 @@ function ajustes(){
     const resultado=await backup.verificar(await arquivo.text(),d.senha);estadoApp.ultimoBackupVerificado=new Date().toISOString();
     renderizar();avisar('Cópia autenticada: '+resultado.registros+' registros. Nenhum dado foi restaurado.');
   },'Verificar cópia sem restaurar',campo('senha','Senha da cópia a verificar','','password',true),el('label',{class:'campo'},'Arquivo para conferência',el('input',{type:'file',name:'arquivo-verificacao',accept:'.json',required:true})));
-  const recuperacao=card('Conferência e recuperação',vazio(estadoApp.ultimaCopiaExterna?'Última gravação externa completa confirmada nesta sessão: '+new Date(estadoApp.ultimaCopiaExterna).toLocaleString('pt-BR'):'Nenhuma gravação externa completa confirmada nesta sessão. Downloads não são confirmação de arquivo gravado.'),vazio(estadoApp.ultimoBackupVerificado?'Última cópia autenticada nesta sessão: '+new Date(estadoApp.ultimoBackupVerificado).toLocaleString('pt-BR'):'Verifique periodicamente a cópia externa e a senha.'),verificacao,vazio('Não existe redefinição de senha. Para recuperar dados de um backup independente, use um perfil separado do navegador e restaure sem apagar o cofre original.'));
+  const recuperacao=card('Conferência e recuperação',vazio(estadoApp.ultimaCopiaExterna?'Última gravação externa completa confirmada nesta sessão: '+new Date(estadoApp.ultimaCopiaExterna).toLocaleString('pt-BR'):'Nenhuma gravação externa completa confirmada nesta sessão. Downloads não são confirmação de arquivo gravado.'),vazio(estadoApp.ultimoBackupVerificado?'Última cópia autenticada nesta sessão: '+new Date(estadoApp.ultimoBackupVerificado).toLocaleString('pt-BR'):'Verifique periodicamente a cópia externa e a senha.'),verificacao,vazio('Não existe recuperação remota de senhas de backups ou de cofres antigos. Para recuperar dados de um backup independente, use um perfil separado do navegador e restaure sem apagar o cofre original.'));
   const conta=card('Preferências',seletor('tema','Tema',document.documentElement.dataset.tema||'sistema',[['sistema','Sistema'],['claro','Claro'],['escuro','Escuro']]),seletor('paleta','Paleta',document.documentElement.dataset.paleta||'original',[['original','Original'],['oceano','Oceano'],['esmeralda','Esmeralda'],['grafite','Grafite'],['ameixa','Ameixa']]),seletor('modo','Modo de apresentação',document.documentElement.dataset.modo||'essencial',[['essencial','Essencial'],['avancado','Avançado']]),formulario(async d=>{await estadoApp.repositorio.salvar([{id:reg?.id||estadoApp.repositorio.gerarId(),tipo:'preferencias',rev:reg?.rev||0,dados:{profissional:d.profissional.slice(0,160),cref:d.cref.slice(0,40),estabelecimento:d.estabelecimento.slice(0,120),contato:d.contato.slice(0,120)}}]);renderizar();avisar('Preferência salva.');},'Salvar profissional',campo('profissional','Nome profissional (ou nome e registro legado)',profissional()),campo('cref','Registro profissional / CREF',reg?.dados.cref||''),campo('estabelecimento','Estabelecimento',reg?.dados.estabelecimento||''),campo('contato','Contato profissional (opcional)',reg?.dados.contato||'')));
   const equipamentosCard=card('Equipamentos',eqs.length?eqs.map(e=>el('div',{class:'linha'},el('strong',{},e.dados.nome),el('span',{class:'muted'},e.dados.edicao+' · revisão '+e.rev),vazio(estadoCalibracao(e.dados,hoje())),botao('Editar equipamento',()=>editarEquipamento(e)),botao('Histórico de edições',()=>verHistoricoEquipamento(e)))):vazio('Nenhum equipamento cadastrado.'),botao('Cadastrar equipamento',()=>editarEquipamento(null),'primario'));
   const biblioteca=card('Biblioteca',el('p',{},'Protocolos funcionais versionados'),TESTES.map(t=>el('p',{},t.nome+' · '+t.id)),el('p',{class:'muted'},'SFT: simulação histórica optativa, sem validação científica. VO₂máx Cooper é estimativa indireta, não medição laboratorial.'),el('details',{},el('summary',{},'Referências e situação de validação'),...REFERENCIAS.map(r=>el('div',{class:'pilha referencia'},el('strong',{},r.nome),vazio(r.fonte),vazio(r.estado)))));
   const pastas=card('Pastas de arquivos',painelPastas()),copias=card('Backup e restauração',vazio('Guarde cópias externas. Restauração preserva registros atuais; divergências bloqueiam a operação.'),backupForm,historico,restauracao);
   const diagnostico=painelDiagnostico();
-  const sistema=card('Segurança e distribuição',el('p',{class:'muted'},'Versão '+VERSAO+' · '+REVISAO+' · Candidata de inspeção com dados fictícios, não homologada para uso real.'),painelDispositivo(),painelAtualizacao(),botao('Bloquear cofre',bloquearCofre,'perigo'));
-  const privacidade=card('Privacidade local',vazio('O cofre utiliza armazenamento local cifrado. PDFs compartilhados não são cifrados pelo aplicativo. Não inclua informações desnecessárias nas observações.'),vazio('Consulte o perfil para exportar uma cópia individual cifrada. A versão candidata não substitui política de privacidade, análise de base legal, retenção ou atendimento de solicitações de titulares.'));
+  const sistema=card('Segurança e distribuição',el('p',{class:'muted'},'Versão '+VERSAO+' · '+REVISAO+' · Candidata de inspeção com dados fictícios, não homologada para uso real.'),painelDispositivo(),painelAtualizacao(),vazio('Entrada direta: a chave local não exige senha. Proteja o acesso ao seu computador ou celular.'),botao('Reiniciar sessão',reiniciarSessao));
+  const privacidade=card('Privacidade local',vazio('Os registros são cifrados localmente, mas a chave é mantida no navegador para entrada direta. Isso não impede o acesso por outras pessoas que utilizem o mesmo perfil. PDFs compartilhados não são cifrados pelo aplicativo. Não inclua informações desnecessárias nas observações.'),vazio('Consulte o perfil para exportar uma cópia individual cifrada. A versão candidata não substitui política de privacidade, análise de base legal, retenção ou atendimento de solicitações de titulares.'));
   const grupos=[{id:'conta',nome:'Conta',paineis:[conta]},{id:'equipamentos',nome:'Equipamentos',paineis:[equipamentosCard,biblioteca]},{id:'dados',nome:'Dados e backup',paineis:[pastas,copias,recuperacao,privacidade]},{id:'sistema',nome:'Sistema',paineis:[sistema,diagnostico]}];
   const opcoes=[...grupos.map(({id,nome})=>({id,nome})),{id:'todos',nome:'Todos os ajustes'}];
   const navegacao=el('div',{class:'filtro-ajustes',role:'group','aria-label':'Exibir seção de ajustes'});
@@ -1370,7 +1411,7 @@ const {aplicarAparencia,prefixoPreferencias,estadoApp,inspecao,root}=require("in
 const {Repositorio}=require("armazenamento/repositorio.cjs");
 const {abrirBanco}=require("armazenamento/indexeddb.cjs");
 
-const {login}=require("interface/shell.cjs");
+const {abrirEntrada}=require("interface/shell.cjs");
 
 const {el,card,botao,avisar}=require("interface/componentes.cjs");
 /** Garante registro único do Service Worker e impede recarregamentos em cascata. */
@@ -1380,7 +1421,7 @@ let swRegistrado=false,recarregando=false;
 async function iniciar(){
   try{for(const [chave,padrao] of [['tema','sistema'],['paleta','original'],['modo','essencial'],['nav','aberta']])document.documentElement.dataset[chave]=localStorage.getItem(prefixoPreferencias+chave)||padrao;}catch{}
   aplicarAparencia();
-  try{estadoApp.repositorio=new Repositorio(await abrirBanco(inspecao?'evoluforce-2-inspecao-beta1':undefined));login(await estadoApp.repositorio.existe());}
+  try{estadoApp.repositorio=new Repositorio(await abrirBanco(inspecao?'evoluforce-2-inspecao-beta1':undefined));await abrirEntrada();}
   catch(e){root.replaceChildren(el('main',{class:'entrada',id:'conteudo'},card('Armazenamento indisponível',el('p',{},'Não foi possível abrir o armazenamento local. Nenhum registro foi alterado.'),el('p',{class:'muted'},'Abra em um navegador compatível, fora de modos que bloqueiam armazenamento. Não apague dados do navegador. Use um backup verificado se precisar recuperar o cofre.'),botao('Tentar novamente',()=>iniciar()))));}
   if(!inspecao&&!swRegistrado&&'serviceWorker'in navigator){swRegistrado=true;try{const r=await navigator.serviceWorker.register('./sw.js');estadoApp.atualizar=r.waiting;r.addEventListener('updatefound',()=>r.installing?.addEventListener('statechange',()=>{if(r.waiting)estadoApp.atualizar=r.waiting;}));navigator.serviceWorker.addEventListener('controllerchange',()=>{if(estadoApp.atualizacaoSolicitada&&!estadoApp.coletaAlterada&&!recarregando){recarregando=true;location.reload();}else if(!recarregando)avisar('Nova versão ativa. Salve seu trabalho antes de recarregar.');});}catch{swRegistrado=false;}}
 }
@@ -1455,7 +1496,7 @@ function painelPastas(){
   atualizar();
   if(!destinoExterno.disponivel())painel.prepend(vazio('Seleção direta de pasta não disponível neste navegador. Use Downloads e mova os arquivos pelo gerenciador de arquivos.'));
   painel.append(estado,auto,vazio('A pasta é escolhida novamente após bloquear/reabrir o cofre. PDFs não são criptografados; backups incluem as avaliações e são cifrados.'),
-    formulario(async d=>{if(!destinoExterno.nome('backup'))throw Error('Escolha uma pasta para backups primeiro.');if(String(d.senha).length<12)throw Error('Informe uma senha com pelo menos 12 caracteres.');estadoApp.senhaCopiaExterna=String(d.senha);const input=painel.querySelector('input[name=senha]');if(input instanceof HTMLInputElement)input.value='';atualizar();avisar('Cópia automática ativada até bloquear/reabrir o cofre.');},'Ativar cópia após concluir avaliação',campo('senha','Senha da cópia automática','','password',true)),botao('Desativar cópia automática',()=>{estadoApp.senhaCopiaExterna=null;atualizar();}),vazio('Opcional: gera um backup completo e criptografado a cada conclusão. A senha permanece apenas na memória desta sessão.'));
+    formulario(async d=>{if(!destinoExterno.nome('backup'))throw Error('Escolha uma pasta para backups primeiro.');if(String(d.senha).length<12)throw Error('Informe uma senha com pelo menos 12 caracteres.');estadoApp.senhaCopiaExterna=String(d.senha);const input=painel.querySelector('input[name=senha]');if(input instanceof HTMLInputElement)input.value='';atualizar();avisar('Cópia automática ativada até reiniciar ou fechar o aplicativo.');},'Ativar cópia após concluir avaliação',campo('senha','Senha da cópia automática','','password',true)),botao('Desativar cópia automática',()=>{estadoApp.senhaCopiaExterna=null;atualizar();}),vazio('Opcional: gera um backup completo e criptografado a cada conclusão. A senha permanece apenas na memória desta sessão.'));
   return painel;
 }
 module.exports={downloadLocal,limparDownloads,baixar,copiaExternaAposAvaliacao,painelPastas};
@@ -2143,24 +2184,37 @@ function iniciarAvaliacao(){
   ir('selecionar-avaliado');
 }
 
-/** Tela de cofre; criação e abertura compartilham proteção criptográfica.
- * @param {boolean} existe */
-function login(existe){
+/** Limpa credenciais transitórias de exportação e a seleção anterior. */
+function limparSessao(){
   destinoExterno.limpar();estadoApp.senhaCopiaExterna=null;estadoApp.ultimaCopiaExterna='';estadoApp.ultimoBackupVerificado='';estadoApp.pessoaId=null;estadoApp.ajustesGrupo='conta';if(estadoApp.auditoriaAtiva)estadoApp.cancelarAuditoria=true;
-  root.replaceChildren(el('main',{class:'entrada',id:'conteudo'},el('section',{class:'card'},
-    marca(),el('h1',{},existe?'Desbloquear cofre':'Criar cofre local'),avisoInspecao(),
-    el('p',{class:'muted'},'Seus registros ficam neste dispositivo. Guarde a senha e faça backups externos; não existe recuperação remota da senha.'),el('details',{},el('summary',{},'Primeiros passos e recuperação'),el('p',{},'Configure os dados profissionais, cadastre os instrumentos e escolha uma pasta de backup. Guarde a senha do backup separadamente e teste a cópia em Ajustes. Se esquecer a senha do cofre, use um perfil de navegador separado e restaure uma cópia cifrada cuja senha você conhece; não apague o cofre original.')),
-    el('div',{id:'status',role:'status','aria-live':'polite',hidden:true}),
-    formulario(async d=>{await estadoApp.repositorio.desbloquear(d.senha);ir('inicio');},existe?'Desbloquear':'Criar cofre',campo('senha','Senha (mínimo 12 caracteres)','','password',true))
-  )));
 }
 
-/** Bloqueio único em todas as telas; impede exportação após encerrar a sessão. */
-function bloquearCofre(){
+/** Abre diretamente, salvo quando a instalação anterior precisa migrar uma chave. */
+async function abrirEntrada(){
+  limparSessao();
+  root.replaceChildren(el('main',{class:'entrada',id:'conteudo'},cardEntrada('Abrindo EvoluForce…','Carregando os registros locais.')));
+  const resultado=await estadoApp.repositorio.abrirLocal();
+  if(resultado==='aberto'){ir('inicio');return;}
+  root.replaceChildren(el('main',{class:'entrada',id:'conteudo'},el('section',{class:'card'},
+    marca(),el('h1',{},'Atualizar acesso ao aplicativo'),avisoInspecao(),
+    el('p',{},'Informe a senha antiga uma única vez para preservar os seus registros e liberar a entrada direta neste dispositivo.'),
+    el('p',{class:'alerta'},'Após a migração, qualquer pessoa com acesso ao seu perfil do navegador poderá abrir o aplicativo. A senha dos backups externos continua obrigatória.'),
+    el('div',{id:'status',role:'status','aria-live':'polite',hidden:true}),
+    formulario(async d=>{await estadoApp.repositorio.abrirLocal(d.senha);ir('inicio');},'Migrar e entrar',campo('senha','Senha antiga','','password',true)),
+    vazio('Se não lembrar a senha antiga, não apague o banco. Restaure uma cópia externa autenticada em outro perfil do navegador.'))));
+}
+
+/** Painel simples durante a abertura ou recuperação. @param {string} titulo @param {string} texto */
+function cardEntrada(titulo,texto){return el('section',{class:'card'},marca(),el('h1',{},titulo),el('p',{role:'status'},texto));}
+
+/** Encerra a sessão em memória e reabre diretamente, sem prometer bloqueio de acesso. */
+async function reiniciarSessao(){
   try{
     if(estadoApp.gravandoColeta||estadoApp.executando||estadoApp.exportando){avisar('Aguarde a operação de salvamento, exportação ou diagnóstico.');return;}
-    if(estadoApp.coletaAlterada&&!confirm('Alterações não salvas. Bloquear mesmo assim?'))return;
-    estadoApp.repositorio.bloquear();estadoApp.coletaAlterada=false;login(true);
+    if(estadoApp.coletaAlterada&&!confirm('Alterações não salvas. Reiniciar mesmo assim?'))return;
+    estadoApp.repositorio.bloquear();estadoApp.coletaAlterada=false;
+    // Recarregar elimina controles e permissões transitórias e utiliza a abertura normal.
+    location.reload();
   }catch(e){avisar(mensagem(e),true);}
 }
 
@@ -2171,7 +2225,7 @@ function area(titulo,conteudo){
   const recolher=botao('Recolher menu',()=>{const r=document.documentElement.dataset.nav!=='compacta';document.documentElement.dataset.nav=r?'compacta':'aberta';try{localStorage.setItem(prefixoPreferencias+'nav',r?'compacta':'aberta');}catch{}atualizarMenu();},'nav-toggle');
   function atualizarMenu(){const r=document.documentElement.dataset.nav==='compacta';recolher.textContent=r?'›':'‹';recolher.setAttribute('aria-label',r?'Expandir menu':'Recolher menu');recolher.setAttribute('aria-expanded',String(!r));recolher.title=r?'Expandir menu':'Recolher menu';}
   atualizarMenu();
-  root.replaceChildren(el('div',{class:'shell'},el('aside',{class:'lateral'},el('div',{class:'nav-marca'},marca(),recolher),el('nav',{class:'menu','aria-label':'Menu principal'},menu()),el('div',{class:'rodape-nav'},vazio('Local · '+REVISAO),botao('Bloquear',bloquearCofre,'perigo'))),el('main',{id:'conteudo',class:'principal'},el('header',{class:'cabecalho'},el('h1',{tabindex:'-1'},titulo),!['coleta','cadastro','selecionar-avaliado'].includes(estadoApp.tela)?botao('Nova avaliação',iniciarAvaliacao,'primario'):null),el('div',{id:'status',role:'status','aria-live':'polite',hidden:true}),avisoInspecao(),conteudo),el('nav',{class:'mobile','aria-label':'Navegação móvel'},menu())));
+  root.replaceChildren(el('div',{class:'shell'},el('aside',{class:'lateral'},el('div',{class:'nav-marca'},marca(),recolher),el('nav',{class:'menu','aria-label':'Menu principal'},menu()),el('div',{class:'rodape-nav'},vazio('Local · '+REVISAO),botao('Reiniciar sessão',reiniciarSessao))),el('main',{id:'conteudo',class:'principal'},el('header',{class:'cabecalho'},el('h1',{tabindex:'-1'},titulo),!['coleta','cadastro','selecionar-avaliado'].includes(estadoApp.tela)?botao('Nova avaliação',iniciarAvaliacao,'primario'):null),el('div',{id:'status',role:'status','aria-live':'polite',hidden:true}),avisoInspecao(),conteudo),el('nav',{class:'mobile','aria-label':'Navegação móvel'},menu())));
   root.querySelector('h1')?.focus();
   for(const chave of ['tema','paleta','modo']){
     const controle=/** @type {HTMLSelectElement|null} */(root.querySelector('[name='+chave+']'));
@@ -2181,7 +2235,7 @@ function area(titulo,conteudo){
 
 /** Renderiza destino sem duplicar motores de domínio. */
 function renderizar(){switch(estadoApp.tela){case 'selecionar-avaliado':area('Nova avaliação',require("interface/avaliados.cjs").selecionarAvaliado());break;case 'avaliados':area('Avaliados',require("interface/avaliados.cjs").avaliados());break;case 'perfil':area('Perfil do avaliado',require("interface/avaliados.cjs").perfil());break;case 'resultados':area('Resultados',require("interface/resultados.cjs").resultados());break;case 'relatorios':area('Relatórios PDF',require("interface/relatorios.cjs").relatorios());break;case 'ferramentas':area('Ferramentas',require("interface/ferramentas.cjs").ferramentas());break;case 'ajustes':area('Ajustes',require("interface/ajustes.cjs").ajustes());break;default:area('Início',require("interface/inicio.cjs").inicio());}}
-module.exports={iniciarAvaliacao,bloquearCofre,avisoInspecao,ir,login,area,renderizar};
+module.exports={iniciarAvaliacao,reiniciarSessao,avisoInspecao,ir,abrirEntrada,area,renderizar};
 
 },
 "longitudinal/amostragem.cjs":function(module,exports,require){
@@ -2497,7 +2551,7 @@ module.exports={normalizarBusca,dataBr,periodoDias,dispersao};
 'use strict';
 // Revisão de inspeção independente da versão do esquema do banco e do backup.
 const VERSAO='2.0.0-beta.2';
-const REVISAO='beta.2-r20';
+const REVISAO='beta.2-r21';
 module.exports={VERSAO,REVISAO};
 
 },
