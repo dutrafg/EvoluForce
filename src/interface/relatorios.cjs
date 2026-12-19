@@ -1,7 +1,8 @@
 // @ts-check
 'use strict';
-const {estadoApp,profissional,profissionalPdf}=require('./contexto.cjs');
+const {estadoApp,profissional,profissionalPdf,hoje}=require('./contexto.cjs');
 const {sessoesAtivas,serie}=require('../longitudinal/motor.cjs');
+const {dataBr,periodoDias}=require('../nucleo/usabilidade.cjs');
 const {card,vazio,botao,seletor,campo,el,avisar,mensagem}=require('./componentes.cjs');
 
 const {ir}=require('./shell.cjs');
@@ -17,12 +18,12 @@ function relatorios(){
   const pessoas=estadoApp.repositorio.listar('avaliado'),ativas=sessoesAtivas(estadoApp.repositorio.listar('sessao'));
   if(!pessoas.length)return card('Gerador de PDF',vazio('Cadastre um avaliado para gerar relatórios.'),botao('Abrir avaliados',()=>ir('avaliados'),'primario'));
   const indicadores=[...TESTES,...INDICADORES],modelos={funcional:'Funcional',muscular:'Muscular',completa:'Completa',observacional:'Observacional'};
-  const pessoa=seletor('pdf-pessoa','Avaliado',pessoas.some(p=>p.id===estadoApp.pessoaId)?String(estadoApp.pessoaId):'', [['','Selecione o avaliado'],...pessoas.map(p=>[p.id,p.dados.nome+' · '+p.dados.nascimento+' · '+p.id.slice(-8)])]);
+  const pessoa=seletor('pdf-pessoa','Avaliado',pessoas.some(p=>p.id===estadoApp.pessoaId)?String(estadoApp.pessoaId):'', [['','Selecione o avaliado'],...pessoas.map(p=>[p.id,p.dados.nome+' · '+dataBr(p.dados.nascimento)+' · '+p.id.slice(-8)])]);
   const tipo=seletor('pdf-tipo','Tipo de relatório','completo',[['completo','Avaliação completa (todos os detalhes)'],['executivo','Avaliação resumida (executivo)'],['periodo','Evolução e estatística por período']]);
   const seletorSessao=seletor('pdf-sessao','Avaliação','',[['','Selecione uma avaliação']]);
   const indicador=seletor('pdf-indicador','Indicador','',[['','Selecione um indicador'],...indicadores.map(t=>[t.id,t.nome])]);
   const inicio=campo('pdf-inicio','Início do período','','date'),fim=campo('pdf-fim','Fim do período','','date');
-  const filtrosPeriodo=el('div',{class:'formgrade largo'},indicador,inicio,fim);
+  const filtrosPeriodo=el('div',{class:'formgrade largo'},indicador,inicio,fim,el('div',{class:'linha largo'},...[30,90,180].map(d=>botao(d+' dias',()=>{const periodo=periodoDias(hoje(),d);/** @type {HTMLInputElement} */(inicio.querySelector('input')).value=periodo.inicio;/** @type {HTMLInputElement} */(fim.querySelector('input')).value=periodo.fim;atualizar();})),botao('Todo o histórico',()=>{/** @type {HTMLInputElement} */(inicio.querySelector('input')).value='';/** @type {HTMLInputElement} */(fim.querySelector('input')).value='';atualizar();})));
   const filtros=el('div',{class:'formgrade'},pessoa,tipo,seletorSessao,filtrosPeriodo);
   const previa=el('div',{class:'pilha previa-pdf'}),estado=el('p',{role:'status',class:'muted'});
   /** Obtém o valor de um filtro sem confiar no texto apresentado. @param {string} n */
@@ -56,7 +57,7 @@ function relatorios(){
   /** Atualiza opções por UUID, sem reutilizar a avaliação da pessoa anterior. */
   function trocarPessoa(){
     const select=/** @type {HTMLSelectElement} */(seletorSessao.querySelector('select'));
-    select.replaceChildren(el('option',{value:''},'Selecione uma avaliação'),...ativas.filter(s=>s.dados.avaliadoId===ler('pdf-pessoa')).sort((a,b)=>b.dados.data.localeCompare(a.dados.data)).map(s=>el('option',{value:s.id},s.dados.data+' · '+(modelos[/** @type {keyof typeof modelos} */(s.dados.modelo)]||s.dados.modelo)+' · '+s.id.slice(-8))));
+    select.replaceChildren(el('option',{value:''},'Selecione uma avaliação'),...ativas.filter(s=>s.dados.avaliadoId===ler('pdf-pessoa')).sort((a,b)=>b.dados.data.localeCompare(a.dados.data)).map(s=>el('option',{value:s.id},dataBr(s.dados.data)+' · '+(modelos[/** @type {keyof typeof modelos} */(s.dados.modelo)]||s.dados.modelo)+' · '+s.id.slice(-8))));
     atualizar();
   }
   pessoa.addEventListener('change',trocarPessoa);filtros.addEventListener('change',atualizar);trocarPessoa();

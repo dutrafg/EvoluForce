@@ -3,12 +3,13 @@ const test=require('node:test'),assert=require('node:assert/strict');
 const {executar,contar,relatorioDiagnostico}=require('../src/diagnostico/central.cjs');
 const {rapidos,completos}=require('../src/diagnostico/regressoes-r03.cjs');
 // Executa os novos contratos diretamente, incluindo o código de erro esperado.
-for(const [id,nome,,fn,natureza] of [...rapidos,...completos]){
+const ux=require('../src/diagnostico/regressoes-r20.cjs');
+for(const [id,nome,,fn,natureza] of [...rapidos,...completos,...ux.rapidos,...ux.completos]){
   if(natureza==='NATIVO')continue;
   test(id+' '+nome,async()=>assert.equal(await fn(),true));
 }
-test('R09: modos preservam IDs históricos, resultados completos e contagens',async()=>{
- for(const [modo,total] of [['rapido',42],['completo',92],['auditoria',100]]){
+test('R20: modos preservam IDs históricos, resultados completos e contagens',async()=>{
+ for(const [modo,total] of [['rapido',48],['completo',102],['auditoria',110]]){
   const inicio=new Date().toISOString(),r=await executar(modo),json=relatorioDiagnostico(modo,inicio,false,r);
   assert.equal(r.length,total);assert.equal(new Set(r.map(x=>x.id)).size,total);
   assert.equal(contar(r).FAIL,0);assert.equal(Object.values(json.contagem).reduce((a,b)=>a+b,0),total);
@@ -16,7 +17,7 @@ test('R09: modos preservam IDs históricos, resultados completos e contagens',as
   if(modo==='auditoria')assert.deepEqual(r.filter(x=>x.natureza==='EXTERNO').map(x=>x.id),['D061','D062','D063','D064','D065','D066','D067']);
  }
 });
-test('R09: cancelamento não converte bloqueios nem testes pendentes em PASS',async()=>{
+test('R20: cancelamento não converte bloqueios nem testes pendentes em PASS',async()=>{
  const r=await executar('auditoria',()=>true),c=contar(r);
- assert.equal(c.PASS,0);assert.equal(c.BLOQUEADO,7);assert.equal(c.NAO_EXECUTADO,93);assert.ok(r.every(x=>x.evidencia));
+ assert.equal(c.PASS,0);assert.equal(c.BLOQUEADO,7);assert.equal(c.NAO_EXECUTADO,103);assert.ok(r.every(x=>x.evidencia));
 });

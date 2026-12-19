@@ -15,6 +15,7 @@ const {sinteticos}=require('./dados.cjs');
 const cenarios=require('./cenarios.cjs');
 const novos=require('./novos-cenarios.cjs');
 const regressoes=require('./regressoes-r03.cjs');
+const ux=require('./regressoes-r20.cjs');
 const {VERSAO,REVISAO}=require('../nucleo/versao.cjs');
  /** Cria medidas inteiramente fictícias para o diagnóstico, nunca a partir de um avaliado.
  * @param {boolean} [inferior] */
@@ -100,7 +101,7 @@ async function executar(modo,cancelar=()=>false,progresso=()=>{}){
   }
   // Novos IDs não deslocam a numeração dos diagnósticos históricos (inclusive externos).
   const legadoTotal=testes.length;
-  for(const [id,nome,modulo,verificar,natureza] of [...regressoes.rapidos,...(modo==='rapido'?[]:regressoes.completos)])testes.push([nome,verificar,modulo,natureza||'SINTETICO',id]);
+  for(const [id,nome,modulo,verificar,natureza] of [...regressoes.rapidos,...(modo==='rapido'?[]:regressoes.completos),...ux.rapidos,...(modo==='rapido'?[]:ux.completos)])testes.push([nome,verificar,modulo,natureza||'SINTETICO',id]);
   /** @type {ResultadoDiagnostico[]} */ const resultados=[];
   for(const [nome,verificar,modulo,natureza,id] of testes){
     /** @type {ResultadoDiagnostico} */ const r={id:id||'D'+String(resultados.length+1).padStart(3,'0'),nome,modulo:modulo||moduloBase(nome),objetivo:'Verificar '+nome.toLowerCase()+'.',natureza:natureza||'SINTETICO',estado:'NAO_EXECUTADO',ms:0};

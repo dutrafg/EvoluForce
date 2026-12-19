@@ -14,6 +14,13 @@ function avisoInspecao(){return inspecao?el('p',{class:'alerta'},'HTML de inspe�
  * @param {string} rota */
 function ir(rota){if(estadoApp.gravandoColeta){avisar('Aguarde a gravação da avaliação.');return;}if(estadoApp.coletaAlterada&&!confirm('Existem alterações não salvas. Deseja sair da coleta?'))return;if(estadoApp.auditoriaAtiva)estadoApp.cancelarAuditoria=true;estadoApp.coletaAlterada=false;estadoApp.tela=rota;renderizar();}
 
+ /** Encaminha a nova avaliação de forma explícita, sem reutilizar silenciosamente outro cadastro. */
+function iniciarAvaliacao(){
+  if(estadoApp.executando||estadoApp.gravandoColeta){avisar('Aguarde a operação atual.');return;}
+  if(estadoApp.tela==='perfil'&&estadoApp.pessoaId){const p=estadoApp.repositorio.obter(estadoApp.pessoaId);if(p&&!p.dados.arquivado){require('./coleta.cjs').editarSessao(null);return;}}
+  ir('selecionar-avaliado');
+}
+
 /** Tela de cofre; criação e abertura compartilham proteção criptográfica.
  * @param {boolean} existe */
 function login(existe){
@@ -38,11 +45,11 @@ function bloquearCofre(){
 /** Instala o shell visual com navegação única e conteúdo atual.
  * @param {string} titulo @param {Node} conteudo */
 function area(titulo,conteudo){
-  const menu=()=>rotas.map(([id,n])=>el('button',{type:'button','aria-label':n,title:n,class:'botao '+((estadoApp.tela===id||(id==='avaliados'&&estadoApp.tela==='perfil'))?'ativo':''),'aria-current':(estadoApp.tela===id||(id==='avaliados'&&estadoApp.tela==='perfil'))?'page':null,onclick:()=>ir(id)},el('span',{class:'icone-nav','aria-hidden':'true','data-icone':id}),el('span',{},n)));
+  const menu=()=>rotas.map(([id,n])=>el('button',{type:'button','aria-label':n,title:n,class:'botao '+((estadoApp.tela===id||(id==='avaliados'&&['perfil','cadastro','coleta','selecionar-avaliado'].includes(estadoApp.tela)))?'ativo':''),'aria-current':(estadoApp.tela===id||(id==='avaliados'&&['perfil','cadastro','coleta','selecionar-avaliado'].includes(estadoApp.tela)))?'page':null,onclick:()=>{if(estadoApp.executando&&!estadoApp.auditoriaAtiva){avisar('Aguarde a operação atual.');return;}ir(id);}},el('span',{class:'icone-nav','aria-hidden':'true','data-icone':id}),el('span',{},n)));
   const recolher=botao('Recolher menu',()=>{const r=document.documentElement.dataset.nav!=='compacta';document.documentElement.dataset.nav=r?'compacta':'aberta';try{localStorage.setItem(prefixoPreferencias+'nav',r?'compacta':'aberta');}catch{}atualizarMenu();},'nav-toggle');
   function atualizarMenu(){const r=document.documentElement.dataset.nav==='compacta';recolher.textContent=r?'›':'‹';recolher.setAttribute('aria-label',r?'Expandir menu':'Recolher menu');recolher.setAttribute('aria-expanded',String(!r));recolher.title=r?'Expandir menu':'Recolher menu';}
   atualizarMenu();
-  root.replaceChildren(el('div',{class:'shell'},el('aside',{class:'lateral'},el('div',{class:'nav-marca'},marca(),recolher),el('nav',{class:'menu','aria-label':'Menu principal'},menu()),el('div',{class:'rodape-nav'},vazio('Local · '+REVISAO),botao('Bloquear',bloquearCofre,'perigo'))),el('main',{id:'conteudo',class:'principal'},el('header',{class:'cabecalho'},el('h1',{tabindex:'-1'},titulo),botao('Nova avaliação',()=>{if(!estadoApp.gravandoColeta&&estadoApp.tela==='perfil'&&estadoApp.pessoaId&&estadoApp.repositorio.obter(estadoApp.pessoaId)&&!estadoApp.repositorio.obter(estadoApp.pessoaId).dados.arquivado&&!estadoApp.coletaAlterada)require('./coleta.cjs').editarSessao(null);else ir('avaliados');},'primario')),el('div',{id:'status',role:'status','aria-live':'polite',hidden:true}),avisoInspecao(),conteudo),el('nav',{class:'mobile','aria-label':'Navegação móvel'},menu())));
+  root.replaceChildren(el('div',{class:'shell'},el('aside',{class:'lateral'},el('div',{class:'nav-marca'},marca(),recolher),el('nav',{class:'menu','aria-label':'Menu principal'},menu()),el('div',{class:'rodape-nav'},vazio('Local · '+REVISAO),botao('Bloquear',bloquearCofre,'perigo'))),el('main',{id:'conteudo',class:'principal'},el('header',{class:'cabecalho'},el('h1',{tabindex:'-1'},titulo),!['coleta','cadastro','selecionar-avaliado'].includes(estadoApp.tela)?botao('Nova avaliação',iniciarAvaliacao,'primario'):null),el('div',{id:'status',role:'status','aria-live':'polite',hidden:true}),avisoInspecao(),conteudo),el('nav',{class:'mobile','aria-label':'Navegação móvel'},menu())));
   root.querySelector('h1')?.focus();
   for(const chave of ['tema','paleta','modo']){
     const controle=/** @type {HTMLSelectElement|null} */(root.querySelector('[name='+chave+']'));
@@ -51,5 +58,5 @@ function area(titulo,conteudo){
 }
 
 /** Renderiza destino sem duplicar motores de domínio. */
-function renderizar(){switch(estadoApp.tela){case 'avaliados':area('Avaliados',require('./avaliados.cjs').avaliados());break;case 'perfil':area('Perfil do avaliado',require('./avaliados.cjs').perfil());break;case 'resultados':area('Resultados',require('./resultados.cjs').resultados());break;case 'relatorios':area('Relatórios PDF',require('./relatorios.cjs').relatorios());break;case 'ajustes':area('Ajustes',require('./ajustes.cjs').ajustes());break;default:area('Início',require('./inicio.cjs').inicio());}}
-module.exports={bloquearCofre,avisoInspecao,ir,login,area,renderizar};
+function renderizar(){switch(estadoApp.tela){case 'selecionar-avaliado':area('Nova avaliação',require('./avaliados.cjs').selecionarAvaliado());break;case 'avaliados':area('Avaliados',require('./avaliados.cjs').avaliados());break;case 'perfil':area('Perfil do avaliado',require('./avaliados.cjs').perfil());break;case 'resultados':area('Resultados',require('./resultados.cjs').resultados());break;case 'relatorios':area('Relatórios PDF',require('./relatorios.cjs').relatorios());break;case 'ferramentas':area('Ferramentas',require('./ferramentas.cjs').ferramentas());break;case 'ajustes':area('Ajustes',require('./ajustes.cjs').ajustes());break;default:area('Início',require('./inicio.cjs').inicio());}}
+module.exports={iniciarAvaliacao,bloquearCofre,avisoInspecao,ir,login,area,renderizar};

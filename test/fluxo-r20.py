@@ -36,7 +36,7 @@ with sync_playwright() as p:
     expect(page.locator('.selo[data-estado=concluida]')).to_be_visible()
     page.get_by_role('button',name='Nova avaliação').first.click()
     page.get_by_label('Data da avaliação').fill('2025-02-01')
-    expect(page.get_by_text('Anterior: 0 repetições · 2025-01-01 (histórico)',exact=True)).to_be_visible()
+    expect(page.get_by_text('Anterior: 0 repetições · 01/01/2025 (histórico)',exact=True)).to_be_visible()
     expect(page.get_by_label('Sentar e levantar em 30 s (repetições)')).to_have_value('')
     page.get_by_role('button',name='Avaliados',exact=True).first.click()
     page.get_by_label('Exibir').select_option('arquivados')

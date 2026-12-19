@@ -52,10 +52,12 @@ with sync_playwright() as p:
     page.get_by_role("button",name="Voltar aos ajustes").click()
     ok("Histórico de edições persistido e acessível")
     page.get_by_role("button",name="Completo",exact=True).click()
-    expect(page.get_by_text("Integridade do cofre sintético nativo e reabertura",exact=True)).to_be_visible(timeout=15000)
+    expect(page.get_by_role("button",name="Exportar diagnóstico JSON")).to_be_visible(timeout=240000)
+    assert page.locator(".diag-item").count()==0
     with page.expect_download() as dl:
         page.get_by_role("button",name="Exportar diagnóstico JSON").click()
     dr=json.loads(pathlib.Path(dl.value.path()).read_text())
+    assert any(x["nome"]=="Integridade do cofre sintético nativo e reabertura" and x["estado"]=="PASS" for x in dr["resultados"])
     assert dr["contagem"]["FAIL"]==0 and "Instrumento sintético" not in json.dumps(dr)
     ok("Diagnóstico de integridade real sem vazamento")
     if page.get_by_text("Modo navegador.",exact=False).count():

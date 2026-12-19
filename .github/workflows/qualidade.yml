@@ -38,6 +38,10 @@ jobs:
       - run: python3 test/homologacao_nativa.py
       - run: python3 test/memoria_browser.py
       - run: python3 test/migracao_nativa.py
-      - run: python3 test/misto_browser.py
-      - run: python3 test/pastas_browser.py
-      - run: python3 test/relatorios_browser.py
+      - run: python3 test/ux_r20_browser.py
+      - run: |
+          node scripts/build-inspecao.cjs "$RUNNER_TEMP/evoluforce-inspecao.html"
+          export EF_INSPECAO="$RUNNER_TEMP/evoluforce-inspecao.html"
+          python3 test/misto_browser.py
+          python3 test/pastas_browser.py
+          python3 test/relatorios_browser.py

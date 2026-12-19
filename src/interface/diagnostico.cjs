@@ -30,7 +30,7 @@ function painelDiagnostico(){
       const resumo=el('div',{class:'diag-resumo','aria-label':'Resumo do resultado'},...[
         ['Aprovados',contagem.PASS],['Falhas',contagem.FAIL],['Avisos',contagem.WARN],['Bloqueados',contagem.BLOQUEADO],['Não executados',contagem.NAO_EXECUTADO]
       ].map(([rotulo,valor])=>el('div',{},el('small',{},rotulo),el('strong',{},valor))));
-      lista.replaceChildren(botao('Exportar diagnóstico JSON',()=>baixar(JSON.stringify(relatorio,null,2),'application/json','evoluforce-diagnostico.json'),'primario'),resumo,el('p',{class:'muted'},itens.length+' verificações · '+((Date.parse(relatorio.data)-Date.parse(inicio))/1000).toLocaleString('pt-BR',{maximumFractionDigits:1})+' s'));
+      lista.replaceChildren(botao('Exportar diagnóstico JSON',()=>baixar(JSON.stringify(relatorio,null,2),'application/json','evoluforce-diagnostico.json'),'primario'),resumo,el('p',{class:contagem.FAIL?'alerta erro':'muted'},cancelado?'Verificação incompleta. Execute novamente.':contagem.FAIL?'Foram detectadas falhas. Envie o JSON para análise.':contagem.BLOQUEADO||contagem.WARN?'Nenhuma falha detectada nos testes executados. Há verificações que exigem atenção ou validação externa.':'Nenhuma falha detectada.'),vazio('O arquivo JSON contém os testes completos e as evidências; a interface exibe somente o resumo.'),el('p',{class:'muted'},itens.length+' verificações · '+((Date.parse(relatorio.data)-Date.parse(inicio))/1000).toLocaleString('pt-BR',{maximumFractionDigits:1})+' s'));
     }catch{status.textContent='Diagnóstico interrompido por falha de execução.';}
     finally{estadoApp.executando=false;estadoApp.auditoriaAtiva=false;botoes.forEach(b=>b.disabled=false);cancelar.disabled=true;cancelar.hidden=true;barra.hidden=true;}
   }

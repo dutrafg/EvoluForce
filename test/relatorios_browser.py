@@ -46,11 +46,11 @@ with sync_playwright() as p:
     tipo=page.locator("select[name=pdf-tipo]")
     gerar=page.get_by_role("button",name="Gerar e baixar PDF")
     expect(gerar).to_be_disabled()
-    expect(pessoa.locator("option:checked")).to_contain_text("1990-01-01")
+    expect(pessoa.locator("option:checked")).to_contain_text("01/01/1990")
     assert sessao.locator("option").count()==2
     opcoes=pessoa.locator("option").all_text_contents()
-    primeira=next(x for x in opcoes if "1980-01-01" in x)
-    segunda=next(x for x in opcoes if "1990-01-01" in x)
+    primeira=next(x for x in opcoes if "01/01/1980" in x)
+    segunda=next(x for x in opcoes if "01/01/1990" in x)
     pessoa.select_option(label=primeira)
     assert sessao.locator("option").count()==3
     sessao.select_option(index=1)

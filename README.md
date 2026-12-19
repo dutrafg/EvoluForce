@@ -1,4 +1,4 @@
-# EvoluForce 2.0 — beta.1-r30
+# EvoluForce 2.0 — beta.2-r20
 
 Reconstrução independente, evolução incremental da alpha.1. Estado: candidata técnica para inspeção com dados fictícios. **NO-GO para produção** até as validações científicas, de dispositivo e profissional.
 
@@ -28,6 +28,10 @@ Abra http://localhost:8080; use apenas dados sintéticos. O build gera a PWA em 
 - npm audit: dependências de desenvolvimento.
 - Evidências atuais: evidencias/r16-r30. Gerações anteriores preservadas.
 - Para os testes Python, instale Playwright compatível e seu Chromium. Em Linux, a dependência de desenvolvimento @sparticuz/chromium fornece um binário isolado; para utilizá-lo, exporte CHROMIUM_PATH com a saída de `node -e 'import("@sparticuz/chromium").then(m=>m.default.executablePath()).then(console.log)'`. Não integre esse binário no pacote PWA.
+
+## Revisões beta.2-r11–r20
+
+Ver [registro de alterações e homologação](docs/BETA2-R11-R20.md). A nova avaliação pode começar pelo seletor de pessoa, com modo guiado opcional. A Central de Diagnóstico apresenta somente totais, duração e exportação JSON.
 
 ## Navegação
 

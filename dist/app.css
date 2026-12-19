@@ -106,3 +106,14 @@ details>summary{cursor:pointer;min-height:var(--toque);align-content:center;font
 
 /* Mantém o resumo legível em telas estreitas e garante quebra de texto. */
 .diag-resumo>div{min-width:0;overflow-wrap:anywhere}
+
+/* R11–R19: ações essenciais, etapas visíveis e métricas responsivas. */
+.grade-atalhos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:var(--s2);min-width:0}
+.grade-atalhos>.botao{text-align:left;white-space:normal}
+.passos-coleta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s2);min-width:0}
+.passos-coleta>.botao{white-space:normal;min-width:0}
+.passos-coleta>[aria-current=step]{background:var(--acao);color:var(--contraste);border-color:var(--acao)}
+.metrica{display:grid;gap:var(--s1);border:1px solid var(--borda);padding:var(--s2);border-radius:var(--r2);min-width:0}
+.metrica strong{font-size:1.3rem;font-variant-numeric:tabular-nums}
+input[aria-invalid=true]{outline:2px solid var(--erro,#b91c1c);outline-offset:1px}
+@media(max-width:390px){.passos-coleta{gap:4px}.passos-coleta>.botao{padding-inline:4px;font-size:.85rem}.grade-atalhos{grid-template-columns:1fr}}
