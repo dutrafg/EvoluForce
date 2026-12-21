@@ -10,7 +10,7 @@ const {Cronometro}=require('../funcional/cronometro.cjs');
 const {el,botao,avisar,mensagem,seletor,campo,card,erroCampo,confirmarAcao}=require('./componentes.cjs');
 const {equipamento:criarEquipamento}=require('../equipamentos/contrato.cjs');
 
-const {eh101,suspensao,leitura,testePreensao,SUSPENSAO,PROTOCOLO}=require('../muscular/preensao.cjs');
+const {disponibilidade,eh101,suspensao,leitura,testePreensao,SUSPENSAO,PROTOCOLO}=require('../muscular/preensao.cjs');
 
 const {dataBr}=require('../nucleo/usabilidade.cjs');
 const {novoId,idadeEm}=require('../nucleo/contratos.cjs');
@@ -106,8 +106,10 @@ function painelPreensao(form,equipamentos,iniciais){
           if(teste&&teste.original.tipo!=='suspensao'){
             sel.append(el('option',{value:salvo.id},rotulo));
             if(sel instanceof HTMLSelectElement&&!sel.value)sel.value=salvo.id;
+            teste.bloco?.querySelector('.aviso-equipamento')?.setAttribute('hidden','');
           }
         }
+        const geral=form.querySelector('select[name=equipamentoId]');geral?.append(el('option',{value:salvo.id},salvo.dados.nome));
         eh101Painel.hidden=true;
         avisar('Camry EH101 cadastrado e selecionado para a preensão.');
         mudou();
@@ -116,6 +118,45 @@ function painelPreensao(form,equipamentos,iniciais){
     finally{estadoApp.executando=false;}
   },'primario compacto');
   eh101Painel.append(el('strong',{},'Nenhum dinamômetro Camry EH101 cadastrado'),el('small',{class:'muted'},'Cadastre rapidamente sem sair da coleta ou gerencie em Ajustes → Equipamentos.'),el('div',{class:'linha'},eh101Edicao,btnSalvarEh101));
+
+  /** Corrige um cadastro existente ou cadastra balança sem sair da avaliação.
+   * Usa o mesmo UUID para corrigir e preserva as edições históricas.
+   */
+  const reparar=el('details',{},el('summary',{},'Equipamento não aparece? Corrigir ou cadastrar'));
+  const candidatos=equipamentos.filter(e=>['dinamometro','suspensao'].includes(e.dados.tipo)&&!eh101(e.dados)&&!suspensao(e.dados));
+  const escolhas=seletor('eq-reparar','Cadastro a corrigir','',[['','Nova balança de suspensão'],...candidatos.map(e=>[e.id,e.dados.nome+' · '+e.dados.edicao])]);
+  const nomeReparo=campo('eq-nome','Nome do instrumento',''),modeloReparo=campo('eq-modelo','Modelo real do instrumento',''),edicaoReparo=campo('eq-edicao','Identificação / edição','');
+  const escolha=/** @type {HTMLSelectElement} */(escolhas.querySelector('select'));
+  const nomeInput=/** @type {HTMLInputElement} */(nomeReparo.querySelector('input')),modeloInput=/** @type {HTMLInputElement} */(modeloReparo.querySelector('input')),edicaoInput=/** @type {HTMLInputElement} */(edicaoReparo.querySelector('input'));
+  escolha.addEventListener('change',()=>{const r=candidatos.find(r=>r.id===escolha.value);nomeInput.value=r?.dados.nome||'';modeloInput.value=r?.dados.modelo||'';edicaoInput.value=r?.dados.edicao||'';});
+  const salvarReparo=botao('Salvar instrumento na coleta',async()=>{
+    if(estadoApp.executando||estadoApp.repositorio.ocupado)return;
+    estadoApp.executando=true;
+    try{
+      const r=candidatos.find(r=>r.id===escolha.value),tipo=r?.dados.tipo||'suspensao';
+      const dados=criarEquipamento({...r?.dados,tipo,nome:nomeInput.value,modelo:modeloInput.value,edicao:edicaoInput.value});
+      if(!(eh101(dados)||suspensao(dados)))throw Error(disponibilidade(dados));
+      const id=r?.id||estadoApp.repositorio.gerarId();
+      await estadoApp.repositorio.salvar([{id,tipo:'equipamento',rev:r?.rev||0,dados}]);
+      const salvo=estadoApp.repositorio.obter(id);if(!salvo)throw Error('Instrumento não localizado após a gravação.');
+      const pos=equipamentos.findIndex(e=>e.id===id);if(pos>=0)equipamentos[pos]=salvo;else equipamentos.push(salvo);
+      elegiveis.push(salvo);
+      for(const t of testes){
+        if((t.original.tipo==='suspensao')!==suspensao(dados))continue;
+        const sel=t.bloco?.querySelector('select[name$="-eq"]');if(!(sel instanceof HTMLSelectElement))continue;
+        if(![...sel.options].some(o=>o.value===id))sel.append(el('option',{value:id},dados.nome+' · '+dados.edicao));
+        if(!sel.value)sel.value=id;
+        t.bloco?.querySelector('.aviso-equipamento')?.setAttribute('hidden','');
+      }
+      const geral=form.querySelector('select[name=equipamentoId]');
+      if(geral instanceof HTMLSelectElement&&!Array.from(geral.options).some(o=>o.value===id))geral.append(el('option',{value:id},dados.nome));
+      if(r){escolha.querySelector('option[value="'+id+'"]')?.remove();candidatos.splice(candidatos.indexOf(r),1);}
+      if(eh101(dados))eh101Painel.hidden=true;
+      escolha.value='';nomeInput.value='';modeloInput.value='';edicaoInput.value='';reparar.open=false;
+      avisar('Instrumento salvo e disponível na coleta.');mudou();
+    }catch(e){avisar(mensagem(e),true);}finally{estadoApp.executando=false;}
+  });
+  reparar.append(el('p',{class:'muted'},'Escolha o cadastro a corrigir. Não troque o modelo por outro aparelho. Balança: registro experimental, sem liberação de conclusão.'),...candidatos.map(e=>el('p',{class:'muted'},e.dados.nome+' — '+disponibilidade(e.dados))),el('div',{class:'formgrade'},escolhas,nomeReparo,modeloReparo,edicaoReparo),salvarReparo);
 
   /** @param {any} inicial */
   function adicionar(inicial){
@@ -128,8 +169,9 @@ function painelPreensao(form,equipamentos,iniciais){
     const elegiveisTipo=elegiveis.filter(e=>inferior?suspensao(e.dados):eh101(e.dados));
     const opcoes=/** @type {string[][]} */([['','Selecione o equipamento'],...elegiveisTipo.map(e=>[e.id,e.dados.nome+' · '+e.dados.edicao])]);
     if(inicial.equipamentoId&&!opcoes.some(o=>o[0]===inicial.equipamentoId))opcoes.push([inicial.equipamentoId,inicial.equipamento.nome+' (histórico)']);
-    const eqPadrao=inicial.equipamentoId||(!inferior&&elegiveisTipo.length===1?elegiveisTipo[0].id:'');
+    const eqPadrao=inicial.equipamentoId||(elegiveisTipo.length===1?elegiveisTipo[0].id:'');
     const eq=seletor(prefixo+'eq','Equipamento '+numero,eqPadrao,opcoes);
+    const semEquip=el('small',{class:'muted aviso-equipamento',hidden:elegiveisTipo.length>0},inferior?'Nenhuma balança com modelo informado. Use a correção/cadastro rápido acima.':'Nenhum EH101 compatível. Use a correção/cadastro rápido acima.');
     /** @param {any} a */
     function tentativa(a){
       if(t.tentativas.length>=12){avisar('Limite de 12 tentativas.',true);return;}
@@ -143,7 +185,7 @@ function painelPreensao(form,equipamentos,iniciais){
     }
     for(const a of inicial.tentativas??[])tentativa(a);
     if(!t.tentativas.length)for(let i=0;i<3;i++)tentativa({});
-    const bloco=card((inferior?'Força inferior experimental ':'Preensão ')+lado+' · teste '+numero,el('div',{class:'formgrade'},eq,seletor(prefixo+'dominancia','Dominância',inicial.dominancia||'nao-informada',[['nao-informada','Não informada'],['direita','Direita'],['esquerda','Esquerda'],['ambidestra','Ambidestra']]),inferior?el('label',{class:'linha'},el('input',{type:'checkbox',name:prefixo+'perfil200',checked:inicial.perfil200===true}),'Indicação declarada: 200 kg / 0,1 kg'):null,inferior?campo(prefixo+'movimento','Movimento',inicial.movimento||''):null,inferior?campo(prefixo+'grupo','Grupo muscular',inicial.grupo||''):null,campo(prefixo+'ajuste',inferior?'Configuração registrada':'Ajuste da empunhadura',inicial.ajuste||''),campo(prefixo+'posicao','Posição de coleta',inicial.posicao||'')),linhas,el('div',{class:'linha'},botao('Adicionar tentativa',()=>{tentativa({});mudou();}),!inicial.id?botao('Remover teste novo',()=>{if(t.original.id){avisar('Teste já salvo. Preserve seu histórico.',true);return;}testes.splice(testes.indexOf(t),1);bloco.remove();mudou();},'perigo'):null));
+    const bloco=card((inferior?'Força inferior experimental ':'Preensão ')+lado+' · teste '+numero,el('div',{class:'formgrade'},eq,semEquip,seletor(prefixo+'dominancia','Dominância',inicial.dominancia||'nao-informada',[['nao-informada','Não informada'],['direita','Direita'],['esquerda','Esquerda'],['ambidestra','Ambidestra']]),inferior?el('label',{class:'linha'},el('input',{type:'checkbox',name:prefixo+'perfil200',checked:inicial.perfil200===true}),'Indicação declarada: 200 kg / 0,1 kg'):null,inferior?campo(prefixo+'movimento','Movimento',inicial.movimento||''):null,inferior?campo(prefixo+'grupo','Grupo muscular',inicial.grupo||''):null,campo(prefixo+'ajuste',inferior?'Configuração registrada':'Ajuste da empunhadura',inicial.ajuste||''),campo(prefixo+'posicao','Posição de coleta',inicial.posicao||'')),linhas,el('div',{class:'linha'},botao('Adicionar tentativa',()=>{tentativa({});mudou();}),!inicial.id?botao('Remover teste novo',()=>{if(t.original.id){avisar('Teste já salvo. Preserve seu histórico.',true);return;}testes.splice(testes.indexOf(t),1);bloco.remove();mudou();},'perigo'):null));
     bloco.dataset.testeId=id;t.bloco=bloco;lista.append(bloco);
   }
   for(const t of iniciais)adicionar(t);
@@ -151,7 +193,7 @@ function painelPreensao(form,equipamentos,iniciais){
   painel.addEventListener('change',atualizarIndicadores);
   painel.append(
     el('p',{class:'muted'},'EH101: leitura de 0 a 90 kg. Balança experimental declarada: 0 a 200 kg. Divisão de 0,1 kg, sem conversão ou classificação normativa.'),
-    eh101Painel,
+    eh101Painel,reparar,
     el('div',{class:'linha'},
       botao('Adicionar preensão direita',()=>{adicionar({lado:'direito'});mudou();},'primario'),
       botao('Adicionar preensão esquerda',()=>{adicionar({lado:'esquerdo'});mudou();},'primario'),
@@ -348,7 +390,7 @@ function editarSessao(id,corrigir=false,guiado=false){
       estadoApp.coletaAlterada=alteracoes!==versao;
       estadoSalvamento.textContent=estadoApp.coletaAlterada?'Alterações aguardando salvamento.':'Rascunho salvo automaticamente.';
       sair=!automatico;
-    }catch(e){estadoApp.coletaAlterada=true;estadoSalvamento.textContent=automatico?'Não salvo: '+mensagem(e):'Alterações não salvas.';if(!automatico)avisar(mensagem(e),true);}
+    }catch(e){require('../nucleo/eventos.cjs').registrarEvento('GRAVACAO_FALHOU');estadoApp.coletaAlterada=true;estadoSalvamento.textContent=automatico?'Não salvo: '+mensagem(e):'Alterações não salvas.';if(!automatico)avisar(mensagem(e),true);}
     finally{estadoApp.gravandoColeta=false;estadoApp.executando=false;controlesSalvar.forEach((c,i)=>c.disabled=estados[i]);atualizarConclusao();}
     if(sair){estadoApp.coletaAlterada=false;ir('perfil');avisar(finalizar?'Avaliação concluída e salva.':'Rascunho salvo.');if(finalizar)void copiaExternaAposAvaliacao();}
     else if(alteracoes!==versao&&estadoApp.coletaAlterada)agendar();

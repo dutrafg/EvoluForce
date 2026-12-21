@@ -9,7 +9,8 @@ const {sessao}=require('../sessoes/contrato.cjs');
 const {equipamento}=require('../equipamentos/contrato.cjs');
 
 const {validarProfissional}=require('../preferencias/profissional.cjs');
-const TIPOS=['avaliado','sessao','equipamento','preferencias'];
+const {compromisso,meta:validarMeta}=require('../planejamento/contrato.cjs');
+const TIPOS=['avaliado','sessao','equipamento','preferencias','compromisso','meta'];
 /** Compara estruturas JSON por valor sem gerar cópias canônicas ou strings gigantes.
  * A ordem de campos de objetos é irrelevante; a ordem de arrays é preservada.
  * @param {any} a @param {any} b @returns {boolean} */
@@ -51,6 +52,8 @@ function validarRegistros(itens) {
       if(item.tipo==='avaliado') exigir(iguais(cadastro(item.dados),item.dados),'REGISTRO','Cadastro não canônico.');
       if(item.tipo==='sessao'){const s=sessao(item.dados);exigir(iguais(s,item.dados),'REGISTRO','Sessão não canônica.');for(const id of [...Object.values(s.testeIds),...(s.muscular??[]).flatMap(t=>[t.id,...t.tentativas.map(a=>a.id)])]){exigir(!identidades.has(id),'IDENTIDADE','Identidade de teste duplicada.');identidades.add(id);}}
       if(item.tipo==='equipamento'){exigir(iguais(equipamento(item.dados),item.dados),'REGISTRO','Equipamento não canônico.');historicoEquipamento(item);}else exigir(item.historico===undefined,'REGISTRO','Histórico em tipo incompatível.');
+      if(item.tipo==='compromisso')exigir(iguais(compromisso(item.dados),item.dados),'REGISTRO','Compromisso não canônico.');
+      if(item.tipo==='meta')exigir(iguais(validarMeta(item.dados),item.dados),'REGISTRO','Meta não canônica.');
       if(item.tipo==='preferencias'){preferencias++;validarProfissional(item.dados);exigir(preferencias===1,'CONFLITO','Há mais de uma configuração profissional.');}
     }
     mapa.set(item.id,item);
@@ -77,6 +80,10 @@ function validarRegistros(itens) {
     exigir(item.dados.data>=pessoa.dados.nascimento,'VINCULO','Avaliação anterior ao nascimento.');
     if(item.dados.equipamentoId)conferirEquipamento(item.dados.equipamentoId,item.dados.equipamento);
     for(const t of item.dados.muscular??[])conferirEquipamento(t.equipamentoId,t.equipamento);
+  }
+  // Planejamento tem seu próprio UUID e não modifica sessões concluídas.
+  for(const item of itens)if(!item.excluido&&['compromisso','meta'].includes(item.tipo)){
+    const p=mapa.get(item.dados.avaliadoId);exigir(p&&p.tipo==='avaliado'&&!p.excluido,'VINCULO','Planejamento com avaliado inexistente.');
   }
   const filhos=new Map(),visitados=new Set();
   for(const item of itens){
@@ -237,6 +244,10 @@ class Repositorio {
         if(m.tipo==='sessao'&&['rascunho','concluida'].includes(m.dados?.estado))validarDataColeta(m.dados.data);
         if(!anterior&&m.tipo==='sessao')exigir(m.dados.estado!=='descartada','RETENCAO','Descartar exige um rascunho registrado.');
         if(anterior?.tipo==='avaliado'&&m.excluido)exigir(anterior.dados.arquivado===true,'RETENCAO','Arquive o cadastro antes da exclusão.');
+        if(['compromisso','meta'].includes(m.tipo)&&!m.excluido){
+          if(anterior)exigir(m.dados.avaliadoId===anterior.dados.avaliadoId,'IDENTIDADE','O avaliado do planejamento não pode ser trocado.');
+          const p=candidato.get(m.dados.avaliadoId);exigir(p&&p.tipo==='avaliado'&&!p.excluido&&(anterior||!p.dados.arquivado),'VINCULO','Selecione um avaliado ativo.');
+        }
         if(anterior?.tipo==='sessao'){
           exigir(!m.excluido,'RETENCAO','Sessões devem ser anuladas, não excluídas.');
           exigir(m.dados.avaliadoId===anterior.dados.avaliadoId,'IDENTIDADE','A pessoa da sessão não pode ser trocada.');

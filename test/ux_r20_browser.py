@@ -47,7 +47,7 @@ with sync_playwright() as p:
     page.get_by_role('button',name='Todo o histórico').click()
     expect(page.get_by_text('Observações (n): 1')).to_be_visible()
     assert not page.evaluate('document.documentElement.scrollWidth>document.documentElement.clientWidth')
-    page.locator('.mobile').get_by_role('button',name='Início',exact=True).click()
+    page.locator('.menu-superior').get_by_role('button',name='Início',exact=True).click()
     page.get_by_label('Buscar pelo nome').fill('joao ficticio')
     expect(page.locator('section').filter(has=page.get_by_role('heading',name='Buscar avaliado',exact=True)).get_by_text('João Fictício',exact=True)).to_be_visible()
     page.get_by_role('button',name='Ferramentas',exact=True).click()
@@ -57,14 +57,14 @@ with sync_playwright() as p:
     expect(page.get_by_label('Repetições')).to_have_text('0')
     page.get_by_label('Distância em 12 minutos (m)').fill('2400')
     expect(page.get_by_text('Estimativa:',exact=False)).to_be_visible()
-    page.locator('.mobile').get_by_role('button',name='Ajustes',exact=True).click()
+    page.locator('.menu-superior').get_by_role('button',name='Ajustes',exact=True).click()
     page.get_by_role('button',name='Sistema',exact=True).click()
     page.get_by_role('button',name='Rápido',exact=True).click()
     exportar=page.get_by_role('button',name='Exportar diagnóstico JSON');expect(exportar).to_be_visible(timeout=60000)
     assert page.locator('.diag-item').count()==0
     with page.expect_download() as dl:exportar.click()
     dados=json.loads(pathlib.Path(dl.value.path()).read_text())
-    assert len(dados['resultados'])==73 and dados['contagem']['FAIL']==0
+    assert len(dados['resultados'])==83 and dados['contagem']['FAIL']==0
     assert not erros,erros
     print('PASS R20: seleção, cadastro, etapas, zero, erro de medida, estatística, período, busca, ferramentas, diagnóstico compacto e 320px',flush=True)
     browser.close()

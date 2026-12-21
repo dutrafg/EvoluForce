@@ -165,7 +165,7 @@ with sync_playwright() as p:
             page.get_by_role("button",name=nome,exact=True).first.click()
             assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"),(nome,largura)
         if largura <= 800:
-            assert page.evaluate("""() => [...document.querySelectorAll('.mobile .botao')].every(b=>{
+            assert page.evaluate("""() => [...document.querySelectorAll('.menu-superior .botao')].every(b=>{
                 const label=b.lastElementChild;return label.scrollWidth<=b.clientWidth&&b.getBoundingClientRect().height>=44;
             })"""),largura
         ok(f"Todos os cinco destinos sem rolagem horizontal: {largura}px")

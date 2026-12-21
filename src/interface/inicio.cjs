@@ -1,6 +1,6 @@
 // @ts-check
 'use strict';
-const {estadoApp,prefixoPreferencias}=require('./contexto.cjs');
+const {estadoApp,prefixoPreferencias,hoje}=require('./contexto.cjs');
 const {el,card,botao,paginado,vazio,selo}=require('./componentes.cjs');
 
 const {normalizarBusca,dataBr}=require('../nucleo/usabilidade.cjs');
@@ -9,6 +9,8 @@ const {sessoesAtivas}=require('../longitudinal/motor.cjs');
 
 const {rotuloModelo}=require('../avaliados/resumo-perfil.cjs');
 const {editarSessao}=require('./coleta.cjs');
+const {pendenciasAgenda}=require('./planejamento.cjs');
+const {somarDias}=require('../planejamento/contrato.cjs');
 
 /** Início operacional com rascunhos reais. */
 function inicio(){
@@ -26,11 +28,14 @@ function inicio(){
     botao('Dispensar',()=>{try{localStorage.setItem(prefixoPreferencias+'dispensar-inicio','sim');}catch{}primeiros?.remove();})):null;
   let ultimo='';try{ultimo=localStorage.getItem(prefixoPreferencias+'ultima-exportacao-backup')||'';}catch{}
   const lembrete=pessoas.length&&(!ultimo||Date.now()-Date.parse(ultimo)>7*86400000)?card('Cópia de segurança',vazio(ultimo?'Última exportação iniciada há mais de 7 dias. Confira se o arquivo está guardado.':'Ainda não há exportação de backup registrada neste navegador.'),botao('Exportar backup',()=>{estadoApp.ajustesGrupo='dados';ir('ajustes');})):null;
-  return el('div',{class:'pilha'},primeiros,lembrete,card('Buscar avaliado',el('label',{class:'campo'},'Buscar pelo nome',busca),achados),(pessoas.length||sessoes.length)?el('div',{class:'grade indicadores-inicio'},
+  const pendencias=pendenciasAgenda(),concluidas=sessoesAtivas(sessoes),numero=el('p',{class:'num'},concluidas.length),periodo=el('select',{'aria-label':'Período das avaliações concluídas'},...['Todos','7','30','90'].map(x=>el('option',{value:x},x==='Todos'?'Todo o histórico':x+' dias')));
+  periodo.addEventListener('change',()=>{numero.textContent=String(periodo.value==='Todos'?concluidas.length:concluidas.filter(s=>s.dados.data>=somarDias(hoje(),1-Number(periodo.value))).length);});
+  return el('div',{class:'pilha dashboard-inicio'},primeiros,lembrete,card('Buscar avaliado',el('label',{class:'campo'},'Buscar pelo nome',busca),achados),(pessoas.length||sessoes.length)?el('div',{class:'grade indicadores-inicio'},
     card('Avaliados ativos',el('p',{class:'num'},pessoas.filter(p=>!p.dados.arquivado).length)),
     card('Rascunhos',el('p',{class:'num'},rascunhos.length)),
-    card('Avaliações concluídas',el('p',{class:'num'},sessoesAtivas(sessoes).length))):null,
-    el('div',{class:'linha atalhos-inicio'},botao('Ferramentas',()=>ir('ferramentas'))),
+    card('Avaliações concluídas',numero,el('label',{class:'campo largo'},'Período',periodo))):null,
+    el('div',{class:'linha atalhos-inicio'},botao('Agenda',()=>ir('agenda')),botao('Metas',()=>ir('metas')),botao('Ferramentas',()=>ir('ferramentas'))),
+    card('Próximas avaliações',pendencias.length?el('div',{class:'pilha'},...pendencias.slice(0,5).map(r=>el('div',{class:'linha linha-registro'},el('strong',{},r.dados.titulo),vazio((porId.get(r.dados.avaliadoId)?.dados.nome||'Avaliado')+' · '+dataBr(r.dados.data))))):vazio('Nenhum agendamento pendente nos próximos sete dias.'),botao('Abrir agenda',()=>ir('agenda'))),
     card('Avaliações recentes',recentes.length?el('div',{class:'pilha'},...recentes.map(s=>el('div',{class:'linha linha-registro'},el('div',{class:'texto-registro'},el('strong',{},porId.get(s.dados.avaliadoId)?.dados.nome||'Avaliado'),vazio(dataBr(s.dados.data)+' · '+rotuloModelo(estadoApp.repositorio.obter(s.id)?.dados.modelo||''))),botao('Consultar',()=>editarSessao(s.id))))):vazio('Nenhuma avaliação concluída.')),
     card('Retomar avaliação',rascunhos.length?paginado(rascunhos,s=>el('div',{class:'linha'},el('strong',{},porId.get(s.dados.avaliadoId)?.dados.nome||'Avaliado'),el('span',{class:'muted'},dataBr(s.dados.data)),selo('rascunho'),botao('Retomar',()=>editarSessao(s.id))),15):vazio('Nenhum rascunho. Comece uma avaliação quando quiser.')));
 }

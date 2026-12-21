@@ -16,7 +16,7 @@ with sync_playwright() as p:
     # Equivalente ao aceite automático de window.confirm na suíte anterior.
     page.add_init_script("new MutationObserver(()=>{const b=document.querySelector('dialog.modal-caixa[open] .modal-acoes button:last-child');if(b)b.click()}).observe(document,{subtree:true,childList:true,attributes:true,attributeFilter:['open']})")
     page.goto(url)
-    def nav(nome):page.locator('.mobile').get_by_role('button',name=nome,exact=True).click()
+    def nav(nome):page.locator('.menu-superior').get_by_role('button',name=nome,exact=True).click()
     expect(page.get_by_role('heading',name='Início',exact=True)).to_be_visible()
     nav('Avaliados');page.get_by_role('button',name='Cadastrar avaliado').click()
     page.get_by_label('Nome',exact=True).fill('Homônimo Fictício');page.get_by_label('Nascimento').fill('1980-01-01')

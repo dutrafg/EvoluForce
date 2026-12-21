@@ -43,7 +43,7 @@ with sync_playwright() as p:
     page.goto(url)
     expect(page.get_by_role("heading",name="Início",exact=True)).to_be_visible()
     expect(page.get_by_role("heading",name="Início",exact=True)).to_be_visible()
-    page.locator("nav.mobile").get_by_role("button",name="Ajustes",exact=True).click()
+    page.locator(".menu-superior").get_by_role("button",name="Ajustes",exact=True).click()
     page.get_by_role('button',name='Todos os ajustes',exact=True).click()
     for tipo,nome,modelo in [("dinamometro","Camry sintético","EH101"),("suspensao","Balança sintética","Modelo teste 200")]:
         page.get_by_role("button",name="Cadastrar equipamento").click()
@@ -54,7 +54,7 @@ with sync_playwright() as p:
         page.get_by_role("button",name="Salvar equipamento").click()
         expect(page.get_by_text("Equipamento salvo.",exact=False)).to_be_visible()
     ok("Cadastro de dois instrumentos distintos")
-    page.locator("nav.mobile").get_by_role("button",name="Avaliados",exact=True).click()
+    page.locator(".menu-superior").get_by_role("button",name="Avaliados",exact=True).click()
     page.get_by_role("button",name="Cadastrar avaliado").click()
     page.get_by_label("Nome",exact=True).fill("Teste muscular")
     page.get_by_label("Nascimento").fill("1980-02-29")

@@ -45,7 +45,7 @@ with sync_playwright() as p:
     # HOM06: 8 larguras obrigatórias (320, 360, 390, 768, 1024, 1366, 1440, 1920)
     for w in LARGURAS:
         page.set_viewport_size({"width": w, "height": 800})
-        nav = ".mobile" if w <= 800 else ".menu"
+        nav = ".menu-superior"
         for d in DESTINOS:
             page.locator(nav).get_by_role("button", name=d, exact=True).click()
             overflow = page.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth")
@@ -55,7 +55,7 @@ with sync_playwright() as p:
     # HOM06: Área mínima de toque (>= 44px) e axe WCAG 2.1/2.2 AA em 390px e 1440px
     for w in [390, 1440]:
         page.set_viewport_size({"width": w, "height": 800})
-        nav = ".mobile" if w <= 800 else ".menu"
+        nav = ".menu-superior"
         page.locator(nav).get_by_role("button", name="Ajustes", exact=True).click()
         min_btn = page.evaluate("""() => {
             const btns = [...document.querySelectorAll('button, input, select')].filter(el => el.offsetParent !== null);
@@ -73,8 +73,8 @@ with sync_playwright() as p:
     m_ini = {m["name"]: m["value"] for m in cdp.send("Performance.getMetrics")["metrics"]}
     page.set_viewport_size({"width": 1280, "height": 800})
     for _ in range(25):
-        page.locator(".menu").get_by_role("button", name="Ajustes", exact=True).click()
-        page.locator(".menu").get_by_role("button", name="Início", exact=True).click()
+        page.locator(".menu-superior").get_by_role("button", name="Ajustes", exact=True).click()
+        page.locator(".menu-superior").get_by_role("button", name="Início", exact=True).click()
     cdp.send("HeapProfiler.collectGarbage")
     m_fim = {m["name"]: m["value"] for m in cdp.send("Performance.getMetrics")["metrics"]}
     # Verifica que não há crescimento descontrolado de EventListeners nem JSHeapUsedSize

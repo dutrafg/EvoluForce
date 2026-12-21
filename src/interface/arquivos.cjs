@@ -3,7 +3,7 @@
 const {vincular}=require('./ciclo.cjs');
 const {el,botao,avisar,mensagem,vazio,formulario,campo}=require('./componentes.cjs');
 
-const {root,destinoExterno,estadoApp,hoje}=require('./contexto.cjs');
+const {root,destinoExterno,estadoApp,hoje,demonstracao}=require('./contexto.cjs');
 
 const backup=require('../backup/arquivo.cjs');
 
@@ -40,11 +40,12 @@ async function baixar(dados,tipo,nome){
   const categoria=tipo==='application/pdf'?'pdf':/^evoluforce-(backup|snapshot)-?/.test(nome)?'backup':null;
   estadoApp.exportando++;
   try{
-    const salvo=categoria?await destinoExterno.salvar(categoria,blob,nome):null;
+    const nomeFinal=demonstracao?'DEMO-'+nome:nome;
+    const salvo=categoria?await destinoExterno.salvar(categoria,blob,nomeFinal):null;
     if(salvo){if(/^evoluforce-backup-/.test(nome))estadoApp.ultimaCopiaExterna=new Date().toISOString();if(atual())avisarArquivo('Arquivo salvo na pasta '+salvo.pasta+': '+salvo.arquivo);return true;}
     if(!atual())return false;
-    downloadLocal(blob,nome);avisarArquivo('Arquivo preparado. Confira o download ou toque em Baixar arquivo.');return true;
-  }catch(e){if(atual())avisarArquivo('Não foi possível gravar na pasta selecionada: '+mensagem(e)+'. Escolha outra pasta ou use o download normal.',true);return false;}finally{estadoApp.exportando--;}
+    downloadLocal(blob,nomeFinal);avisarArquivo('Arquivo preparado. Confira o download ou toque em Baixar arquivo.');return true;
+  }catch(e){require('../nucleo/eventos.cjs').registrarEvento('BACKUP_FALHOU');if(atual())avisarArquivo('Não foi possível gravar na pasta selecionada: '+mensagem(e)+'. Escolha outra pasta ou use o download normal.',true);return false;}finally{estadoApp.exportando--;}
 }
 
 /** Copia o cofre cifrado após conclusão, apenas se ativado na sessão pelo usuário.
@@ -55,9 +56,9 @@ async function copiaExternaAposAvaliacao(){
   try{
     const conteudo=await backup.exportar(estadoApp.repositorio.exportar(),senha);
     if(estadoApp.senhaCopiaExterna!==senha||!destinoExterno.nome('backup'))return;
-    const salvo=await destinoExterno.salvar('backup',new Blob([conteudo],{type:'application/json'}),'evoluforce-backup-avaliacao-'+hoje()+'.json');
+    const salvo=await destinoExterno.salvar('backup',new Blob([conteudo],{type:'application/json'}),(demonstracao?'DEMO-':'')+'evoluforce-backup-avaliacao-'+hoje()+'.json');
     if(salvo){estadoApp.ultimaCopiaExterna=new Date().toISOString();if(origem?.isConnected)avisar('Avaliação concluída e salva. Cópia externa cifrada confirmada: '+salvo.arquivo);}
-  }catch(e){if(origem?.isConnected)avisar('Avaliação concluída e salva localmente. A cópia externa falhou: '+mensagem(e)+'. Exporte o backup manualmente.',true);}finally{estadoApp.exportando--;}
+  }catch(e){require('../nucleo/eventos.cjs').registrarEvento('BACKUP_FALHOU');if(origem?.isConnected)avisar('Avaliação concluída e salva localmente. A cópia externa falhou: '+mensagem(e)+'. Exporte o backup manualmente.',true);}finally{estadoApp.exportando--;}
 }
 
 /** Exibe as pastas da sessão e ações explícitas de concessão ou remoção de acesso. */

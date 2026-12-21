@@ -13,7 +13,12 @@ const INDICADORES=Object.freeze([
 ]);
 /** Reconhece somente o modelo confirmado, não atesta calibração do instrumento.
  * @param {unknown} eq */
-function eh101(eq){return objetoDados(eq)&&eq.tipo==='dinamometro'&&String(eq.modelo??'').replace(/[^a-z0-9]/gi,'').toUpperCase()==='EH101';}
+function eh101(eq){
+  if(!objetoDados(eq)||eq.tipo!=='dinamometro')return false;
+  // Aceita apenas aliases explícitos do mesmo modelo. Se o campo modelo estiver preenchido, o nome não substitui um modelo divergente.
+  const identificacao=String(eq.modelo??'').trim()||String(eq.nome??'');
+  return ['EH101','CAMRYEH101'].includes(identificacao.replace(/[^a-z0-9]/gi,'').toUpperCase());
+}
 /** Leitura bruta do visor em kg: 0–90 e resolução de um décimo.
  * Não representa massa corporal e não converte para outra unidade.
  * @param {unknown} entrada @param {boolean} [inferior] */
@@ -61,4 +66,11 @@ function muscular(entrada){
   for(const t of testes){for(const id of [t.id,...t.tentativas.map(a=>a.id)]){exigir(!ids.has(id),'IDENTIDADE','Identidade muscular repetida.');ids.add(id);}}
   return testes;
 }
-module.exports={PROTOCOLO,SUSPENSAO,INDICADORES,eh101,suspensao,leitura,testePreensao,resumo,muscular};
+/** Explica a disponibilidade antes de iniciar a coleta, sem inferir compatibilidade. @param {unknown} eq */
+function disponibilidade(eq){
+  if(!objetoDados(eq))return 'Cadastro inválido.';
+  if(eq.tipo==='dinamometro')return eh101(eq)?'Disponível na preensão EH101.':'Preensão indisponível: informe o modelo EH101 ou Camry EH101 somente se for o aparelho real.';
+  if(eq.tipo==='suspensao')return suspensao(eq)?'Disponível para rascunho experimental de força inferior.':'Força inferior indisponível: informe o modelo real da balança.';
+  return 'Disponível como instrumento geral da avaliação, não como dinamômetro ou balança de suspensão.';
+}
+module.exports={disponibilidade,PROTOCOLO,SUSPENSAO,INDICADORES,eh101,suspensao,leitura,testePreensao,resumo,muscular};

@@ -6,7 +6,8 @@ const destinoExterno=criarDestinoExterno();
 const root=/** @type {HTMLElement} */(document.getElementById('app'));
 if(!root)throw new Error('Elemento principal ausente.');
 const inspecao=document.documentElement.dataset.distribuicao==='inspecao';
-const prefixoPreferencias=inspecao?'ef2-inspecao-':'ef2-';
+const demonstracao=inspecao&&document.documentElement.dataset.demonstracao==='sim';
+const prefixoPreferencias=demonstracao?'ef2-demo-':inspecao?'ef2-inspecao-':'ef2-';
 /** @typedef {Event & {prompt:()=>Promise<void>,userChoice:Promise<{outcome:string}>}} EventoInstalacao */
 /** Estado compartilhado da sessão; o repositório é inicializado antes da abertura do cofre. */
 const estadoApp={
@@ -36,4 +37,4 @@ function hoje(){return require('../nucleo/data-coleta.cjs').hojeCivil();}
 function profissional(){return estadoApp.repositorio.listar('preferencias')[0]?.dados.profissional||'';}
 /** Perfil profissional usado no cabeçalho HOM35, sem novos dados do avaliado. */
 function profissionalPdf(){return require('../preferencias/profissional.cjs').perfilPdf(estadoApp.repositorio.listar('preferencias')[0]?.dados);}
-module.exports={aplicarAparencia,hoje,profissional,profissionalPdf,estadoApp,root,inspecao,prefixoPreferencias,notificacoesInstalacao,destinoExterno,rotas};
+module.exports={aplicarAparencia,hoje,profissional,profissionalPdf,estadoApp,root,inspecao,demonstracao,prefixoPreferencias,notificacoesInstalacao,destinoExterno,rotas};

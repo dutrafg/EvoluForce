@@ -105,7 +105,7 @@ function resultados(){
     const i=inicio.querySelector('input'),f=fim.querySelector('input');
     if(i&&f){i.value=a;f.value=b;}atualizarSerie();
   }
-  const atalhos=el('div',{class:'linha'},...[30,90,180].map(d=>botao(d+' dias',()=>{const p=periodoDias(hoje(),d);aplicarPeriodo(p.inicio,p.fim);})),botao('Todo o histórico',()=>aplicarPeriodo('','')));
+  const atalhos=el('div',{class:'linha'},...[7,30,90,180].map(d=>botao(d+' dias',()=>{const p=periodoDias(hoje(),d);aplicarPeriodo(p.inicio,p.fim);})),botao('Todo o histórico',()=>aplicarPeriodo('','')));
   /** Atualiza as visualizações sem misturar pessoas, métodos ou versões. */
   function atualizarSerie(){
     renderFavoritos();

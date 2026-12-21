@@ -17,7 +17,7 @@ with sync_playwright() as p:
         page=c.new_page();erros=[];dialogos=[];aceitar=[True]
         page.on('pageerror',lambda e:erros.append(str(e)))
         page.goto(endereco)
-        def nav(nome):page.locator('.mobile').get_by_role('button',name=nome,exact=True).click()
+        def nav(nome):page.locator('.menu-superior').get_by_role('button',name=nome,exact=True).click()
         expect(page.get_by_role('heading',name='Início',exact=True)).to_be_visible()
         nav('Avaliados');nav('Resultados')
         expect(page.get_by_text('Exemplo fictício',exact=True)).to_be_visible()

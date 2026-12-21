@@ -1,4 +1,4 @@
-# EvoluForce 2.0 — beta.2-r61
+# EvoluForce 2.0 — beta.2-r76
 
 Reconstrução independente, evolução incremental da alpha.1. Estado: candidata técnica para inspeção com dados fictícios. **NO-GO para produção** até as validações científicas, de dispositivo e profissional.
 
@@ -26,12 +26,24 @@ Abra http://localhost:8080; use apenas dados sintéticos. O build gera a PWA em 
 - npm run test:stress: IndexedDB nativo cifrado, 100/1.000/10.000/50.000 registros, merge, transações.
 - npm run test:pwa: atualização controlada, preservação do cadastro.
 - npm audit: dependências de desenvolvimento.
-- Evidências atuais: evidencias/beta2-r61. Gerações anteriores preservadas.
+- Evidências atuais: evidencias/beta2-r76. Gerações anteriores preservadas.
 - Para os testes Python, instale Playwright compatível e seu Chromium. Em Linux, a dependência de desenvolvimento @sparticuz/chromium fornece um binário isolado; para utilizá-lo, exporte CHROMIUM_PATH com a saída de `node -e 'import("@sparticuz/chromium").then(m=>m.default.executablePath()).then(console.log)'`. Não integre esse binário no pacote PWA.
 
 ## Entrada direta (beta.2-r21)
 
 O aplicativo abre sem senha. Se já existir um cofre com senha, a senha anterior será solicitada uma única vez para migração autenticada. Backups externos continuam cifrados com senha própria. A chave AES local não exportável é guardada no mesmo perfil do navegador; a entrada direta não protege contra terceiros com acesso a esse perfil. Proteja o dispositivo com bloqueio de tela. Consulte [R21](docs/BETA2-R21.md).
+
+## Revisão beta.2-r76
+
+Ver [R76: demonstração isolada e homologação](docs/BETA2-R76.md). Para gerar os exemplos: `node scripts/build-inspecao.cjs ../EvoluForce-demo.html --demo`. O HTML normal e a PWA não criam exemplos.
+
+## Revisões beta.2-r63–r75
+
+Ver [Consolidação R75](docs/BETA2-R63-R75.md). Agenda e metas são registros cifrados vinculados por UUID, com backup completo e individual. Versões antigas não reconhecem esses novos tipos: não faça downgrade depois de gravá-los.
+
+## Revisão beta.2-r62
+
+Ver [Navegação superior e limpeza CSS](docs/BETA2-R62.md). Teste responsivo: `python3 test/navegacao_r62_browser.py`.
 
 ## Revisão beta.2-r61
 

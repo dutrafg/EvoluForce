@@ -15,9 +15,9 @@ with sync_playwright() as p:
     errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
     page.goto(f'http://127.0.0.1:{server.server_address[1]}/')
     expect(page.get_by_role("heading",name="Início",exact=True)).to_be_visible()
-    page.get_by_role('button',name='Recolher menu').click()
-    expect(page.get_by_role('button',name='Expandir menu')).to_be_visible()
-    page.get_by_role('button',name='Expandir menu').click()
+    expect(page.locator('nav.menu-superior')).to_be_visible()
+    assert page.locator('nav.menu-superior button').count()==5
+    assert page.locator('.lateral,.mobile,.nav-toggle').count()==0
     page.get_by_role('button',name='Avaliados',exact=True).first.click()
     for nome,nasc in [('Pessoa Alfa','1980-01-01'),('Pessoa Beta','1990-01-01')]:
         page.get_by_role('button',name='Cadastrar avaliado').click()

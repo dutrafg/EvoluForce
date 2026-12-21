@@ -11,7 +11,8 @@ function dadosDoAvaliado(registros,avaliadoId){
   exigir(p&&p.tipo==='avaliado'&&!p.excluido,'IDENTIDADE','Avaliado não encontrado.');
   const sessoes=[...base.values()].filter(r=>r.tipo==='sessao'&&!r.excluido&&r.dados.avaliadoId===avaliadoId);
   const referencias=new Set();for(const r of sessoes){if(r.dados.equipamentoId)referencias.add(r.dados.equipamentoId);for(const t of r.dados.muscular??[])referencias.add(t.equipamentoId);}
-  const selecionados=[p,...sessoes,...[...referencias].map(id=>base.get(id))];
+  const planejamento=[...base.values()].filter(r=>['compromisso','meta'].includes(r.tipo)&&!r.excluido&&r.dados.avaliadoId===avaliadoId);
+  const selecionados=[p,...sessoes,...planejamento,...[...referencias].map(id=>base.get(id))];
   validarRegistros(selecionados);return copiar(selecionados);
 }
 module.exports={dadosDoAvaliado};
