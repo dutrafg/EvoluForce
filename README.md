@@ -1,4 +1,4 @@
-# EvoluForce 2.0 — beta.2-r76
+# EvoluForce 2.0 — beta.2-r77
 
 Reconstrução independente, evolução incremental da alpha.1. Estado: candidata técnica para inspeção com dados fictícios. **NO-GO para produção** até as validações científicas, de dispositivo e profissional.
 
@@ -26,12 +26,16 @@ Abra http://localhost:8080; use apenas dados sintéticos. O build gera a PWA em 
 - npm run test:stress: IndexedDB nativo cifrado, 100/1.000/10.000/50.000 registros, merge, transações.
 - npm run test:pwa: atualização controlada, preservação do cadastro.
 - npm audit: dependências de desenvolvimento.
-- Evidências atuais: evidencias/beta2-r76. Gerações anteriores preservadas.
+- Evidências atuais: evidencias/beta2-r77. Gerações anteriores preservadas.
 - Para os testes Python, instale Playwright compatível e seu Chromium. Em Linux, a dependência de desenvolvimento @sparticuz/chromium fornece um binário isolado; para utilizá-lo, exporte CHROMIUM_PATH com a saída de `node -e 'import("@sparticuz/chromium").then(m=>m.default.executablePath()).then(console.log)'`. Não integre esse binário no pacote PWA.
 
 ## Entrada direta (beta.2-r21)
 
 O aplicativo abre sem senha. Se já existir um cofre com senha, a senha anterior será solicitada uma única vez para migração autenticada. Backups externos continuam cifrados com senha própria. A chave AES local não exportável é guardada no mesmo perfil do navegador; a entrada direta não protege contra terceiros com acesso a esse perfil. Proteja o dispositivo com bloqueio de tela. Consulte [R21](docs/BETA2-R21.md).
+
+## Revisão beta.2-r77
+
+Conclusão de avaliação completa habilitada com medidas válidas dos três componentes. Leitura inferior experimental, sem classificação normativa. Ver [R77](docs/BETA2-R77.md).
 
 ## Revisão beta.2-r76
 
@@ -67,7 +71,7 @@ Cinco destinos: Início, Avaliados, Resultados, Relatórios e Ajustes. O HTML de
 
 ## Limitações conhecidas
 
-- Preensão EH101: leitura do visor em kg, sem conversão, sem classificação normativa. Balança suspensa 200 kg: apenas rascunho experimental com dados fictícios; conclusão bloqueada até validação independente do equipamento e método.
+- Preensão EH101: leitura do visor em kg, sem conversão, sem classificação normativa. Balança suspensa 200 kg: registro experimental do visor pode ser concluído com contexto e valores válidos; não certifica equipamento ou método e não habilita classificação normativa.
 - SFT: classificação histórica experimental optativa (cadeira e agilidade; demais testes sem classe por divergência de unidades/carga), oito exceções preservadas; sem validação científica (HOM21 e HOM34).
 - PWA testada em Chromium desktop automatizado; elegibilidade CDP sem erros, painel de instalação e persistência, mas não homologada como instalada em Android ou Windows reais.
 - A imposição de quota pelo CDP não foi respeitada pelo navegador headless. Há proteção estimada e rollback nativo comprovado; não é ensaio de disco físico esgotado.

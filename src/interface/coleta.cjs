@@ -25,7 +25,7 @@ const {baixar,copiaExternaAposAvaliacao}=require('./arquivos.cjs');
 const {superadas}=require('../longitudinal/motor.cjs');
 const {anterioresFuncionais}=require('../longitudinal/anterior.cjs');
 const {sessao}=require('../sessoes/contrato.cjs');
-const {motivoBloqueioConclusao}=require('../sessoes/liberacao.cjs');
+const {motivoBloqueioConclusao,avisoCientificoConclusao}=require('../sessoes/liberacao.cjs');
 const {conferir,atipicos}=require('../funcional/conferencia.cjs');
 const {TESTES,classificacaoSft,resultado}=require('../funcional/protocolos.cjs');
 
@@ -156,7 +156,7 @@ function painelPreensao(form,equipamentos,iniciais){
       avisar('Instrumento salvo e disponível na coleta.');mudou();
     }catch(e){avisar(mensagem(e),true);}finally{estadoApp.executando=false;}
   });
-  reparar.append(el('p',{class:'muted'},'Escolha o cadastro a corrigir. Não troque o modelo por outro aparelho. Balança: registro experimental, sem liberação de conclusão.'),...candidatos.map(e=>el('p',{class:'muted'},e.dados.nome+' — '+disponibilidade(e.dados))),el('div',{class:'formgrade'},escolhas,nomeReparo,modeloReparo,edicaoReparo),salvarReparo);
+  reparar.append(el('p',{class:'muted'},'Escolha o cadastro a corrigir. Não troque o modelo por outro aparelho. Balança: registro experimental do visor, sem classificação normativa.'),...candidatos.map(e=>el('p',{class:'muted'},e.dados.nome+' — '+disponibilidade(e.dados))),el('div',{class:'formgrade'},escolhas,nomeReparo,modeloReparo,edicaoReparo),salvarReparo);
 
   /** @param {any} inicial */
   function adicionar(inicial){
@@ -258,7 +258,7 @@ function editarSessao(id,corrigir=false,guiado=false){
   const contextoColeta=el('section',{class:'coleta-contexto','aria-label':'Dados da coleta'},
     el('strong',{},pessoa.dados.nome),identificacao,estadoSalvamento,progresso,progressoTexto);
   f.setAttribute('aria-describedby','coleta-identidade coleta-proximo-passo');
-  const controles=el('div',{class:'formgrade'},campo('data','Data da avaliação',d.data,'date',true),seletor('modelo','Tipo de avaliação',d.modelo,[['funcional','Funcional'],['combinada','Combinada (Preensão + Funcional)'],['muscular','Muscular'],['observacional','Observacional'],['completa','Completa (somente rascunho)']]),seletor('equipamentoId','Equipamento (quando usado)',d.equipamentoId||'',[['','Não informado'],...equipamentos.map(e=>[e.id,e.dados.nome])]));
+  const controles=el('div',{class:'formgrade'},campo('data','Data da avaliação',d.data,'date',true),seletor('modelo','Tipo de avaliação',d.modelo,[['funcional','Funcional'],['combinada','Combinada (Preensão + Funcional)'],['muscular','Muscular'],['observacional','Observacional'],['completa','Completa']]),seletor('equipamentoId','Equipamento (quando usado)',d.equipamentoId||'',[['','Não informado'],...equipamentos.map(e=>[e.id,e.dados.nome])]));
   const dataInput=controles.querySelector('input[name=data]');if(dataInput instanceof HTMLInputElement){dataInput.max=hoje();dataInput.min=pessoa.dados.nascimento;}
   vincular(f,()=>autosave.cancelar());
   const registrosAnteriores=estadoApp.repositorio.listarSessoes(pessoa.id);
@@ -274,12 +274,13 @@ function editarSessao(id,corrigir=false,guiado=false){
   }
   // Histórico é imutável nesta coleta; recalcular apenas quando a data mudou.
   let dataHistorico='',anteriores=anterioresFuncionais(registrosAnteriores,pessoa.id,'',d.revisaoDe||null);
-  /** Sincroniza o aviso de bloqueio e remove a ação impossível da navegação. */
+  /** Mantém o alerta científico visível sem impedir a conclusão de leituras brutas. */
   function atualizarConclusao(){
     const modelo=String(new FormData(f).get('modelo')||'');
     const motivo=motivoBloqueioConclusao(modelo,preensao.contemSuspensao());
-    if(avisoConclusao.textContent!==motivo)avisoConclusao.textContent=motivo;
-    avisoConclusao.hidden=!motivo;
+    const aviso=motivo||avisoCientificoConclusao(modelo,preensao.contemSuspensao());
+    if(avisoConclusao.textContent!==aviso)avisoConclusao.textContent=aviso;
+    avisoConclusao.hidden=!aviso;
     concluir.hidden=Boolean(motivo);
     concluir.disabled=Boolean(motivo)||estadoApp.gravandoColeta;
     return motivo;
@@ -377,7 +378,7 @@ function editarSessao(id,corrigir=false,guiado=false){
     if(!registroAtual&&pendente&&!Object.values(dados.resultados).some(v=>v!==null)&&!dados.muscular?.some(t=>resumoPreensao(t).n>0)&&!dados.observacoes.trim()&&!dados.parecer.trim()){if(!automatico)avisar('Informe uma medida ou observação antes de salvar a avaliação sem cadastro.',true);return;}
     const verificar=atipicos(dados.resultados);
     if(finalizar&&verificar.length&&!(await confirmarAcao('Confira as medidas atípicas (faixas de conferência, não limites fisiológicos): '+verificar.map(id=>TESTES.find(t=>t.id===id)?.nome).join('; ')+'. Confirmar os valores digitados?',{titulo:'Conferir medidas atípicas',confirmarTexto:'Confirmar valores'}))){if(estadoApp.coletaAlterada)agendar();return;}
-    if(finalizar&&!(await confirmarAcao('Confirmar conclusão desta avaliação?\nTestes funcionais preenchidos: '+Object.values(dados.resultados).filter(v=>v!==null).length+' de '+TESTES.length+'; testes musculares registrados: '+(dados.muscular?.length||0)+'.\nConfira as medidas e o parecer antes de concluir.',{titulo:'Concluir avaliação',confirmarTexto:'Concluir avaliação'}))){if(estadoApp.coletaAlterada)agendar();return;}
+    if(finalizar&&!(await confirmarAcao('Confirmar conclusão desta avaliação?\nTestes funcionais preenchidos: '+Object.values(dados.resultados).filter(v=>v!==null).length+' de '+TESTES.length+'; testes musculares registrados: '+(dados.muscular?.length||0)+'.\nConfira as medidas e o parecer antes de concluir. '+avisoCientificoConclusao(dados.modelo,Boolean(dados.muscular?.some(t=>t.tipo==='suspensao'))),{titulo:'Concluir avaliação',confirmarTexto:'Concluir avaliação'}))){if(estadoApp.coletaAlterada)agendar();return;}
     if(finalizar&&verificar.length)dados=sessao({...dados,atipicosConfirmados:verificar});
     estadoApp.gravandoColeta=true;estadoApp.executando=true;
     const controlesSalvar=[...f.querySelectorAll(automatico?'button':'input,select,textarea,button')].map(c=>/** @type {HTMLInputElement} */(c)),estados=controlesSalvar.map(c=>c.disabled);controlesSalvar.forEach(c=>c.disabled=true);

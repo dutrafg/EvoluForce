@@ -69,7 +69,7 @@ async function executar(modo,cancelar=()=>false,progresso=()=>{}){
     ['Restauração preserva conflito',()=>{const [p]=sinteticos(1);return simularRestauracao([p],[{...p,rev:2}]).conflitos.length===1;}],
     ['Tentativa interrompida excluída',()=>{const r=resumo(testeMuscular());return r.n===1&&r.pico===10;}],
     ['Comparação bilateral compatível',()=>{const a=testeMuscular(),b={...a,id:novoId(),lado:'esquerdo',tentativas:a.tentativas.map(t=>({...t,id:novoId()}))};return compararLados([a,b]).comparavel&&!compararLados([a,{...b,ajuste:'C'}]).comparavel;}],
-    ['Conclusão de força inferior bloqueada',()=>{try{sessao({avaliadoId:novoId(),modelo:'muscular',data:'2025-01-01',estado:'concluida',resultados:{},muscular:[testeMuscular(true)]});return false;}catch(e){return !!e&&typeof e==='object'&&'codigo' in e&&e.codigo==='VALIDACAO_PENDENTE';}}],
+    ['Conclusão de força inferior experimental e completa com dados mínimos',()=>{const b={avaliadoId:novoId(),modelo:'completa',data:'2025-01-01',estado:'concluida',resultados:{'sft-cadeira-30s-v1':12},testeIds:{'sft-cadeira-30s-v1':novoId()},muscular:[testeMuscular(),testeMuscular(true)]};return sessao(b).estado==='concluida'&&rejeita(()=>sessao({...b,muscular:[b.muscular[0]]}))&&rejeita(()=>sessao({...b,resultados:{}}));}],
     ['SFT: oito exceções históricas preservadas',()=>{const a=auditarNormas();return a.integridade&&a.encontrados.length===8;}],
     ['SFT: unidades não verificadas bloqueadas',()=>simular('sft-6min-v1',500,70,'masculina').classe===null],
     ['PDF: assinatura e paginação',()=>new TextDecoder().decode(gerarPdf(['Sintético'])).startsWith('%PDF-1.4')],

@@ -9,7 +9,7 @@ const INDICADORES=Object.freeze([
   {id:'preensao-esquerda-pico-v1',nome:'Preensão palmar esquerda — pico',unidade:'kg (visor)',tipo:'preensao',lado:'esquerdo',metrica:'pico'},
   {id:'preensao-direita-media-v1',nome:'Preensão palmar direita — média',unidade:'kg (visor)',tipo:'preensao',lado:'direito',metrica:'media'},
   {id:'preensao-esquerda-media-v1',nome:'Preensão palmar esquerda — média',unidade:'kg (visor)',tipo:'preensao',lado:'esquerdo',metrica:'media'}
-  ,...['direito','esquerdo','bilateral'].flatMap(lado=>['pico','media'].map(metrica=>({id:'suspensao-'+lado+'-'+metrica+'-v1',nome:'Força inferior '+lado+' — '+(metrica==='pico'?'pico':'média'),unidade:'kg (visor)',tipo:'suspensao',lado,metrica})))
+  ,...['direito','esquerdo','bilateral'].flatMap(lado=>['pico','media'].map(metrica=>({id:'suspensao-'+lado+'-'+metrica+'-v1',nome:'Força inferior experimental '+lado+' — '+(metrica==='pico'?'pico':'média'),unidade:'kg (visor)',tipo:'suspensao',lado,metrica})))
 ]);
 /** Reconhece somente o modelo confirmado, não atesta calibração do instrumento.
  * @param {unknown} eq */
@@ -70,7 +70,7 @@ function muscular(entrada){
 function disponibilidade(eq){
   if(!objetoDados(eq))return 'Cadastro inválido.';
   if(eq.tipo==='dinamometro')return eh101(eq)?'Disponível na preensão EH101.':'Preensão indisponível: informe o modelo EH101 ou Camry EH101 somente se for o aparelho real.';
-  if(eq.tipo==='suspensao')return suspensao(eq)?'Disponível para rascunho experimental de força inferior.':'Força inferior indisponível: informe o modelo real da balança.';
+  if(eq.tipo==='suspensao')return suspensao(eq)?'Disponível para registro experimental de força inferior, sem classificação normativa.':'Força inferior indisponível: informe o modelo real da balança.';
   return 'Disponível como instrumento geral da avaliação, não como dinamômetro ou balança de suspensão.';
 }
 module.exports={disponibilidade,PROTOCOLO,SUSPENSAO,INDICADORES,eh101,suspensao,leitura,testePreensao,resumo,muscular};

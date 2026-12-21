@@ -1,17 +1,14 @@
 // @ts-check
 'use strict';
 
-/**
- * Explica a restrição científica sem modificar medições nem liberar o protocolo.
- * O modelo completo exige força inferior; outros modelos só são bloqueados
- * quando registram um teste experimental de suspensão.
- * @param {string} modelo
- * @param {boolean} incluiSuspensao
- * @returns {string}
- */
+/** Restrição de escopo: a combinada contém preensão e funcional, não suspensão.
+ * @param {string} modelo @param {boolean} incluiSuspensao */
 function motivoBloqueioConclusao(modelo,incluiSuspensao){
-  if(modelo==='completa')return 'Avaliação completa: somente rascunho. A conclusão exige força inferior, cujo instrumento e método ainda não foram validados.';
-  if(incluiSuspensao)return 'Força inferior disponível somente como rascunho experimental até validação do instrumento e método.';
-  return '';
+  return modelo==='combinada'&&incluiSuspensao?'A avaliação combinada não inclui força inferior. Selecione Completa para registrar os três componentes.':'';
 }
-module.exports={motivoBloqueioConclusao};
+/** Aviso de interpretação: concluir o registro não certifica o instrumento ou o método.
+ * @param {string} modelo @param {boolean} incluiSuspensao */
+function avisoCientificoConclusao(modelo,incluiSuspensao){
+  return modelo==='completa'||incluiSuspensao?'Força inferior: leitura experimental do visor. Instrumento e método não validados; sem classificação normativa.':'';
+}
+module.exports={motivoBloqueioConclusao,avisoCientificoConclusao};

@@ -15,7 +15,7 @@ function amostra(data=hojeCivil()){
   let contador=100;
   const ref=()=>id(contador++);
   const dinamometro=equipamento({tipo:'dinamometro',nome:'Camry EH101 — DEMO',modelo:'Camry EH101',edicao:'FICTÍCIO A',observacoes:'Instrumento fictício para inspeção, sem certificado.'});
-  const balanca=equipamento({tipo:'suspensao',nome:'Balança — DEMO',modelo:'Modelo fictício 200 kg',edicao:'FICTÍCIO B',observacoes:'Somente rascunho experimental.'});
+  const balanca=equipamento({tipo:'suspensao',nome:'Balança — DEMO',modelo:'Modelo fictício 200 kg',edicao:'FICTÍCIO B',observacoes:'Leitura experimental do visor.'});
   /** @type {{id:string,tipo:string,rev:number,excluido:boolean,dados:any}[]} */
   const itens=[{id:id(10),tipo:'equipamento',rev:1,excluido:false,dados:dinamometro},{id:id(11),tipo:'equipamento',rev:1,excluido:false,dados:balanca}];
   const pessoas=[{nome:'Ana — Exemplo 01',nascimento:'1958-04-12',categoria:'feminina',base:13,forca:24},{nome:'Bruno — Exemplo 02',nascimento:'1986-09-23',categoria:'masculina',base:18,forca:39},{nome:'Clara — Exemplo 03',nascimento:'1965-11-08',categoria:'feminina',base:10,forca:19}];
@@ -33,7 +33,7 @@ function amostra(data=hojeCivil()){
     adicionar('meta',meta({avaliadoId,indicador:'sft-cadeira-30s-v1',alvo:p.base+6,sentido:'maior',ate:somarDias(data,30),arquivada:false}));
   }
   // A força inferior não pode ser concluída; o exemplo demonstra a preservação do rascunho.
-  adicionar('sessao',sessao({avaliadoId:id(3),data,modelo:'muscular',estado:'rascunho',muscular:[testePreensao({id:ref(),tipo:'suspensao',protocolo:SUSPENSAO,unidade:'kg',lado:'direito',dominancia:'direita',perfil200:true,movimento:'Exemplo fictício',grupo:'Exemplo fictício',ajuste:'A',posicao:'Exemplo fictício',equipamentoId:id(11),equipamento:{...balanca,rev:1},tentativas:[{id:ref(),valor:25,descanso:60,desconforto:'',interrompida:false}]})],observacoes:'Rascunho experimental fictício, não concluível.'}));
+  adicionar('sessao',sessao({avaliadoId:id(3),data,modelo:'muscular',estado:'rascunho',muscular:[testePreensao({id:ref(),tipo:'suspensao',protocolo:SUSPENSAO,unidade:'kg',lado:'direito',dominancia:'direita',perfil200:true,movimento:'Exemplo fictício',grupo:'Exemplo fictício',ajuste:'A',posicao:'Exemplo fictício',equipamentoId:id(11),equipamento:{...balanca,rev:1},tentativas:[{id:ref(),valor:25,descanso:60,desconforto:'',interrompida:false}]})],observacoes:'Rascunho experimental fictício.'}));
   return itens;
 }
 /** Somente banco vazio de demonstração; não sobrescreve registros, inclusive reservas. @param {import('../armazenamento/repositorio.cjs').Repositorio} repo */

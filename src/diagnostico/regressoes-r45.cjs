@@ -3,7 +3,7 @@
 const {validarDataColeta}=require('../nucleo/data-coleta.cjs');
 const {lerSerie,cobertura,resumoRecente,resumoAcumulado}=require('../longitudinal/leitura.cjs');
 const {resumirPerfil}=require('../avaliados/resumo-perfil.cjs');
-const {motivoBloqueioConclusao}=require('../sessoes/liberacao.cjs');
+const {motivoBloqueioConclusao,avisoCientificoConclusao}=require('../sessoes/liberacao.cjs');
 const {planoPeriodo,exportarPeriodo,LIMITE_LINHAS_PDF}=require('../relatorios/periodo.cjs');
 const {linhasRelatorio}=require('../relatorios/pdf.cjs');
 const {sessao}=require('../sessoes/contrato.cjs');
@@ -31,7 +31,7 @@ const rapidos=/** @type {[string,string,string,()=>boolean,string?][]} */([
  ['D-R45-07','Cobertura conta uma avaliação por UUID','Estatística',()=>{const c=cobertura([reg('s1','a','2025-01-01'),reg('s2','a','2025-02-01'),reg('s3','b','2025-02-01')],[pontos()[0],pontos()[0]],'a','','');return c.total===2&&c.comMedida===1&&c.semMedida===1;}],
  ['D-R45-08','Revisão fora do período substitui original na cobertura','Estatística',()=>cobertura([reg('s1','a','2025-01-01'),reg('s2','a','2025-02-01','concluida','s1')],[pontos()[0]],'a','2025-01-01','2025-01-31').total===0],
  ['D-R45-09','Perfil exclui revisão superada e rascunho da última válida','Avaliados',()=>resumirPerfil([reg('s1','a','2025-01-01'),reg('s2','a','2025-02-01','concluida','s1'),reg('s3','a','2025-03-01','rascunho'),reg('s4','b','2025-04-01')],'a').ultima?.id==='s2'],
- ['D-R45-10','Força inferior e avaliação completa continuam bloqueadas','Avaliações',()=>!!motivoBloqueioConclusao('completa',false)&&!!motivoBloqueioConclusao('muscular',true)&&!motivoBloqueioConclusao('funcional',false)]
+ ['D-R45-10','Força inferior: conclusão de leitura experimental com aviso, sem classificação','Avaliações',()=>!motivoBloqueioConclusao('completa',true)&&!motivoBloqueioConclusao('muscular',true)&&!!avisoCientificoConclusao('completa',true)&&!!motivoBloqueioConclusao('combinada',true)]
 ]);
 /** Casos completos verificam os planos PDF, volume e transação real isolada. */
 const completos=/** @type {[string,string,string,()=>boolean|Promise<any>,string?][]} */([

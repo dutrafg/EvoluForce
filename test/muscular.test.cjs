@@ -27,10 +27,11 @@ test('Tipo de instrumento, lado, declaração de capacidade, unidade',()=>{
  assert.throws(()=>testePreensao({...i,equipamento:{...i.equipamento,modelo:''}}));
 });
 test('Identidades de testes e tentativas exclusivas',()=>{const g=exemplo();assert.throws(()=>muscular([g,g]));assert.throws(()=>testePreensao({...g,tentativas:[g.tentativas[0],g.tentativas[0]]}));});
-test('Conclusão de preensão, bloqueio científico de força inferior e compatibilidade antiga',()=>{
+test('Conclusão de preensão e de registro experimental de força inferior; compatibilidade antiga',()=>{
  const b={avaliadoId:novoId(),data:'2025-01-01',modelo:'muscular',estado:'concluida',resultados:{}};
  assert.equal(sessao({...b,muscular:[exemplo()]}).estado,'concluida');
- assert.throws(()=>sessao({...b,muscular:[exemplo(true)]}),{codigo:'VALIDACAO_PENDENTE'});
+ assert.equal(sessao({...b,muscular:[exemplo(true)]}).estado,'concluida');
+ assert.throws(()=>sessao({...b,muscular:[{...exemplo(true),movimento:''}]}),{codigo:'PENDENCIA'});
  assert.equal(sessao({...b,estado:'rascunho',muscular:[exemplo(true)]}).muscular[0].perfil200,true);
  assert.equal('muscular' in sessao({...b,modelo:'funcional',estado:'rascunho'}),false);
 });
@@ -53,15 +54,24 @@ test('Vínculo real de equipamento e proteção de snapshot',()=>{
 });
 
 // R61: a avaliação combinada não abre exceção à segurança científica.
-test('R61: sessão combinada exige ambos os componentes e mantém o bloqueio inferior',()=>{
+test('R61: sessão combinada exige ambos os componentes e mantém o escopo da combinada',()=>{
  const id=novoId(),base={avaliadoId:id,data:'2025-01-01',modelo:'combinada',estado:'concluida',resultados:{'sft-cadeira-30s-v1':12},testeIds:{'sft-cadeira-30s-v1':novoId()},muscular:[exemplo()]};
  assert.equal(sessao(base).modelo,'combinada');
  assert.throws(()=>sessao({...base,muscular:[]}));
  assert.throws(()=>sessao({...base,resultados:{}}));
- assert.throws(()=>sessao({...base,muscular:[...base.muscular,exemplo(true)]}),/validação/);
+ assert.throws(()=>sessao({...base,muscular:[...base.muscular,exemplo(true)]}),/não inclui força inferior/);
  const r=sessao(base);
  const pdf=linhasRelatorio({id,dados:{nome:'Fictício',nascimento:'1980-01-01'}},{id:novoId(),dados:r},false);
  assert.ok(pdf.some(x=>x.includes('Tipo de avaliação: Combinada')));
  assert.ok(pdf.some(x=>x.includes('12 repetições')));
  assert.ok(pdf.some(x=>x.includes('Preensão palmar')));
+});
+
+test('R77: completa conclui somente com os três componentes; suspensao sem contexto continua recusada',()=>{
+ const g=exemplo(),i=exemplo(true),f='sft-cadeira-30s-v1',base={avaliadoId:novoId(),data:'2025-01-01',modelo:'completa',estado:'concluida',resultados:{[f]:12},testeIds:{[f]:novoId()},muscular:[g,i]};
+ const r=sessao(base);
+ assert.equal(r.estado,'concluida');
+ for(const v of [{muscular:[g]},{muscular:[i]},{resultados:{}},{muscular:[g,{...i,grupo:''}]},{muscular:[g,{...i,tentativas:i.tentativas.map(t=>({...t,interrompida:true}))}]}])assert.throws(()=>sessao({...base,...v}),{codigo:'PENDENCIA'});
+ const linhas=linhasRelatorio({dados:{nome:'Fictício',nascimento:'1980-01-01'}},{id:novoId(),dados:r},false).join('\n');
+ assert.match(linhas,/Concluída/);assert.match(linhas,/não validados/);assert.match(linhas,/12 repetições/);
 });

@@ -617,7 +617,7 @@ const REFERENCIAS=Object.freeze([
  {id:'sft',nome:'Senior Fitness Test',fonte:'UDESC/CEFID; Rikli e Jones, 2013, DOI 10.1093/geront/gns071; manual 2ª ed. ISBN 9781450411189',estado:'Validação e direitos de distribuição pendentes',protocolos:['sft-cadeira-30s-v1','sft-flexao-30s-v1','sft-alcance-sentado-v1','sft-costas-v1','sft-244-v1','sft-6min-v1']},
  {id:'cooper',nome:'Cooper 12 minutos',fonte:'Augmented Cooper test: Biomechanical contributions to endurance performance, 2022, PMC9515446, eq. 2',estado:'Equação conferida; estimativa indireta, adequação populacional pendente',protocolos:['cooper-12min-v1']},
  {id:'preensao',nome:'Preensão EH101',fonte:'Identificação do instrumento fornecida pelo usuário; manual, verificação metrológica e protocolo independente pendentes',estado:'Somente leitura de visor; sem classificação',protocolos:['preensao-eh101-visor-v1']},
- {id:'suspensao',nome:'Força inferior por balança de suspensão',fonte:'Instrumento declarado 200 kg; validação física e metodologia pendentes',estado:'Rascunho experimental; conclusão bloqueada',protocolos:[]}
+ {id:'suspensao',nome:'Força inferior por balança de suspensão',fonte:'Instrumento declarado 200 kg; validação física e metodologia pendentes',estado:'Leitura experimental do visor; sem classificação normativa',protocolos:[]}
 ].map(r=>Object.freeze({...r,protocolos:Object.freeze(r.protocolos)})));
 module.exports={REFERENCIAS};
 
@@ -640,7 +640,7 @@ function amostra(data=hojeCivil()){
   let contador=100;
   const ref=()=>id(contador++);
   const dinamometro=equipamento({tipo:'dinamometro',nome:'Camry EH101 — DEMO',modelo:'Camry EH101',edicao:'FICTÍCIO A',observacoes:'Instrumento fictício para inspeção, sem certificado.'});
-  const balanca=equipamento({tipo:'suspensao',nome:'Balança — DEMO',modelo:'Modelo fictício 200 kg',edicao:'FICTÍCIO B',observacoes:'Somente rascunho experimental.'});
+  const balanca=equipamento({tipo:'suspensao',nome:'Balança — DEMO',modelo:'Modelo fictício 200 kg',edicao:'FICTÍCIO B',observacoes:'Leitura experimental do visor.'});
   /** @type {{id:string,tipo:string,rev:number,excluido:boolean,dados:any}[]} */
   const itens=[{id:id(10),tipo:'equipamento',rev:1,excluido:false,dados:dinamometro},{id:id(11),tipo:'equipamento',rev:1,excluido:false,dados:balanca}];
   const pessoas=[{nome:'Ana — Exemplo 01',nascimento:'1958-04-12',categoria:'feminina',base:13,forca:24},{nome:'Bruno — Exemplo 02',nascimento:'1986-09-23',categoria:'masculina',base:18,forca:39},{nome:'Clara — Exemplo 03',nascimento:'1965-11-08',categoria:'feminina',base:10,forca:19}];
@@ -658,7 +658,7 @@ function amostra(data=hojeCivil()){
     adicionar('meta',meta({avaliadoId,indicador:'sft-cadeira-30s-v1',alvo:p.base+6,sentido:'maior',ate:somarDias(data,30),arquivada:false}));
   }
   // A força inferior não pode ser concluída; o exemplo demonstra a preservação do rascunho.
-  adicionar('sessao',sessao({avaliadoId:id(3),data,modelo:'muscular',estado:'rascunho',muscular:[testePreensao({id:ref(),tipo:'suspensao',protocolo:SUSPENSAO,unidade:'kg',lado:'direito',dominancia:'direita',perfil200:true,movimento:'Exemplo fictício',grupo:'Exemplo fictício',ajuste:'A',posicao:'Exemplo fictício',equipamentoId:id(11),equipamento:{...balanca,rev:1},tentativas:[{id:ref(),valor:25,descanso:60,desconforto:'',interrompida:false}]})],observacoes:'Rascunho experimental fictício, não concluível.'}));
+  adicionar('sessao',sessao({avaliadoId:id(3),data,modelo:'muscular',estado:'rascunho',muscular:[testePreensao({id:ref(),tipo:'suspensao',protocolo:SUSPENSAO,unidade:'kg',lado:'direito',dominancia:'direita',perfil200:true,movimento:'Exemplo fictício',grupo:'Exemplo fictício',ajuste:'A',posicao:'Exemplo fictício',equipamentoId:id(11),equipamento:{...balanca,rev:1},tentativas:[{id:ref(),valor:25,descanso:60,desconforto:'',interrompida:false}]})],observacoes:'Rascunho experimental fictício.'}));
   return itens;
 }
 /** Somente banco vazio de demonstração; não sobrescreve registros, inclusive reservas. @param {import('../armazenamento/repositorio.cjs').Repositorio} repo */
@@ -888,7 +888,7 @@ async function executar(modo,cancelar=()=>false,progresso=()=>{}){
     ['Restauração preserva conflito',()=>{const [p]=sinteticos(1);return simularRestauracao([p],[{...p,rev:2}]).conflitos.length===1;}],
     ['Tentativa interrompida excluída',()=>{const r=resumo(testeMuscular());return r.n===1&&r.pico===10;}],
     ['Comparação bilateral compatível',()=>{const a=testeMuscular(),b={...a,id:novoId(),lado:'esquerdo',tentativas:a.tentativas.map(t=>({...t,id:novoId()}))};return compararLados([a,b]).comparavel&&!compararLados([a,{...b,ajuste:'C'}]).comparavel;}],
-    ['Conclusão de força inferior bloqueada',()=>{try{sessao({avaliadoId:novoId(),modelo:'muscular',data:'2025-01-01',estado:'concluida',resultados:{},muscular:[testeMuscular(true)]});return false;}catch(e){return !!e&&typeof e==='object'&&'codigo' in e&&e.codigo==='VALIDACAO_PENDENTE';}}],
+    ['Conclusão de força inferior experimental e completa com dados mínimos',()=>{const b={avaliadoId:novoId(),modelo:'completa',data:'2025-01-01',estado:'concluida',resultados:{'sft-cadeira-30s-v1':12},testeIds:{'sft-cadeira-30s-v1':novoId()},muscular:[testeMuscular(),testeMuscular(true)]};return sessao(b).estado==='concluida'&&rejeita(()=>sessao({...b,muscular:[b.muscular[0]]}))&&rejeita(()=>sessao({...b,resultados:{}}));}],
     ['SFT: oito exceções históricas preservadas',()=>{const a=auditarNormas();return a.integridade&&a.encontrados.length===8;}],
     ['SFT: unidades não verificadas bloqueadas',()=>simular('sft-6min-v1',500,70,'masculina').classe===null],
     ['PDF: assinatura e paginação',()=>new TextDecoder().decode(gerarPdf(['Sintético'])).startsWith('%PDF-1.4')],
@@ -1181,7 +1181,7 @@ module.exports={rapidos,completos};
 const {validarDataColeta}=require("nucleo/data-coleta.cjs");
 const {lerSerie,cobertura,resumoRecente,resumoAcumulado}=require("longitudinal/leitura.cjs");
 const {resumirPerfil}=require("avaliados/resumo-perfil.cjs");
-const {motivoBloqueioConclusao}=require("sessoes/liberacao.cjs");
+const {motivoBloqueioConclusao,avisoCientificoConclusao}=require("sessoes/liberacao.cjs");
 const {planoPeriodo,exportarPeriodo,LIMITE_LINHAS_PDF}=require("relatorios/periodo.cjs");
 const {linhasRelatorio}=require("relatorios/pdf.cjs");
 const {sessao}=require("sessoes/contrato.cjs");
@@ -1209,7 +1209,7 @@ const rapidos=/** @type {[string,string,string,()=>boolean,string?][]} */([
  ['D-R45-07','Cobertura conta uma avaliação por UUID','Estatística',()=>{const c=cobertura([reg('s1','a','2025-01-01'),reg('s2','a','2025-02-01'),reg('s3','b','2025-02-01')],[pontos()[0],pontos()[0]],'a','','');return c.total===2&&c.comMedida===1&&c.semMedida===1;}],
  ['D-R45-08','Revisão fora do período substitui original na cobertura','Estatística',()=>cobertura([reg('s1','a','2025-01-01'),reg('s2','a','2025-02-01','concluida','s1')],[pontos()[0]],'a','2025-01-01','2025-01-31').total===0],
  ['D-R45-09','Perfil exclui revisão superada e rascunho da última válida','Avaliados',()=>resumirPerfil([reg('s1','a','2025-01-01'),reg('s2','a','2025-02-01','concluida','s1'),reg('s3','a','2025-03-01','rascunho'),reg('s4','b','2025-04-01')],'a').ultima?.id==='s2'],
- ['D-R45-10','Força inferior e avaliação completa continuam bloqueadas','Avaliações',()=>!!motivoBloqueioConclusao('completa',false)&&!!motivoBloqueioConclusao('muscular',true)&&!motivoBloqueioConclusao('funcional',false)]
+ ['D-R45-10','Força inferior: conclusão de leitura experimental com aviso, sem classificação','Avaliações',()=>!motivoBloqueioConclusao('completa',true)&&!motivoBloqueioConclusao('muscular',true)&&!!avisoCientificoConclusao('completa',true)&&!!motivoBloqueioConclusao('combinada',true)]
 ]);
 /** Casos completos verificam os planos PDF, volume e transação real isolada. */
 const completos=/** @type {[string,string,string,()=>boolean|Promise<any>,string?][]} */([
@@ -1997,7 +1997,7 @@ const {baixar,copiaExternaAposAvaliacao}=require("interface/arquivos.cjs");
 const {superadas}=require("longitudinal/motor.cjs");
 const {anterioresFuncionais}=require("longitudinal/anterior.cjs");
 const {sessao}=require("sessoes/contrato.cjs");
-const {motivoBloqueioConclusao}=require("sessoes/liberacao.cjs");
+const {motivoBloqueioConclusao,avisoCientificoConclusao}=require("sessoes/liberacao.cjs");
 const {conferir,atipicos}=require("funcional/conferencia.cjs");
 const {TESTES,classificacaoSft,resultado}=require("funcional/protocolos.cjs");
 
@@ -2128,7 +2128,7 @@ function painelPreensao(form,equipamentos,iniciais){
       avisar('Instrumento salvo e disponível na coleta.');mudou();
     }catch(e){avisar(mensagem(e),true);}finally{estadoApp.executando=false;}
   });
-  reparar.append(el('p',{class:'muted'},'Escolha o cadastro a corrigir. Não troque o modelo por outro aparelho. Balança: registro experimental, sem liberação de conclusão.'),...candidatos.map(e=>el('p',{class:'muted'},e.dados.nome+' — '+disponibilidade(e.dados))),el('div',{class:'formgrade'},escolhas,nomeReparo,modeloReparo,edicaoReparo),salvarReparo);
+  reparar.append(el('p',{class:'muted'},'Escolha o cadastro a corrigir. Não troque o modelo por outro aparelho. Balança: registro experimental do visor, sem classificação normativa.'),...candidatos.map(e=>el('p',{class:'muted'},e.dados.nome+' — '+disponibilidade(e.dados))),el('div',{class:'formgrade'},escolhas,nomeReparo,modeloReparo,edicaoReparo),salvarReparo);
 
   /** @param {any} inicial */
   function adicionar(inicial){
@@ -2230,7 +2230,7 @@ function editarSessao(id,corrigir=false,guiado=false){
   const contextoColeta=el('section',{class:'coleta-contexto','aria-label':'Dados da coleta'},
     el('strong',{},pessoa.dados.nome),identificacao,estadoSalvamento,progresso,progressoTexto);
   f.setAttribute('aria-describedby','coleta-identidade coleta-proximo-passo');
-  const controles=el('div',{class:'formgrade'},campo('data','Data da avaliação',d.data,'date',true),seletor('modelo','Tipo de avaliação',d.modelo,[['funcional','Funcional'],['combinada','Combinada (Preensão + Funcional)'],['muscular','Muscular'],['observacional','Observacional'],['completa','Completa (somente rascunho)']]),seletor('equipamentoId','Equipamento (quando usado)',d.equipamentoId||'',[['','Não informado'],...equipamentos.map(e=>[e.id,e.dados.nome])]));
+  const controles=el('div',{class:'formgrade'},campo('data','Data da avaliação',d.data,'date',true),seletor('modelo','Tipo de avaliação',d.modelo,[['funcional','Funcional'],['combinada','Combinada (Preensão + Funcional)'],['muscular','Muscular'],['observacional','Observacional'],['completa','Completa']]),seletor('equipamentoId','Equipamento (quando usado)',d.equipamentoId||'',[['','Não informado'],...equipamentos.map(e=>[e.id,e.dados.nome])]));
   const dataInput=controles.querySelector('input[name=data]');if(dataInput instanceof HTMLInputElement){dataInput.max=hoje();dataInput.min=pessoa.dados.nascimento;}
   vincular(f,()=>autosave.cancelar());
   const registrosAnteriores=estadoApp.repositorio.listarSessoes(pessoa.id);
@@ -2246,12 +2246,13 @@ function editarSessao(id,corrigir=false,guiado=false){
   }
   // Histórico é imutável nesta coleta; recalcular apenas quando a data mudou.
   let dataHistorico='',anteriores=anterioresFuncionais(registrosAnteriores,pessoa.id,'',d.revisaoDe||null);
-  /** Sincroniza o aviso de bloqueio e remove a ação impossível da navegação. */
+  /** Mantém o alerta científico visível sem impedir a conclusão de leituras brutas. */
   function atualizarConclusao(){
     const modelo=String(new FormData(f).get('modelo')||'');
     const motivo=motivoBloqueioConclusao(modelo,preensao.contemSuspensao());
-    if(avisoConclusao.textContent!==motivo)avisoConclusao.textContent=motivo;
-    avisoConclusao.hidden=!motivo;
+    const aviso=motivo||avisoCientificoConclusao(modelo,preensao.contemSuspensao());
+    if(avisoConclusao.textContent!==aviso)avisoConclusao.textContent=aviso;
+    avisoConclusao.hidden=!aviso;
     concluir.hidden=Boolean(motivo);
     concluir.disabled=Boolean(motivo)||estadoApp.gravandoColeta;
     return motivo;
@@ -2349,7 +2350,7 @@ function editarSessao(id,corrigir=false,guiado=false){
     if(!registroAtual&&pendente&&!Object.values(dados.resultados).some(v=>v!==null)&&!dados.muscular?.some(t=>resumoPreensao(t).n>0)&&!dados.observacoes.trim()&&!dados.parecer.trim()){if(!automatico)avisar('Informe uma medida ou observação antes de salvar a avaliação sem cadastro.',true);return;}
     const verificar=atipicos(dados.resultados);
     if(finalizar&&verificar.length&&!(await confirmarAcao('Confira as medidas atípicas (faixas de conferência, não limites fisiológicos): '+verificar.map(id=>TESTES.find(t=>t.id===id)?.nome).join('; ')+'. Confirmar os valores digitados?',{titulo:'Conferir medidas atípicas',confirmarTexto:'Confirmar valores'}))){if(estadoApp.coletaAlterada)agendar();return;}
-    if(finalizar&&!(await confirmarAcao('Confirmar conclusão desta avaliação?\nTestes funcionais preenchidos: '+Object.values(dados.resultados).filter(v=>v!==null).length+' de '+TESTES.length+'; testes musculares registrados: '+(dados.muscular?.length||0)+'.\nConfira as medidas e o parecer antes de concluir.',{titulo:'Concluir avaliação',confirmarTexto:'Concluir avaliação'}))){if(estadoApp.coletaAlterada)agendar();return;}
+    if(finalizar&&!(await confirmarAcao('Confirmar conclusão desta avaliação?\nTestes funcionais preenchidos: '+Object.values(dados.resultados).filter(v=>v!==null).length+' de '+TESTES.length+'; testes musculares registrados: '+(dados.muscular?.length||0)+'.\nConfira as medidas e o parecer antes de concluir. '+avisoCientificoConclusao(dados.modelo,Boolean(dados.muscular?.some(t=>t.tipo==='suspensao'))),{titulo:'Concluir avaliação',confirmarTexto:'Concluir avaliação'}))){if(estadoApp.coletaAlterada)agendar();return;}
     if(finalizar&&verificar.length)dados=sessao({...dados,atipicosConfirmados:verificar});
     estadoApp.gravandoColeta=true;estadoApp.executando=true;
     const controlesSalvar=[...f.querySelectorAll(automatico?'button':'input,select,textarea,button')].map(c=>/** @type {HTMLInputElement} */(c)),estados=controlesSalvar.map(c=>c.disabled);controlesSalvar.forEach(c=>c.disabled=true);
@@ -3473,7 +3474,7 @@ const INDICADORES=Object.freeze([
   {id:'preensao-esquerda-pico-v1',nome:'Preensão palmar esquerda — pico',unidade:'kg (visor)',tipo:'preensao',lado:'esquerdo',metrica:'pico'},
   {id:'preensao-direita-media-v1',nome:'Preensão palmar direita — média',unidade:'kg (visor)',tipo:'preensao',lado:'direito',metrica:'media'},
   {id:'preensao-esquerda-media-v1',nome:'Preensão palmar esquerda — média',unidade:'kg (visor)',tipo:'preensao',lado:'esquerdo',metrica:'media'}
-  ,...['direito','esquerdo','bilateral'].flatMap(lado=>['pico','media'].map(metrica=>({id:'suspensao-'+lado+'-'+metrica+'-v1',nome:'Força inferior '+lado+' — '+(metrica==='pico'?'pico':'média'),unidade:'kg (visor)',tipo:'suspensao',lado,metrica})))
+  ,...['direito','esquerdo','bilateral'].flatMap(lado=>['pico','media'].map(metrica=>({id:'suspensao-'+lado+'-'+metrica+'-v1',nome:'Força inferior experimental '+lado+' — '+(metrica==='pico'?'pico':'média'),unidade:'kg (visor)',tipo:'suspensao',lado,metrica})))
 ]);
 /** Reconhece somente o modelo confirmado, não atesta calibração do instrumento.
  * @param {unknown} eq */
@@ -3534,7 +3535,7 @@ function muscular(entrada){
 function disponibilidade(eq){
   if(!objetoDados(eq))return 'Cadastro inválido.';
   if(eq.tipo==='dinamometro')return eh101(eq)?'Disponível na preensão EH101.':'Preensão indisponível: informe o modelo EH101 ou Camry EH101 somente se for o aparelho real.';
-  if(eq.tipo==='suspensao')return suspensao(eq)?'Disponível para rascunho experimental de força inferior.':'Força inferior indisponível: informe o modelo real da balança.';
+  if(eq.tipo==='suspensao')return suspensao(eq)?'Disponível para registro experimental de força inferior, sem classificação normativa.':'Força inferior indisponível: informe o modelo real da balança.';
   return 'Disponível como instrumento geral da avaliação, não como dinamômetro ou balança de suspensão.';
 }
 module.exports={disponibilidade,PROTOCOLO,SUSPENSAO,INDICADORES,eh101,suspensao,leitura,testePreensao,resumo,muscular};
@@ -3705,7 +3706,7 @@ module.exports={rotuloPeriodo,normalizarBusca,dataBr,periodoDias,dispersao};
 'use strict';
 // Revisão de inspeção independente da versão do esquema do banco e do backup.
 const VERSAO='2.0.0-beta.2';
-const REVISAO='beta.2-r76';
+const REVISAO='beta.2-r77';
 module.exports={VERSAO,REVISAO};
 
 
@@ -4388,7 +4389,7 @@ function sessao(entrada){
     if(entrada.modelo==='combinada')exigir(testesMusculares?.some(t=>t.tipo==='preensao')&&Object.values(valores).some(v=>v!==null),'PENDENCIA','A avaliação combinada exige ao menos um teste de preensão palmar e um teste funcional.');
     if(entrada.modelo==='completa')exigir(testesMusculares?.some(t=>t.tipo==='preensao')&&testesMusculares?.some(t=>t.tipo==='suspensao')&&Object.values(valores).some(v=>v!==null),'PENDENCIA','A avaliação completa exige preensão, força inferior e teste funcional.');
     const bloqueio=motivoBloqueioConclusao(entrada.modelo,Boolean(testesMusculares?.some(t=>t.tipo==='suspensao')));
-    exigir(!bloqueio,'VALIDACAO_PENDENTE',bloqueio);
+    exigir(!bloqueio,'MODELO',bloqueio);
     if(entrada.modelo==='funcional') exigir(Object.values(valores).some(v=>v!==null),'PENDENCIA','Registre ao menos um teste funcional.');
     if(entrada.modelo==='observacional') exigir(observacoes.length>0,'PENDENCIA','Informe uma observação.');
   }
@@ -4425,19 +4426,16 @@ module.exports={sessao};
 // @ts-check
 'use strict';
 
-/**
- * Explica a restrição científica sem modificar medições nem liberar o protocolo.
- * O modelo completo exige força inferior; outros modelos só são bloqueados
- * quando registram um teste experimental de suspensão.
- * @param {string} modelo
- * @param {boolean} incluiSuspensao
- * @returns {string}
- */
+/** Restrição de escopo: a combinada contém preensão e funcional, não suspensão.
+ * @param {string} modelo @param {boolean} incluiSuspensao */
 function motivoBloqueioConclusao(modelo,incluiSuspensao){
-  if(modelo==='completa')return 'Avaliação completa: somente rascunho. A conclusão exige força inferior, cujo instrumento e método ainda não foram validados.';
-  if(incluiSuspensao)return 'Força inferior disponível somente como rascunho experimental até validação do instrumento e método.';
-  return '';
+  return modelo==='combinada'&&incluiSuspensao?'A avaliação combinada não inclui força inferior. Selecione Completa para registrar os três componentes.':'';
 }
-module.exports={motivoBloqueioConclusao};
+/** Aviso de interpretação: concluir o registro não certifica o instrumento ou o método.
+ * @param {string} modelo @param {boolean} incluiSuspensao */
+function avisoCientificoConclusao(modelo,incluiSuspensao){
+  return modelo==='completa'||incluiSuspensao?'Força inferior: leitura experimental do visor. Instrumento e método não validados; sem classificação normativa.':'';
+}
+module.exports={motivoBloqueioConclusao,avisoCientificoConclusao};
 
 }};const cache={};function req(id){if(cache[id])return cache[id].exports;const m={exports:{}};cache[id]=m;mods[id](m,m.exports,req);return m.exports;}req("interface/app.cjs");})();
