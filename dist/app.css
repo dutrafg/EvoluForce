@@ -125,7 +125,7 @@ input[aria-invalid=true]{outline:2px solid var(--erro,#b91c1c);outline-offset:1p
 
 form[data-guiado="true"]:not([data-etapa="2"]) .coleta-layout{grid-template-columns:minmax(0,1fr)}
 .cabecalho h1,.texto-registro,.card h2{overflow-wrap:anywhere}
-:where(input,select,textarea)[aria-invalid="true"]{outline:2px solid var(--danger,#bb3030);outline-offset:1px}
+:where(input,select,textarea)[aria-invalid="true"]{outline:2px solid var(--erro);outline-offset:1px}
 @media(max-width:760px){html{scroll-padding-bottom:calc(90px + env(safe-area-inset-bottom))}.seletor-paginacao .botao{flex:0 0 auto}.cabecalho h1{min-width:0}}
 
 /* Perfil: primeiro o próximo atendimento; ações administrativas ficam recolhidas. */
@@ -182,3 +182,31 @@ form[data-guiado="true"]:not([data-etapa="2"]) .coleta-layout{grid-template-colu
 .resumo-resultados h3:not(:first-child){margin-top:12px}
 .perfil-acoes .botao{min-width:0}
 @media(max-width:760px){.perfil-acoes .botao{flex:1 1 100%}.metricas-resultados{grid-template-columns:repeat(2,minmax(0,1fr))}.previa-pdf{overflow-wrap:anywhere}}
+/* R60: feedback local, campos compactos e foco programático sem moldura decorativa. */
+h1[tabindex="-1"]:focus{outline:none}
+input[aria-invalid="true"],textarea[aria-invalid="true"],select[aria-invalid="true"]{border:2px solid var(--erro)}
+.erro-campo{font-size:.86rem;color:var(--erro);font-weight:600}
+.erro-campo[hidden]{display:none}
+.aviso-inspecao{margin:0;font-size:.78rem;color:var(--muted);padding:4px 0}
+.coleta-contexto{padding:8px 12px;gap:4px}
+.coleta-contexto p{margin:0}
+@media(max-width:600px){.coleta-contexto strong{font-size:.95rem}.coleta-contexto progress{height:5px}.coleta-contexto small{font-size:.72rem}.passos-coleta{gap:4px}.passos-coleta .botao{padding:6px 8px}.principal:has(.coleta-contexto) .cabecalho h1{font-size:1.2rem}.principal:has(.coleta-contexto) .aviso-inspecao{font-size:.7rem}}
+
+.medida-atipica{font-size:.86rem;color:var(--alerta);font-weight:600}.medida-atipica[hidden],.campo-historico[hidden]{display:none}
+.temporizador-teste{border-top:1px solid var(--borda);padding-top:6px}.temporizador-teste output{font-variant-numeric:tabular-nums;font-weight:600}
+.teste-escolha{min-height:44px}.grafico{max-width:720px;margin-inline:auto;display:block}
+
+/* R61: confirmação acessível, cadastro rápido e indicadores descritivos. */
+dialog.modal-caixa{position:fixed;inset:0;margin:auto;width:min(calc(100% - 32px),460px);max-height:90dvh;overflow:auto;background:var(--painel);border:1px solid var(--borda);border-radius:var(--r);padding:var(--s5);color:var(--texto);box-shadow:var(--sombra);display:none}
+dialog.modal-caixa[open]{display:grid;gap:var(--s4)}
+dialog.modal-caixa::backdrop{background:rgba(13,28,23,.58)}
+.modal-caixa h2{font-size:1.15rem}
+.modal-mensagem{white-space:pre-line;line-height:1.5;overflow-wrap:anywhere}
+.modal-acoes,.presets-tempo{display:flex;flex-wrap:wrap;gap:var(--s2)}
+.modal-acoes{justify-content:flex-end}
+.eh101-rapido,.simetria-box{display:grid;gap:var(--s2);padding:var(--s3);border:1px solid var(--borda);border-radius:var(--r2)}
+.eh101-rapido[hidden],.simetria-box[hidden],.badge-melhor[hidden]{display:none}
+.simetria-box progress{width:100%;accent-color:var(--acao)}
+.badge-melhor{color:var(--acao);font-size:var(--fs);font-weight:700}
+.tentativa-melhor{border-color:var(--acao)}
+.tentativa>.linha>.campo{flex:1 1 180px}

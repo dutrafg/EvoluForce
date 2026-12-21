@@ -38,6 +38,8 @@ with sync_playwright() as p:
     erros=[]
     page.on("pageerror",lambda e:erros.append(str(e)))
     page.on("dialog",lambda d:d.accept())
+    # Equivalente ao aceite automático de window.confirm na suíte anterior.
+    page.add_init_script("new MutationObserver(()=>{const b=document.querySelector('dialog.modal-caixa[open] .modal-acoes button:last-child');if(b)b.click()}).observe(document,{subtree:true,childList:true,attributes:true,attributeFilter:['open']})")
     page.goto(url)
     expect(page.get_by_role("heading",name="Início",exact=True)).to_be_visible()
     expect(page.get_by_role("heading",name="Início",exact=True)).to_be_visible()

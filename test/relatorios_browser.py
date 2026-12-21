@@ -14,12 +14,16 @@ with sync_playwright() as p:
     erros=[]
     page.on("pageerror",lambda e:erros.append(str(e)))
     page.on("dialog",lambda d:d.accept())
+    # Equivalente ao aceite automático de window.confirm na suíte anterior.
+    page.add_init_script("new MutationObserver(()=>{const b=document.querySelector('dialog.modal-caixa[open] .modal-acoes button:last-child');if(b)b.click()}).observe(document,{subtree:true,childList:true,attributes:true,attributeFilter:['open']})")
     page.goto(url)
     expect(page.get_by_role("heading",name="Início",exact=True)).to_be_visible()
-    page.get_by_role("button",name="Gerador de PDF",exact=True).click()
-    expect(page.get_by_text("Cadastre um avaliado para gerar relatórios.")).to_be_visible()
-    ok("Atalho no início e estado vazio")
-    page.get_by_role("button",name="Abrir avaliados").click()
+    page.get_by_role("button",name="Relatórios",exact=True).click()
+    expect(page.get_by_text("Exemplo fictício",exact=True)).to_be_visible()
+    with page.expect_download() as exemplo:page.get_by_role("button",name="Ver relatório de exemplo (PDF)").click()
+    assert pathlib.Path(exemplo.value.path()).read_bytes().startswith(b"%PDF")
+    ok("Exemplo fictício com PDF no estado vazio")
+    page.get_by_role("button",name="Avaliados",exact=True).click()
     def cadastro(data):
         page.get_by_role("button",name="Cadastrar avaliado").click()
         page.get_by_label("Nome",exact=True).fill("Nome homônimo")

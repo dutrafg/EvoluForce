@@ -39,6 +39,14 @@ function campo(nome,label,valor='',tipo='text',obrigatorio=false){
   return el('label',{class:'campo'},label,controle);
 }
 
+ /** Mensagem local vinculada ao campo; não remove outras descrições de acessibilidade.
+ * @param {HTMLInputElement|HTMLTextAreaElement} input @param {string} mensagem */
+function erroCampo(input,mensagem){
+  const id='erro-'+input.name;let no=input.parentElement?.querySelector('[data-erro-campo]');
+  if(!no){no=el('small',{id,'data-erro-campo':true,class:'erro-campo'});input.after(no);}
+  no.textContent=mensagem;no.toggleAttribute('hidden',!mensagem);input.setAttribute('aria-invalid',String(!!mensagem));
+  const ids=new Set((input.getAttribute('aria-describedby')||'').split(' ').filter(Boolean));if(mensagem)ids.add(id);else ids.delete(id);if(ids.size)input.setAttribute('aria-describedby',[...ids].join(' '));else input.removeAttribute('aria-describedby');
+}
 /** Seletor nativo com valores explícitos.
  * @param {string} nome @param {string} label @param {string} atual @param {string[][]} opcoes */
 function seletor(nome,label,atual,opcoes){
@@ -71,5 +79,39 @@ function paginado(itens,renderItem,tamanho=30,layout='pilha'){
   atualizarPagina();return el('div',{class:'pilha'},lista,total>1?el('div',{class:'linha'},anterior,rotulo,proximo):null);
 }
 /** Selo textual de estado; ícone e cor reforçam, sem substituir o texto. @param {string} estado */
-function selo(estado){const nomes={rascunho:'Rascunho',concluida:'Concluída',superada:'Superada','data-futura':'Data futura',anulada:'Anulada',descartada:'Descartada',arquivado:'Arquivado',ativo:'Ativo'};const simbolos={rascunho:'◷',concluida:'✓',superada:'↺','data-futura':'!',anulada:'×',descartada:'×',arquivado:'▣',ativo:'●'};const k=/** @type {keyof typeof nomes} */(estado);return el('span',{class:'selo','data-estado':estado},el('span',{'aria-hidden':'true'},simbolos[k]||'•'),nomes[k]||estado);}
-module.exports={selo,mensagem,el,botao,card,campo,seletor,formulario,avisar,vazio,paginado};
+function selo(estado){const nomes={rascunho:'Rascunho',concluida:'Concluída',superada:'Superada',provisorio:'Sem cadastro','data-futura':'Data futura',anulada:'Anulada',descartada:'Descartada',arquivado:'Arquivado',ativo:'Ativo'};const simbolos={rascunho:'◷',concluida:'✓',superada:'↺',provisorio:'•','data-futura':'!',anulada:'×',descartada:'×',arquivado:'▣',ativo:'●'};const k=/** @type {keyof typeof nomes} */(estado);return el('span',{class:'selo','data-estado':estado},el('span',{'aria-hidden':'true'},simbolos[k]||'•'),nomes[k]||estado);}
+/** Diálogo modal acessível de confirmação; substitui window.confirm().
+ * @param {string} mensagemTexto @param {{titulo?:string,confirmarTexto?:string,cancelarTexto?:string,perigo?:boolean}} [opcoes]
+ * @returns {Promise<boolean>} */
+function confirmarAcao(mensagemTexto,opcoes={}){
+  if(estadoApp.confirmando)return Promise.resolve(false);
+  estadoApp.confirmando=true;
+  return new Promise(resolve=>{
+    const anterior=document.activeElement instanceof HTMLElement?document.activeElement:null;
+    const tituloId='modal-titulo',descricaoId='modal-descricao';
+    let encerrado=false;
+    /** Finaliza exatamente uma vez e restaura o foco. @param {boolean} resposta */
+    function fechar(resposta){
+      if(encerrado)return;
+      encerrado=true;estadoApp.confirmando=false;
+      if(caixa.open)caixa.close();
+      caixa.remove();
+      if(anterior?.isConnected)anterior.focus();
+      resolve(resposta);
+    }
+    const btnCancelar=botao(opcoes.cancelarTexto||'Cancelar',()=>fechar(false));
+    const btnConfirmar=botao(opcoes.confirmarTexto||'Confirmar',()=>fechar(true),opcoes.perigo?'perigo':'primario');
+    const caixa=el('dialog',{class:'modal-caixa','aria-modal':'true','aria-labelledby':tituloId,'aria-describedby':descricaoId},
+      el('h2',{id:tituloId},opcoes.titulo||'Confirmar ação'),
+      el('p',{id:descricaoId,class:'modal-mensagem'},mensagemTexto),
+      el('div',{class:'modal-acoes'},btnCancelar,btnConfirmar));
+    caixa.addEventListener('cancel',e=>{e.preventDefault();fechar(false);});
+    caixa.addEventListener('close',()=>fechar(false));
+    caixa.addEventListener('click',e=>{if(e.target===caixa){const r=caixa.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)fechar(false);}});
+    caixa.addEventListener('keydown',e=>{if(e.key!=='Tab')return;if(e.shiftKey&&document.activeElement===btnCancelar){e.preventDefault();btnConfirmar.focus();}else if(!e.shiftKey&&document.activeElement===btnConfirmar){e.preventDefault();btnCancelar.focus();}});
+    document.body.append(caixa);
+    try{caixa.showModal();btnCancelar.focus();}catch{fechar(false);}
+  });
+}
+module.exports={confirmarAcao,erroCampo,selo,mensagem,el,botao,card,campo,seletor,formulario,avisar,vazio,paginado};
+

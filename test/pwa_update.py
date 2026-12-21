@@ -17,9 +17,11 @@ with tempfile.TemporaryDirectory() as d:
     with sync_playwright() as p:
         browser=p.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH") or None,args=["--no-sandbox"])
         page=browser.new_page();page.on("dialog",lambda d:d.accept())
+        # Equivalente ao aceite automático de window.confirm na suíte anterior.
+        page.add_init_script("new MutationObserver(()=>{const b=document.querySelector('dialog.modal-caixa[open] .modal-acoes button:last-child');if(b)b.click()}).observe(document,{subtree:true,childList:true,attributes:true,attributeFilter:['open']})")
         page.goto(url)
         expect(page.get_by_role("heading",name="Início",exact=True)).to_be_visible()
-        page.get_by_role("button",name="Localizar avaliado").click()
+        page.get_by_role("button",name="Avaliados",exact=True).click()
         page.get_by_role("button",name="Cadastrar avaliado").click()
         page.get_by_label("Nome",exact=True).fill("Persistência atualização")
         page.get_by_label("Nascimento").fill("1980-01-01")
@@ -41,7 +43,7 @@ with tempfile.TemporaryDirectory() as d:
         page.get_by_role("button",name="Aplicar atualização").click()
         expect(page.get_by_role("heading",name="Início",exact=True)).to_be_visible(timeout=20000)
         expect(page.get_by_role("heading",name="Início",exact=True)).to_be_visible()
-        page.get_by_role("button",name="Localizar avaliado").click()
+        page.get_by_role("button",name="Avaliados",exact=True).click()
         expect(page.get_by_text("Persistência atualização",exact=True)).to_be_visible()
         print(json.dumps({"estado":"PASS","nome":"atualização aguardou ação explícita e preservou cadastro"},ensure_ascii=False))
         browser.close()

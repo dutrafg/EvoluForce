@@ -6,13 +6,14 @@ const {seletorPesquisa}=require('./selecao.cjs');
 const {TESTES}=require('../funcional/protocolos.cjs');
 const {INDICADORES}=require('../muscular/preensao.cjs');
 
-const {dataBr,periodoDias}=require('../nucleo/usabilidade.cjs');
+const {dataBr,periodoDias,rotuloPeriodo}=require('../nucleo/usabilidade.cjs');
 const {serie}=require('../longitudinal/motor.cjs');
 const {cobertura,lerSerie,medida,resumoRecente,resumoAcumulado}=require('../longitudinal/leitura.cjs');
 const {indicesGrafico}=require('../longitudinal/amostragem.cjs');
 
 const {planoPeriodo,exportarPeriodo}=require('../relatorios/periodo.cjs');
 
+const {ir}=require('./shell.cjs');
 const {baixar,limparDownloads}=require('./arquivos.cjs');
 
 /** Gráfico de série compatível, com escala sobre todos os pontos.
@@ -64,10 +65,15 @@ function tabelaSerie(pontos,nome,unidade){
   atualizar();return el('div',{class:'pilha'},tabela,total>1?el('div',{class:'linha'},voltar,status,avancar):null);
 }
 
+ /** Exemplo isolado: não cria registro, não entra em estatística ou backup. */
+function exemploResultados(){
+  const t=TESTES[0],pontos=[{data:'2025-01-10',valor:12,origem:'exemplo'},{data:'2025-02-10',valor:15,origem:'exemplo'}];
+  return card('Exemplo fictício',vazio('Veja como a evolução é exibida antes de cadastrar uma pessoa. Estes números não são seus dados.'),el('figure',{class:'figura-resultados'},grafico(pontos,t.unidade),el('figcaption',{},'12 → 15 repetições · +25% (exemplo)')),el('div',{class:'linha'},botao('Ver relatório de exemplo (PDF)',()=>baixar(exportarPeriodo(planoPeriodo('EXEMPLO FICTÍCIO','','',[{...t,pontos,semMedida:0,total:2}],false,'Profissional fictício'),{nome:'Profissional fictício',cref:'',estabelecimento:'EVOLUFORCE · EXEMPLO',contato:'',cor:'#17568c',logo:''}),'application/pdf','evoluforce-exemplo.pdf')),botao('Começar avaliação',()=>ir('selecionar-avaliado'),'primario')));
+}
 /** Exibe evolução, estatística e cobertura do mesmo indicador e recorte. */
 function resultados(){
   const pessoas=estadoApp.repositorio.listar('avaliado').sort((a,b)=>a.dados.nome.localeCompare(b.dados.nome,'pt-BR')||a.id.localeCompare(b.id));
-  if(!pessoas.length)return vazio('Cadastre um avaliado para consultar resultados.');
+  if(!pessoas.length)return exemploResultados();
   const indicadores=[...TESTES,...INDICADORES];
   const inicio=campo('inicio','Início','','date'),fim=campo('fim','Fim','','date');
   const filtros=el('div',{class:'formgrade'},seletorPesquisa('pessoa','Avaliado',pessoas.some(p=>p.id===estadoApp.pessoaId)?String(estadoApp.pessoaId):'',pessoas.map(p=>[p.id,p.dados.nome+' · '+dataBr(p.dados.nascimento)+' · '+p.id.slice(-8)]),'Selecione o avaliado').elemento,
@@ -112,7 +118,7 @@ function resultados(){
     estadoApp.pessoaId=p.id;
     if(consultada!==p.id){consultada=p.id;sessoes=estadoApp.repositorio.listarSessoes(p.id);}
     const pontos=serie(sessoes,p.id,t.id,a,b||'9999-12-31'),r=lerSerie(pontos),c=cobertura(sessoes,pontos,p.id,a,b);
-    const contexto=vazio(p.dados.nome+' · ID '+p.id.slice(-8)+' · '+t.nome+' · '+(a?dataBr(a):'Sem início')+' a '+(b?dataBr(b):'Sem fim'));
+    const contexto=vazio(p.dados.nome+' · ID '+p.id.slice(-8)+' · '+t.nome+' · '+rotuloPeriodo(a,b));
     const n=vazio('Observações (n): '+r.geral.n);
     const coberturaResumo=vazio(c.semMedida+' de '+c.total+' avaliações vigentes sem medição deste indicador no período.');
     const limite=pontos.length&&!r.geral.comparavel?vazio('Métodos ou equipamentos incompatíveis no período. Sem gráfico nem agregação para a série inteira.'):null;
@@ -126,11 +132,11 @@ function resultados(){
         vazio('Rascunhos, registros anulados e revisões substituídas não compõem a série. Uma avaliação sem o indicador pode simplesmente não ter aplicado esse teste.')));return;
     }
     saida.replaceChildren(card('Evolução',contexto,el('div',{class:'resumo-resultados'},el('h3',{},'Comparação mais recente'),el('p',{},resumoRecente(r,t.unidade)),el('h3',{},'Evolução acumulada'),el('p',{},resumoAcumulado(r,t.unidade)),n),limite,
-      r.geral.comparavel&&pontos.length?el('figure',{class:'figura-resultados'},grafico(pontos,t.unidade),el('figcaption',{class:'muted'},'Histórico em '+t.unidade+'. Datas repetidas são exibidas sem linha.')):null,
+      pontos.length===1?card('Última medição',el('p',{class:'num'},medida(pontos[0].valor,t.unidade)),vazio('Faça uma segunda avaliação para ver a evolução.')):r.geral.comparavel&&pontos.length>1?el('figure',{class:'figura-resultados'},grafico(pontos,t.unidade),el('figcaption',{class:'muted'},'Histórico em '+t.unidade+'. Datas repetidas são exibidas sem linha.')):null,
       pontos.length?tabelaSerie(pontos,t.nome,t.unidade):vazio('Nenhum resultado disponível.'),
       pontos.length?el('div',{class:'linha'},botao('PDF do período',async()=>{try{const doc=planoPeriodo(p.dados.nome,a,b,[{...t,pontos,...c}],false,profissional(),{id:p.id,nascimento:p.dados.nascimento});await baixar(exportarPeriodo(doc,profissionalPdf()),'application/pdf','evolucao-periodo.pdf');}catch(e){avisar(mensagem(e),true);}},'primario')):null));
   }
   filtros.addEventListener('change',atualizarSerie);atualizarSerie();
-  return el('div',{class:'resultados-layout'},card('Filtros',filtros,atalhos,el('details',{},el('summary',{},'Indicadores favoritos'),favorito,atalhosFavoritos)),el('div',{class:'pilha'},el('div',{class:'filtro-ajustes abas-resultados',role:'group','aria-label':'Visualização dos resultados'},...botoes),saida));
+  return el('div',{class:'resultados-layout'},card('Filtros',filtros,atalhos,botao('Exportar relatórios',()=>ir('relatorios')),el('details',{},el('summary',{},'Indicadores favoritos'),favorito,atalhosFavoritos)),el('div',{class:'pilha'},el('div',{class:'filtro-ajustes abas-resultados',role:'group','aria-label':'Visualização dos resultados'},...botoes),saida));
 }
-module.exports={grafico,resultados};
+module.exports={grafico,resultados,exemploResultados};

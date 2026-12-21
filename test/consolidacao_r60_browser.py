@@ -1,0 +1,115 @@
+"""R60: navegação, saída segura, exemplo fictício, formulário provisório, PDF e backup."""
+import os,pathlib,http.server,threading,subprocess,re
+from functools import partial
+from playwright.sync_api import sync_playwright,expect
+root=pathlib.Path(__file__).resolve().parents[1]
+class Servidor(http.server.SimpleHTTPRequestHandler):
+    def log_message(self,*args): pass
+server=http.server.ThreadingHTTPServer(('127.0.0.1',0),partial(Servidor,directory=str(root/'dist')))
+threading.Thread(target=server.serve_forever,daemon=True).start()
+url=f'http://127.0.0.1:{server.server_address[1]}/'
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or None,args=['--no-sandbox'])
+    urls=[url]
+    if os.environ.get('EF_INSPECAO'):urls.append(pathlib.Path(os.environ['EF_INSPECAO']).resolve().as_uri())
+    for endereco in urls:
+        c=b.new_context(viewport={'width':390,'height':844},accept_downloads=True)
+        page=c.new_page();erros=[];dialogos=[];aceitar=[True]
+        page.on('pageerror',lambda e:erros.append(str(e)))
+        page.goto(endereco)
+        def nav(nome):page.locator('.mobile').get_by_role('button',name=nome,exact=True).click()
+        expect(page.get_by_role('heading',name='Início',exact=True)).to_be_visible()
+        nav('Avaliados');nav('Resultados')
+        expect(page.get_by_text('Exemplo fictício',exact=True)).to_be_visible()
+        with page.expect_download() as dl:page.get_by_role('button',name='Ver relatório de exemplo (PDF)').click()
+        assert pathlib.Path(dl.value.path()).read_bytes().startswith(b'%PDF')
+        page.go_back();expect(page.get_by_role('heading',name='Avaliados',exact=True)).to_be_visible()
+        assert page.title()=='Avaliados · EvoluForce'
+        page.go_forward();expect(page.get_by_role('heading',name='Resultados',exact=True)).to_be_visible()
+        nav('Início');page.get_by_role('button',name='Avaliar sem cadastro').click()
+        page.get_by_role('button',name='Voltar ao início').click()
+        nav('Avaliados');expect(page.get_by_text('Sem cadastro ·',exact=False)).to_have_count(0)
+        nav('Início');page.get_by_role('button',name='Avaliar sem cadastro').click()
+        expect(page.get_by_role('heading',name=re.compile('Nova avaliação · Sem cadastro'))).to_be_visible()
+        page.get_by_role('button',name='Próxima etapa').click()
+        campo=page.locator('input[name=sft-cadeira-30s-v1]')
+        painel=page.locator('.temporizador-teste').first
+        painel.locator('summary').click()
+        painel.get_by_role('button',name='+1 repetição').click()
+        painel.get_by_role('button',name='Aplicar repetições').click()
+        expect(campo).to_have_value('1')
+        painel.locator('summary').click()
+        campo.fill('-3');expect(campo).to_have_attribute('aria-invalid','true')
+        expect(page.get_by_text('Use um número inteiro, zero ou maior.',exact=True)).to_be_visible()
+        page.go_back()
+        dlg=page.get_by_role("dialog");expect(dlg).to_be_visible()
+        dlg.get_by_role("button",name="Cancelar").click()
+        expect(dlg).to_have_count(0)
+        expect(campo).to_have_value('-3')
+        campo.fill('150');expect(page.get_by_text('Confira a digitação:',exact=False)).to_be_visible()
+        expect(page.get_by_text('Rascunho salvo automaticamente.')).to_be_visible(timeout=15000)
+        # A perda de foco não deve reativar a flag após a última gravação.
+        n=len(dialogos);page.get_by_role('button',name='Voltar ao perfil').click()
+        expect(page.get_by_role('heading',name='Perfil do avaliado',exact=True)).to_be_visible()
+        assert len(dialogos)==n,dialogos[n:]
+        id_curto=page.locator('.perfil-destaque').inner_text().split('ID ')[1].split()[0]
+        page.get_by_role('button',name='Retomar rascunho').click()
+        expect(campo).to_have_value('150')
+        page.get_by_role('button',name='Concluir avaliação').click()
+        dlg.get_by_role('button',name='Confirmar valores').click()
+        dlg.get_by_role('button',name='Concluir avaliação').click()
+        expect(page.get_by_text('Avaliação concluída e salva.')).to_be_visible()
+        page.get_by_role('button',name='Salvar como avaliado').click()
+        page.get_by_label('Nome',exact=True).fill('Pessoa fictícia R60')
+        page.get_by_label('Nascimento').fill('1980-01-01')
+        page.get_by_role('button',name='Salvar cadastro').click()
+        expect(page.get_by_text('Cadastro salvo.')).to_be_visible()
+        assert id_curto in page.locator('.perfil-destaque').inner_text()
+        with page.expect_download() as dl:page.get_by_role('button',name='PDF',exact=True).click()
+        texto=subprocess.check_output(['pdftotext','-layout',str(dl.value.path()),'-']).decode()
+        assert 'Pessoa fictícia R60' in texto and '150 repetições' in texto and 'Concluída' in texto and id_curto in texto and 'valor confirmado' in texto
+        nav('Resultados');expect(page.get_by_text('Faça uma segunda avaliação para ver a evolução.')).to_be_visible()
+        # R61: sessão combinada, cadastro rápido, picos e comparação compatível.
+        nav('Avaliados')
+        page.get_by_role('button',name='Abrir perfil').first.click()
+        page.get_by_role('button',name='Nova avaliação').first.click()
+        page.locator("select[name=modelo]").select_option('combinada')
+        page.get_by_label('Identificação / série do Camry EH101').fill('EH101 teste')
+        page.get_by_role('button',name='Cadastrar Camry EH101 agora').click()
+        expect(page.get_by_text('Camry EH101 cadastrado e selecionado para a preensão.')).to_be_visible()
+        page.get_by_role('button',name='Adicionar preensão direita').click()
+        page.get_by_role('button',name='Adicionar preensão esquerda').click()
+        for side,measure in [('direito','40'),('esquerdo','30')]:
+            bloco=page.locator('section.card[data-teste-id]').filter(has=page.get_by_role('heading',name=re.compile('Preensão '+side+' · teste')))
+            bloco.get_by_label('Ajuste da empunhadura').fill('A')
+            bloco.get_by_label('Posição de coleta').fill('B')
+            bloco.get_by_label('Tentativa 1 — '+side+' (kg no visor)').fill(measure)
+        expect(page.locator('.simetria-box')).to_be_visible()
+        expect(page.locator('.simetria-box')).to_contain_text('25,0%')
+        assert page.locator('.badge-melhor:visible').count()==2
+        esquerda=page.locator('section.card[data-teste-id]').filter(has=page.get_by_role('heading',name=re.compile('Preensão esquerdo · teste')))
+        esquerda.get_by_label('Posição de coleta').fill('C')
+        expect(page.locator('.simetria-box')).to_be_hidden()
+        esquerda.get_by_label('Posição de coleta').fill('B')
+        esquerda.get_by_label('Tentativa 2 — esquerdo (kg no visor)').fill('95')
+        expect(page.locator('.simetria-box')).to_be_hidden()
+        esquerda.get_by_label('Tentativa 2 — esquerdo (kg no visor)').fill('')
+        campo.fill('12')
+        page.get_by_role('button',name='Concluir avaliação').click()
+        dlg.get_by_role('button',name='Concluir avaliação').click()
+        expect(page.get_by_text('Avaliação concluída e salva.')).to_be_visible()
+        expect(page.get_by_text('Combinada (Preensão + Funcional)',exact=False).first).to_be_visible()
+        nav('Início');page.get_by_role('button',name='Ferramentas').click()
+        page.get_by_role('button',name='30 s',exact=True).click()
+        expect(page.get_by_label('Tempo decorrido')).to_have_text('30,00 s')
+        page.get_by_label('Peso (kg)').fill('75');page.get_by_label('Altura (cm)').fill('175')
+        expect(page.get_by_text('IMC: 24,5 kg/m²')).to_be_visible()
+        nav('Ajustes');page.get_by_role('button',name='Dados e backup',exact=True).click()
+        page.get_by_label('Senha própria do backup').fill('teste-r60-backup-123')
+        with page.expect_download() as dl:page.get_by_role('button',name='Exportar backup',exact=True).click()
+        assert re.match(r'evoluforce-backup-\d{4}-\d{2}-\d{2}-\d{6}\.json',dl.value.suggested_filename)
+        assert not erros,erros
+        print('PASS',endereco.split(':')[0],'histórico, cancelamento, autosave, provisório, PDF, data no backup; sem erros JS',flush=True)
+        c.close()
+    b.close()
+server.shutdown()

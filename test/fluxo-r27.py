@@ -10,6 +10,8 @@ threading.Thread(target=server.serve_forever,daemon=True).start()
 with sync_playwright() as p:
     browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or None,args=['--no-sandbox'])
     page=browser.new_page(viewport={'width':1440,'height':900},accept_downloads=True);page.on('dialog',lambda d:d.accept())
+    # Equivalente ao aceite automático de window.confirm na suíte anterior.
+    page.add_init_script("new MutationObserver(()=>{const b=document.querySelector('dialog.modal-caixa[open] .modal-acoes button:last-child');if(b)b.click()}).observe(document,{subtree:true,childList:true,attributes:true,attributeFilter:['open']})")
     erros=[];page.on('pageerror',lambda e:erros.append(str(e)))
     page.goto(f'http://127.0.0.1:{server.server_address[1]}/');expect(page.get_by_role("heading",name="Início",exact=True)).to_be_visible()
     for nasc in ['1980-01-01','1990-01-01']:
@@ -24,7 +26,7 @@ with sync_playwright() as p:
     page.get_by_role('button',name='Avaliados',exact=True).first.click()
     expect(page.get_by_role('heading',name='Pessoa Homonima',exact=True)).to_have_count(2)
     page.get_by_role('button',name='Abrir perfil',exact=True).first.click()
-    page.get_by_role('button',name='Reiniciar sessão',exact=True).first.click()
+    page.get_by_role('button',name='Reabrir aplicativo',exact=True).first.click()
     expect(page.get_by_role("heading",name="Início",exact=True)).to_be_visible()
     page.get_by_role('button',name='Relatórios',exact=True).first.click()
     expect(page.locator('select[name=pdf-pessoa]')).to_have_value('')

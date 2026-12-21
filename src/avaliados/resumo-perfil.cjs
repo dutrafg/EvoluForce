@@ -19,7 +19,8 @@ function resumirPerfil(sessoes,avaliadoId){
 /** Mantém o nome apresentado dos tipos de avaliação em uma única tabela. @param {string} tipo */
 function rotuloModelo(tipo){
   /** @type {Record<string,string>} */
-  const nomes={completa:'Completa',funcional:'Funcional',muscular:'Muscular',observacional:'Observacional'};
+  const nomes={completa:'Completa',combinada:'Combinada (Preensão + Funcional)',funcional:'Funcional',muscular:'Muscular',observacional:'Observacional'};
   return Object.hasOwn(nomes,tipo)?nomes[tipo]:'Avaliação';
 }
 module.exports={resumirPerfil,rotuloModelo};
+

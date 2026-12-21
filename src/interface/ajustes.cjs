@@ -3,8 +3,8 @@
 const {vincular}=require('./ciclo.cjs');
 const {VERSAO,REVISAO}=require('../nucleo/versao.cjs');
 const {area,ir,renderizar,reiniciarSessao}=require('./shell.cjs');
-const {formulario,avisar,seletor,campo,card,vazio,paginado,el,botao,mensagem}=require('./componentes.cjs');
-const {estadoApp,inspecao,notificacoesInstalacao,profissional,hoje}=require('./contexto.cjs');
+const {formulario,avisar,seletor,campo,card,vazio,paginado,el,botao,mensagem,confirmarAcao}=require('./componentes.cjs');
+const {estadoApp,inspecao,notificacoesInstalacao,profissional,hoje,prefixoPreferencias}=require('./contexto.cjs');
 const {equipamento,estadoCalibracao}=require('../equipamentos/contrato.cjs');
 
 const {historicoEquipamento}=require('../armazenamento/repositorio.cjs');
@@ -23,17 +23,18 @@ const {painelDiagnostico}=require('./diagnostico.cjs');
  * @param {any} registro */
 function editarEquipamento(registro){
   const d=registro?.dados||{};
-  area(registro?'Editar equipamento':'Cadastrar equipamento',formulario(async v=>{
+  estadoApp.tela='equipamento';
+  const form=formulario(async v=>{
     await estadoApp.repositorio.salvar([{id:registro?.id||estadoApp.repositorio.gerarId(),tipo:'equipamento',rev:registro?.rev||0,dados:equipamento(v)}]);
-    ir('ajustes');avisar('Equipamento salvo. O cadastro não valida o instrumento.');
-  },'Salvar equipamento',seletor('tipo','Tipo',d.tipo||'cronometro',[['cronometro','Cronômetro'],['dinamometro','Dinamômetro de preensão'],['suspensao','Balança de suspensão'],['outro','Outro']]),campo('nome','Nome',d.nome||'','text',true),campo('modelo','Modelo',d.modelo||''),campo('edicao','Edição / identificação',d.edicao||'','text',true),campo('observacoes','Observações',d.observacoes||'','textarea'),campo('calibracao','Calibração informada (opcional)',d.calibracao||'','date'),campo('validadeCalibracao','Validade informada (opcional)',d.validadeCalibracao||'','date'),campo('certificado','Referência do certificado (opcional)',d.certificado||'')));
+    estadoApp.coletaAlterada=false;ir('ajustes');avisar('Equipamento salvo. O cadastro não valida o instrumento.');
+  },'Salvar equipamento',seletor('tipo','Tipo',d.tipo||'cronometro',[['cronometro','Cronômetro'],['dinamometro','Dinamômetro de preensão'],['suspensao','Balança de suspensão'],['outro','Outro']]),campo('nome','Nome',d.nome||'','text',true),campo('modelo','Modelo',d.modelo||''),campo('edicao','Edição / identificação',d.edicao||'','text',true),campo('observacoes','Observações',d.observacoes||'','textarea'),campo('calibracao','Calibração informada (opcional)',d.calibracao||'','date'),campo('validadeCalibracao','Validade informada (opcional)',d.validadeCalibracao||'','date'),campo('certificado','Referência do certificado (opcional)',d.certificado||''));form.addEventListener('input',()=>{estadoApp.coletaAlterada=true;});area(registro?'Editar equipamento':'Cadastrar equipamento',form,{registroId:registro?.id||null});
 }
 
  /** Exibe edições cifradas preservadas e sinaliza lacunas legadas sem fabricar dados.
  * @param {any} e */
 function verHistoricoEquipamento(e){
-  const h=historicoEquipamento(e);
-  area('Histórico de equipamento',card(e.dados.nome,h[0].rev>1?vazio('Revisões anteriores a '+h[0].rev+' não estão disponíveis no catálogo legado.'):null,paginado([...h].reverse(),r=>el('div',{class:'pilha'},el('strong',{},'Revisão '+r.rev+' · '+r.dados.edicao),el('p',{},r.dados.nome+' · '+r.dados.modelo),vazio(r.dados.observacoes||'Sem observações'),vazio('Calibração: '+(r.dados.calibracao||'Não informada')+' · Validade: '+(r.dados.validadeCalibracao||'Não informada')+' · Certificado: '+(r.dados.certificado||'Não informado'))),20),botao('Voltar aos ajustes',()=>ir('ajustes'))));
+  const h=historicoEquipamento(e);estadoApp.tela='historico-equipamento';
+  area('Histórico de equipamento',card(e.dados.nome,h[0].rev>1?vazio('Revisões anteriores a '+h[0].rev+' não estão disponíveis no catálogo legado.'):null,paginado([...h].reverse(),r=>el('div',{class:'pilha'},el('strong',{},'Revisão '+r.rev+' · '+r.dados.edicao),el('p',{},r.dados.nome+' · '+r.dados.modelo),vazio(r.dados.observacoes||'Sem observações'),vazio('Calibração: '+(r.dados.calibracao||'Não informada')+' · Validade: '+(r.dados.validadeCalibracao||'Não informada')+' · Certificado: '+(r.dados.certificado||'Não informado'))),20),botao('Voltar aos ajustes',()=>ir('ajustes'))),{registroId:e.id});
 }
 
  /** Mostra capacidade local sem confundir instalação, persistência e validação física. */
@@ -109,14 +110,14 @@ function painelAtualizacao(){
     }catch(e){estado.textContent='Não foi possível verificar as atualizações: '+mensagem(e);}
     finally{verificar.disabled=false;}
   },'primario');
-  const aplicar=botao('Aplicar atualização',()=>{
+  const aplicar=botao('Aplicar atualização',async()=>{
     const pendente=registro?.waiting||null;
     if(!pendente){sincronizar();estado.textContent='Nenhuma atualização pronta. Use Verificar atualizações.';return;}
     if(estadoApp.coletaAlterada||estadoApp.gravandoColeta||estadoApp.executando||estadoApp.exportando){
       estado.textContent='Salve e conclua a operação atual antes de aplicar a atualização.';
       return;
     }
-    if(!confirm('Aplicar a nova versão agora? Confirme que suas avaliações e alterações estão salvas.'))return;
+    if(!(await confirmarAcao('Aplicar a nova versão agora? Confirme que suas avaliações e alterações estão salvas.',{titulo:'Aplicar atualização',confirmarTexto:'Aplicar agora'})))return;
     estadoApp.atualizacaoSolicitada=true;
     estado.textContent='Aplicando atualização. A página será recarregada após a ativação segura.';
     aplicar.disabled=true;
@@ -143,8 +144,8 @@ function ajustes(){
   const eqs=estadoApp.repositorio.listar('equipamento'),reg=estadoApp.repositorio.listar('preferencias')[0];
   const historico=el('div',{class:'pilha'});
   estadoApp.repositorio.diasSnapshot().then(dias=>historico.replaceChildren(el('p',{class:'muted'},dias.length?'Snapshots locais (não são cópias externas)':'Nenhum snapshot automático ainda.'),...dias.map(dia=>formulario(async d=>{const dados=await estadoApp.repositorio.abrirSnapshot(dia);await baixar(await backup.exportar(dados,d.senha),'application/json','evoluforce-snapshot-'+dia+'.json');},'Exportar snapshot '+dia,campo('senha','Senha própria do arquivo','','password',true))))).catch(()=>historico.append(vazio('Histórico de snapshots indisponível.')));
-  const backupForm=formulario(async d=>{const conteudo=await backup.exportar(estadoApp.repositorio.exportar(),d.senha);await baixar(conteudo,'application/json','evoluforce-backup.json');},'Exportar backup',campo('senha','Senha própria do backup','','password',true));
-  const restauracao=formulario(async d=>{const arquivo=/** @type {HTMLInputElement|null} */(restauracao.querySelector('input[type=file]'))?.files?.[0];if(!arquivo)throw new Error('Selecione o backup.');if(arquivo.size>50000000)throw new Error('Arquivo grande demais.');const dados=await backup.importar(await arquivo.text(),d.senha);const plano=estadoApp.repositorio.simularRestauracao(dados);if(plano.conflitos)throw new Error(plano.conflitos+' identidades divergentes. Nada foi alterado.');if(!confirm('Importar '+plano.novos+' novos registros e manter '+plano.iguais+' idênticos? Nenhum registro será sobrescrito.'))return;const r=await estadoApp.repositorio.restaurar(dados);renderizar();avisar('Restauração conferida: '+r.novos+' novos registros.');},'Verificar e restaurar backup',campo('senha','Senha do backup','','password',true),el('label',{class:'campo'},'Arquivo de backup',el('input',{type:'file',name:'arquivo',accept:'.json',required:true})));
+  const backupForm=formulario(async d=>{const conteudo=await backup.exportar(estadoApp.repositorio.exportar(),d.senha);if(await baixar(conteudo,'application/json','evoluforce-backup-'+hoje()+'-'+new Date().toTimeString().slice(0,8).replaceAll(':','')+'.json'))try{localStorage.setItem(prefixoPreferencias+'ultima-exportacao-backup',new Date().toISOString());}catch{}},'Exportar backup',campo('senha','Senha própria do backup','','password',true));
+  const restauracao=formulario(async d=>{const arquivo=/** @type {HTMLInputElement|null} */(restauracao.querySelector('input[type=file]'))?.files?.[0];if(!arquivo)throw new Error('Selecione o backup.');if(arquivo.size>50000000)throw new Error('Arquivo grande demais.');const dados=await backup.importar(await arquivo.text(),d.senha);const plano=estadoApp.repositorio.simularRestauracao(dados);if(plano.conflitos)throw new Error(plano.conflitos+' identidades divergentes. Nada foi alterado.');if(!(await confirmarAcao('Importar '+plano.novos+' novos registros e manter '+plano.iguais+' idênticos? Nenhum registro será sobrescrito.',{titulo:'Confirmar restauração',confirmarTexto:'Importar registros'})))return;const r=await estadoApp.repositorio.restaurar(dados);renderizar();avisar('Restauração conferida: '+r.novos+' novos registros.');},'Verificar e restaurar backup',campo('senha','Senha do backup','','password',true),el('label',{class:'campo'},'Arquivo de backup',el('input',{type:'file',name:'arquivo',accept:'.json',required:true})));
   const verificacao=formulario(async d=>{
     const arquivo=/** @type {HTMLInputElement|null} */(verificacao.querySelector('input[type=file]'))?.files?.[0];
     if(!arquivo||arquivo.size>50000000)throw new Error('Selecione um arquivo de backup válido, de até 50 MB.');
@@ -168,7 +169,7 @@ function ajustes(){
       'Distribuição: confirmar os direitos de uso das referências antes de divulgar o aplicativo ou as tabelas.'
     ].map(item=>el('li',{},item))),
     vazio('Testes automatizados não substituem essas verificações. Esta versão continua em homologação.'));
-  const grupos=[{id:'conta',nome:'Conta',paineis:[conta]},{id:'equipamentos',nome:'Equipamentos',paineis:[equipamentosCard,biblioteca]},{id:'dados',nome:'Dados e backup',paineis:[pastas,copias,recuperacao,privacidade]},{id:'sistema',nome:'Sistema',paineis:[sistema,homologacao,diagnostico]}];
+  const grupos=[{id:'conta',nome:'Conta',paineis:[conta]},{id:'equipamentos',nome:'Equipamentos',paineis:[equipamentosCard,biblioteca]},{id:'dados',nome:'Dados e backup',paineis:[copias,pastas,recuperacao,privacidade]},{id:'sistema',nome:'Sistema',paineis:[sistema,homologacao,diagnostico]}];
   const opcoes=[...grupos.map(({id,nome})=>({id,nome})),{id:'todos',nome:'Todos os ajustes'}];
   const navegacao=el('div',{class:'filtro-ajustes',role:'group','aria-label':'Exibir seção de ajustes'});
   const paineis=el('div',{class:'pilha'},...grupos.flatMap(g=>g.paineis));
@@ -178,3 +179,4 @@ function ajustes(){
   navegacao.append(...botoes);atualizarGrupos();return el('div',{class:'pilha'},navegacao,paineis);
 }
 module.exports={editarEquipamento,verHistoricoEquipamento,painelDispositivo,ajustes};
+

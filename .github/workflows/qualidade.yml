@@ -44,6 +44,9 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y poppler-utils
       - run: python3 test/consolidacao_r45_browser.py
       - run: |
+          node scripts/build-inspecao.cjs "$RUNNER_TEMP/evoluforce-r60.html"
+          EF_INSPECAO="$RUNNER_TEMP/evoluforce-r60.html" python3 test/consolidacao_r60_browser.py
+      - run: |
           node scripts/build-inspecao.cjs "$RUNNER_TEMP/evoluforce-inspecao.html"
           export EF_INSPECAO="$RUNNER_TEMP/evoluforce-inspecao.html"
           python3 test/misto_browser.py

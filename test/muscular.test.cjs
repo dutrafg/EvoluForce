@@ -51,3 +51,17 @@ test('Vínculo real de equipamento e proteção de snapshot',()=>{
  const s={id:novoId(),tipo:'sessao',rev:1,excluido:false,dados:sessao({avaliadoId:p.id,data:'2025-01-01',modelo:'muscular',estado:'rascunho',muscular:[g]})};
  assert.equal(validarRegistros([p,eq,s]).size,3);assert.throws(()=>validarRegistros([p,s]));assert.throws(()=>validarRegistros([p,{...eq,dados:{...dados,nome:'Outro'}},s]));
 });
+
+// R61: a avaliação combinada não abre exceção à segurança científica.
+test('R61: sessão combinada exige ambos os componentes e mantém o bloqueio inferior',()=>{
+ const id=novoId(),base={avaliadoId:id,data:'2025-01-01',modelo:'combinada',estado:'concluida',resultados:{'sft-cadeira-30s-v1':12},testeIds:{'sft-cadeira-30s-v1':novoId()},muscular:[exemplo()]};
+ assert.equal(sessao(base).modelo,'combinada');
+ assert.throws(()=>sessao({...base,muscular:[]}));
+ assert.throws(()=>sessao({...base,resultados:{}}));
+ assert.throws(()=>sessao({...base,muscular:[...base.muscular,exemplo(true)]}),/validação/);
+ const r=sessao(base);
+ const pdf=linhasRelatorio({id,dados:{nome:'Fictício',nascimento:'1980-01-01'}},{id:novoId(),dados:r},false);
+ assert.ok(pdf.some(x=>x.includes('Tipo de avaliação: Combinada')));
+ assert.ok(pdf.some(x=>x.includes('12 repetições')));
+ assert.ok(pdf.some(x=>x.includes('Preensão palmar')));
+});

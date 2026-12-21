@@ -12,6 +12,8 @@ with sync_playwright() as p:
     context=browser.new_context(viewport={'width':320,'height':800},accept_downloads=True)
     page=context.new_page(); erros=[]
     page.on('pageerror',lambda e:erros.append(str(e)));page.on('dialog',lambda d:d.accept())
+    # Equivalente ao aceite automático de window.confirm na suíte anterior.
+    page.add_init_script("new MutationObserver(()=>{const b=document.querySelector('dialog.modal-caixa[open] .modal-acoes button:last-child');if(b)b.click()}).observe(document,{subtree:true,childList:true,attributes:true,attributeFilter:['open']})")
     page.goto(f'http://127.0.0.1:{server.server_address[1]}/')
     expect(page.get_by_role("heading",name="Início",exact=True)).to_be_visible()
     expect(page.get_by_role('heading',name='Primeiros passos')).to_be_visible()
@@ -62,7 +64,7 @@ with sync_playwright() as p:
     assert page.locator('.diag-item').count()==0
     with page.expect_download() as dl:exportar.click()
     dados=json.loads(pathlib.Path(dl.value.path()).read_text())
-    assert len(dados['resultados'])==63 and dados['contagem']['FAIL']==0
+    assert len(dados['resultados'])==73 and dados['contagem']['FAIL']==0
     assert not erros,erros
     print('PASS R20: seleção, cadastro, etapas, zero, erro de medida, estatística, período, busca, ferramentas, diagnóstico compacto e 320px',flush=True)
     browser.close()

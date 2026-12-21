@@ -1,6 +1,6 @@
 // @ts-check
 'use strict';
-const {dataBr}=require('../nucleo/usabilidade.cjs');
+const {dataBr,rotuloPeriodo}=require('../nucleo/usabilidade.cjs');
 const {lerSerie,medida,resumoRecente,resumoAcumulado}=require('../longitudinal/leitura.cjs');
 const {gerar}=require('./render-pdf.cjs');
 const LIMITE_LINHAS_PDF=10000;
@@ -14,7 +14,7 @@ function planoPeriodo(nome,inicio,fim,blocos,executivo,profissional,identidade){
   if(!executivo&&totalLinhas>LIMITE_LINHAS_PDF)throw Error('O PDF técnico excede 10.000 linhas de histórico. Reduza o período ou selecione o formato executivo. Nenhuma medição será omitida.');
   /** @type {import('./render-pdf.cjs').SecaoPdf[]} */
   const secoes=[{titulo:'Identificação e período',linhas:['Avaliado: '+nome,...(identidade?['Identificação do avaliado: '+identidade.id,'Nascimento: '+dataBr(identidade.nascimento)]:[]),'Profissional: '+(profissional||'Não informado'),
-    'Período: '+(inicio?dataBr(inicio):'Sem início')+' a '+(fim?dataBr(fim):'Sem fim')]}];
+    'Período: '+rotuloPeriodo(inicio,fim)]}];
   for(const b of blocos){
     const r=lerSerie(b.pontos),f=(/** @type {number|null} */ v)=>medida(v,b.unidade);
     const linhas=['n: '+r.geral.n,'Comparação mais recente: '+resumoRecente(r,b.unidade),'Evolução acumulada: '+resumoAcumulado(r,b.unidade),

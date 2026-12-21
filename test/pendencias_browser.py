@@ -33,6 +33,8 @@ with sync_playwright() as p:
     context=browser.new_context(viewport={"width":360,"height":800},accept_downloads=True)
     page=context.new_page();page.set_default_timeout(10000)
     page.on("dialog",lambda d:d.accept())
+    # Equivalente ao aceite automático de window.confirm na suíte anterior.
+    page.add_init_script("new MutationObserver(()=>{const b=document.querySelector('dialog.modal-caixa[open] .modal-acoes button:last-child');if(b)b.click()}).observe(document,{subtree:true,childList:true,attributes:true,attributeFilter:['open']})")
     page.goto(url)
     expect(page.get_by_role("heading",name="Início",exact=True)).to_be_visible()
     page.get_by_role("button",name="Ajustes",exact=True).click()
@@ -73,6 +75,7 @@ with sync_playwright() as p:
     page.get_by_label("Data da avaliação").fill("2026-12-18")
     page.locator('input[name="sft-cadeira-30s-v1"]').fill("15")
     page.locator('input[name="sft-6min-v1"]').fill("500")
+    page.get_by_text("Referência experimental (opcional)",exact=True).click()
     page.get_by_label("Simular classificação histórica SFT",exact=False).check()
     expect(page.get_by_text("sft-cadeira-30s-v1: Classificação experimental: Fraco",exact=False)).to_be_visible()
     expect(page.get_by_text("sft-6min-v1: Sem classificação:",exact=False)).to_be_visible()

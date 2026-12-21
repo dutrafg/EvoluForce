@@ -1,19 +1,33 @@
 // @ts-check
 'use strict';
+const nav=require('./navegacao.cjs');
 const {liberarTela}=require('./ciclo.cjs');
 const {REVISAO}=require('../nucleo/versao.cjs');
 const {inspecao,aplicarAparencia,estadoApp,destinoExterno,root,rotas,prefixoPreferencias}=require('./contexto.cjs');
-const {el,avisar,formulario,campo,vazio,botao,mensagem}=require('./componentes.cjs');
+const {el,avisar,formulario,campo,vazio,botao,mensagem,confirmarAcao}=require('./componentes.cjs');
 
 /** Marca vetorial compacta, a mesma identidade do ícone PWA, sem requisição externa. */
 function marca(){return el('div',{class:'marca'},el('span',{class:'marca-simbolo','aria-hidden':'true'},'E'),el('span',{class:'marca-nome'},'Evolu',el('span',{},'Force')));}
 
 /** Aviso permanente da distribuição de inspeção, sem dados reais. */
-function avisoInspecao(){return inspecao?el('p',{class:'alerta'},'HTML de inspeção · Utilize apenas dados fictícios. Banco separado da PWA; não instalável.'):null;}
+function avisoInspecao(){return inspecao?el('p',{class:'aviso-inspecao'},'HTML de inspeção · Utilize apenas dados fictícios. Banco separado da PWA; não instalável.'):null;}
 
 /** Exibe a tela selecionada, conservando a identidade de navegação.
- * @param {string} rota */
-function ir(rota){if(estadoApp.repositorio?.ocupado){avisar('Aguarde a operação de armazenamento.');return;}if(estadoApp.gravandoColeta){avisar('Aguarde a gravação da avaliação.');return;}if(estadoApp.coletaAlterada&&!confirm('Existem alterações não salvas. Deseja sair da coleta?'))return;if(estadoApp.auditoriaAtiva)estadoApp.cancelarAuditoria=true;estadoApp.coletaAlterada=false;estadoApp.tela=rota;renderizar();}
+ */
+function podeSair(){if(estadoApp.confirmando)return false;if(estadoApp.repositorio?.ocupado||estadoApp.gravandoColeta){avisar('Aguarde a gravação em andamento.');return false;}if(!estadoApp.coletaAlterada)return true;return confirmarAcao(estadoApp.tela==='cadastro'?'Há dados não salvos neste cadastro. Deseja sair sem salvar?':'Existem alterações não salvas na coleta. Deseja sair mesmo assim?',{titulo:'Alterações não salvas',confirmarTexto:'Sair sem salvar',perigo:true});}
+/** Libera a coleta somente depois de autorização. @param {string} rota */
+function ir(rota){const decisao=podeSair(),destino={rota,pessoaId:estadoApp.pessoaId};if(typeof decisao==='boolean'){if(decisao)abrirDestino(destino);return;}return decisao.then(ok=>{if(ok)abrirDestino(destino);});}
+/** Restaura a identidade da tela anterior, sem reaproveitar outro avaliado.
+ * @param {import('./navegacao.cjs').Destino} d */
+function abrirDestino(d){
+  if(estadoApp.auditoriaAtiva)estadoApp.cancelarAuditoria=true;estadoApp.coletaAlterada=false;if(d.rota!=='coleta')estadoApp.provisorioPendente=null;estadoApp.pessoaId=d.pessoaId;estadoApp.tela=d.rota;
+  if(d.rota==='coleta'){if(d.registroId&&estadoApp.repositorio.obter(d.registroId))require('./coleta.cjs').editarSessao(d.registroId,!!d.revisao,!!d.guiado);else if(d.pessoaId&&estadoApp.repositorio.obter(d.pessoaId))require('./coleta.cjs').editarSessao(null,false,!!d.guiado);else{estadoApp.tela='avaliados';renderizar();}return;}
+  if(d.rota==='cadastro'){require('./avaliados.cjs').editarPessoa(d.registroId?estadoApp.repositorio.obter(d.registroId):null,!!d.iniciar);return;}
+  if(d.rota==='equipamento'){require('./ajustes.cjs').editarEquipamento(d.registroId?estadoApp.repositorio.obter(d.registroId):null);return;}
+  if(d.rota==='historico-equipamento'&&d.registroId){const eq=estadoApp.repositorio.obter(d.registroId);if(eq){require('./ajustes.cjs').verHistoricoEquipamento(eq);return;}}
+  renderizar();
+}
+nav.instalar(()=>estadoApp.executando&&!estadoApp.auditoriaAtiva?false:podeSair(),abrirDestino);
 
  /** Encaminha a nova avaliação de forma explícita, sem reutilizar silenciosamente outro cadastro. */
 function iniciarAvaliacao(){
@@ -49,7 +63,7 @@ function cardEntrada(titulo,texto){return el('section',{class:'card'},marca(),el
 async function reiniciarSessao(){
   try{
     if(estadoApp.gravandoColeta||estadoApp.executando||estadoApp.exportando){avisar('Aguarde a operação de salvamento, exportação ou diagnóstico.');return;}
-    if(estadoApp.coletaAlterada&&!confirm('Alterações não salvas. Reiniciar mesmo assim?'))return;
+    if(estadoApp.coletaAlterada&&!(await confirmarAcao('Existem alterações não salvas. Deseja reiniciar a sessão mesmo assim?',{titulo:'Reiniciar sessão',confirmarTexto:'Reiniciar',perigo:true})))return;
     estadoApp.repositorio.bloquear();estadoApp.coletaAlterada=false;
     // Recarregar elimina controles e permissões transitórias e utiliza a abertura normal.
     location.reload();
@@ -57,14 +71,15 @@ async function reiniciarSessao(){
 }
 
 /** Instala o shell visual com navegação única e conteúdo atual.
- * @param {string} titulo @param {Node} conteudo */
-function area(titulo,conteudo){
-  const menu=()=>rotas.map(([id,n])=>el('button',{type:'button','aria-label':n,title:n,class:'botao '+((estadoApp.tela===id||(id==='avaliados'&&['perfil','cadastro','coleta','selecionar-avaliado'].includes(estadoApp.tela)))?'ativo':''),'aria-current':(estadoApp.tela===id||(id==='avaliados'&&['perfil','cadastro','coleta','selecionar-avaliado'].includes(estadoApp.tela)))?'page':null,onclick:()=>{if(estadoApp.executando&&!estadoApp.auditoriaAtiva){avisar('Aguarde a operação atual.');return;}ir(id);}},el('span',{class:'icone-nav','aria-hidden':'true','data-icone':id}),el('span',{},n)));
+ * @param {string} titulo @param {Node} conteudo @param {Partial<import('./navegacao.cjs').Destino>} [detalhes] */
+function area(titulo,conteudo,detalhes={}){
+  document.title=titulo+' · EvoluForce';nav.registrar({rota:estadoApp.tela,pessoaId:estadoApp.pessoaId,...detalhes});
+  const menu=()=>rotas.map(([id,n])=>el('button',{type:'button','aria-label':n,title:n,class:'botao '+((estadoApp.tela===id||(id==='inicio'&&estadoApp.tela==='ferramentas')||(id==='ajustes'&&['equipamento','historico-equipamento'].includes(estadoApp.tela))||(id==='avaliados'&&['perfil','cadastro','coleta','selecionar-avaliado'].includes(estadoApp.tela)))?'ativo':''),'aria-current':(estadoApp.tela===id||(id==='inicio'&&estadoApp.tela==='ferramentas')||(id==='ajustes'&&['equipamento','historico-equipamento'].includes(estadoApp.tela))||(id==='avaliados'&&['perfil','cadastro','coleta','selecionar-avaliado'].includes(estadoApp.tela)))?'page':null,onclick:()=>{if(estadoApp.executando&&!estadoApp.auditoriaAtiva){avisar('Aguarde a operação atual.');return;}ir(id);}},el('span',{class:'icone-nav','aria-hidden':'true','data-icone':id}),el('span',{},n)));
   const recolher=botao('Recolher menu',()=>{const r=document.documentElement.dataset.nav!=='compacta';document.documentElement.dataset.nav=r?'compacta':'aberta';try{localStorage.setItem(prefixoPreferencias+'nav',r?'compacta':'aberta');}catch{}atualizarMenu();},'nav-toggle');
   function atualizarMenu(){const r=document.documentElement.dataset.nav==='compacta';recolher.textContent=r?'›':'‹';recolher.setAttribute('aria-label',r?'Expandir menu':'Recolher menu');recolher.setAttribute('aria-expanded',String(!r));recolher.title=r?'Expandir menu':'Recolher menu';}
   atualizarMenu();
   liberarTela(root);
-  root.replaceChildren(el('div',{class:'shell'},el('aside',{class:'lateral'},el('div',{class:'nav-marca'},marca(),recolher),el('nav',{class:'menu','aria-label':'Menu principal'},menu()),el('div',{class:'rodape-nav'},vazio('Local · '+REVISAO),botao('Reiniciar sessão',reiniciarSessao))),el('main',{id:'conteudo',class:'principal'},el('header',{class:'cabecalho'},el('h1',{tabindex:'-1'},titulo),!['coleta','cadastro','selecionar-avaliado','perfil'].includes(estadoApp.tela)?botao('Nova avaliação',iniciarAvaliacao,'primario'):null),el('div',{id:'status',role:'status','aria-live':'polite',hidden:true}),avisoInspecao(),conteudo),el('nav',{class:'mobile','aria-label':'Navegação móvel'},menu())));
+  root.replaceChildren(el('div',{class:'shell'},el('aside',{class:'lateral'},el('div',{class:'nav-marca'},marca(),recolher),el('nav',{class:'menu','aria-label':'Menu principal'},menu()),el('div',{class:'rodape-nav'},vazio('Local · '+REVISAO),botao('Reabrir aplicativo',reiniciarSessao))),el('main',{id:'conteudo',class:'principal'},el('header',{class:'cabecalho'},el('h1',{tabindex:'-1'},titulo),['inicio','avaliados','resultados','relatorios'].includes(estadoApp.tela)?botao('Nova avaliação',iniciarAvaliacao,'primario'):null),el('div',{id:'status',role:'status','aria-live':'polite',hidden:true}),avisoInspecao(),conteudo),el('nav',{class:'mobile','aria-label':'Navegação móvel'},menu())));
   root.querySelector('h1')?.focus();
   for(const chave of ['tema','paleta','modo']){
     const controle=/** @type {HTMLSelectElement|null} */(root.querySelector('[name='+chave+']'));
@@ -75,3 +90,4 @@ function area(titulo,conteudo){
 /** Renderiza destino sem duplicar motores de domínio. */
 function renderizar(){switch(estadoApp.tela){case 'selecionar-avaliado':area('Nova avaliação',require('./avaliados.cjs').selecionarAvaliado());break;case 'avaliados':area('Avaliados',require('./avaliados.cjs').avaliados());break;case 'perfil':area('Perfil do avaliado',require('./avaliados.cjs').perfil());break;case 'resultados':area('Resultados',require('./resultados.cjs').resultados());break;case 'relatorios':area('Relatórios PDF',require('./relatorios.cjs').relatorios());break;case 'ferramentas':area('Ferramentas',require('./ferramentas.cjs').ferramentas());break;case 'ajustes':area('Ajustes',require('./ajustes.cjs').ajustes());break;default:area('Início',require('./inicio.cjs').inicio());}}
 module.exports={iniciarAvaliacao,reiniciarSessao,avisoInspecao,ir,abrirEntrada,area,renderizar};
+

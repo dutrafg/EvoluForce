@@ -37,6 +37,8 @@ with sync_playwright() as p:
     erros=[]
     page.on("pageerror",lambda e:erros.append(str(e)))
     page.on("dialog",lambda d:d.accept())
+    # Equivalente ao aceite automático de window.confirm na suíte anterior.
+    page.add_init_script("new MutationObserver(()=>{const b=document.querySelector('dialog.modal-caixa[open] .modal-acoes button:last-child');if(b)b.click()}).observe(document,{subtree:true,childList:true,attributes:true,attributeFilter:['open']})")
     externas=[]
     page.on("request",lambda r: externas.append(r.url) if r.url.startswith(("http://","https://")) else None)
     page.goto(url)
@@ -49,7 +51,7 @@ with sync_playwright() as p:
     expect(page.get_by_role("heading",name="Início",exact=True)).to_be_visible()
     ok("Banco IndexedDB nativo inicializado e cofre criado")
     acessibilidade(page,"Início")
-    page.get_by_role("button",name="Localizar avaliado").click()
+    page.get_by_role("button",name="Avaliados",exact=True).click()
     page.get_by_role("button",name="Cadastrar avaliado").click()
     page.get_by_label("Nome",exact=True).fill("Pessoa fictícia")
     page.get_by_label("Nascimento").fill("1980-02-29")

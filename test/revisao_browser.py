@@ -34,9 +34,11 @@ with sync_playwright() as p:
     page=context.new_page()
     page.set_default_timeout(9000)
     page.on("dialog",lambda d:d.accept())
+    # Equivalente ao aceite automático de window.confirm na suíte anterior.
+    page.add_init_script("new MutationObserver(()=>{const b=document.querySelector('dialog.modal-caixa[open] .modal-acoes button:last-child');if(b)b.click()}).observe(document,{subtree:true,childList:true,attributes:true,attributeFilter:['open']})")
     page.goto(url)
     expect(page.get_by_role("heading",name="Início",exact=True)).to_be_visible()
-    page.get_by_role("button",name="Localizar avaliado").click()
+    page.get_by_role("button",name="Avaliados",exact=True).click()
     page.get_by_role("button",name="Cadastrar avaliado").click()
     page.get_by_label("Nome",exact=True).fill("Teste automático")
     page.get_by_label("Nascimento").fill("1980-02-29")

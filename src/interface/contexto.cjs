@@ -13,6 +13,7 @@ const estadoApp={
  repositorio:/** @type {import('../armazenamento/repositorio.cjs').Repositorio} */(/** @type {unknown} */(null)),
  pessoaId:/** @type {string|null} */(null),senhaCopiaExterna:/** @type {string|null} */(null),
  atualizar:/** @type {ServiceWorker|null} */(null),eventoInstalacao:/** @type {EventoInstalacao|null} */(null),
+ provisorioPendente:/** @type {{id:string,dados:ReturnType<typeof import('../avaliados/cadastro.cjs').cadastro>}|null} */(null),confirmando:false,
  tela:'inicio',ajustesGrupo:'conta',exportando:0,ultimaCopiaExterna:'',ultimoBackupVerificado:'',cancelarAuditoria:false,auditoriaAtiva:false,executando:false,coletaAlterada:false,atualizacaoSolicitada:false,gravandoColeta:false
 };
 const notificacoesInstalacao=new EventTarget();

@@ -19,4 +19,6 @@ function dispersao(pontos){
   const media=v.reduce((a,b)=>a+b/n,0),desvio=n>1?Math.sqrt(v.reduce((s,x)=>s+(x-media)**2/(n-1),0)):null;
   return {q1:quantil(.25),q3:quantil(.75),desvio,amplitude:v[n-1]-v[0],origens:1};
 }
-module.exports={normalizarBusca,dataBr,periodoDias,dispersao};
+ /** Rótulo de intervalo civil sem termos de implementação. @param {string} inicio @param {string} fim */
+function rotuloPeriodo(inicio,fim){return inicio&&fim?dataBr(inicio)+' a '+dataBr(fim):inicio?'Desde '+dataBr(inicio):fim?'Até '+dataBr(fim):'Todo o histórico';}
+module.exports={rotuloPeriodo,normalizarBusca,dataBr,periodoDias,dispersao};

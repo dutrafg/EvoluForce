@@ -1,0 +1,1723 @@
+{
+  "esquema": 2,
+  "versao": "2.0.0-beta.2",
+  "revisao": "beta.2-r60",
+  "modo": "auditoria",
+  "data": "2026-12-21T17:35:56.164Z",
+  "inicio": "2026-12-21T17:35:56.104Z",
+  "cancelado": true,
+  "sandbox": "dados sintéticos",
+  "contagem": {
+    "PASS": 15,
+    "FAIL": 0,
+    "WARN": 0,
+    "BLOQUEADO": 7,
+    "NAO_EXECUTADO": 127
+  },
+  "porModulo": {
+    "Avaliados": {
+      "PASS": 4,
+      "FAIL": 0,
+      "WARN": 0,
+      "BLOQUEADO": 0,
+      "NAO_EXECUTADO": 16
+    },
+    "Laboratório e contratos": {
+      "PASS": 6,
+      "FAIL": 0,
+      "WARN": 0,
+      "BLOQUEADO": 0,
+      "NAO_EXECUTADO": 5
+    },
+    "Avaliação funcional": {
+      "PASS": 3,
+      "FAIL": 0,
+      "WARN": 0,
+      "BLOQUEADO": 0,
+      "NAO_EXECUTADO": 6
+    },
+    "Avaliação muscular": {
+      "PASS": 2,
+      "FAIL": 0,
+      "WARN": 0,
+      "BLOQUEADO": 0,
+      "NAO_EXECUTADO": 6
+    },
+    "Backup": {
+      "PASS": 0,
+      "FAIL": 0,
+      "WARN": 0,
+      "BLOQUEADO": 0,
+      "NAO_EXECUTADO": 6
+    },
+    "Relatórios": {
+      "PASS": 0,
+      "FAIL": 0,
+      "WARN": 0,
+      "BLOQUEADO": 0,
+      "NAO_EXECUTADO": 15
+    },
+    "Segurança": {
+      "PASS": 0,
+      "FAIL": 0,
+      "WARN": 0,
+      "BLOQUEADO": 0,
+      "NAO_EXECUTADO": 4
+    },
+    "Evolução e estatística": {
+      "PASS": 0,
+      "FAIL": 0,
+      "WARN": 0,
+      "BLOQUEADO": 0,
+      "NAO_EXECUTADO": 7
+    },
+    "Avaliações": {
+      "PASS": 0,
+      "FAIL": 0,
+      "WARN": 0,
+      "BLOQUEADO": 0,
+      "NAO_EXECUTADO": 13
+    },
+    "Arquivos e permissões": {
+      "PASS": 0,
+      "FAIL": 0,
+      "WARN": 0,
+      "BLOQUEADO": 0,
+      "NAO_EXECUTADO": 3
+    },
+    "Dispositivo e PWA": {
+      "PASS": 0,
+      "FAIL": 0,
+      "WARN": 0,
+      "BLOQUEADO": 0,
+      "NAO_EXECUTADO": 1
+    },
+    "Armazenamento": {
+      "PASS": 0,
+      "FAIL": 0,
+      "WARN": 0,
+      "BLOQUEADO": 0,
+      "NAO_EXECUTADO": 14
+    },
+    "Desempenho e memória": {
+      "PASS": 0,
+      "FAIL": 0,
+      "WARN": 0,
+      "BLOQUEADO": 0,
+      "NAO_EXECUTADO": 5
+    },
+    "Avaliados e ajustes": {
+      "PASS": 0,
+      "FAIL": 0,
+      "WARN": 0,
+      "BLOQUEADO": 0,
+      "NAO_EXECUTADO": 1
+    },
+    "Recuperação e segurança": {
+      "PASS": 0,
+      "FAIL": 0,
+      "WARN": 0,
+      "BLOQUEADO": 0,
+      "NAO_EXECUTADO": 1
+    },
+    "Equipamentos": {
+      "PASS": 0,
+      "FAIL": 0,
+      "WARN": 0,
+      "BLOQUEADO": 0,
+      "NAO_EXECUTADO": 3
+    },
+    "Privacidade e backup": {
+      "PASS": 0,
+      "FAIL": 0,
+      "WARN": 0,
+      "BLOQUEADO": 0,
+      "NAO_EXECUTADO": 1
+    },
+    "Interface": {
+      "PASS": 0,
+      "FAIL": 0,
+      "WARN": 0,
+      "BLOQUEADO": 0,
+      "NAO_EXECUTADO": 2
+    },
+    "Resultados": {
+      "PASS": 0,
+      "FAIL": 0,
+      "WARN": 0,
+      "BLOQUEADO": 0,
+      "NAO_EXECUTADO": 4
+    },
+    "Estatística": {
+      "PASS": 0,
+      "FAIL": 0,
+      "WARN": 0,
+      "BLOQUEADO": 0,
+      "NAO_EXECUTADO": 9
+    },
+    "Desempenho": {
+      "PASS": 0,
+      "FAIL": 0,
+      "WARN": 0,
+      "BLOQUEADO": 0,
+      "NAO_EXECUTADO": 2
+    },
+    "Evolução": {
+      "PASS": 0,
+      "FAIL": 0,
+      "WARN": 0,
+      "BLOQUEADO": 0,
+      "NAO_EXECUTADO": 3
+    },
+    "Homologação externa": {
+      "PASS": 0,
+      "FAIL": 0,
+      "WARN": 0,
+      "BLOQUEADO": 7,
+      "NAO_EXECUTADO": 0
+    }
+  },
+  "porNatureza": {
+    "SINTETICO": {
+      "PASS": 15,
+      "FAIL": 0,
+      "WARN": 0,
+      "BLOQUEADO": 0,
+      "NAO_EXECUTADO": 98
+    },
+    "SIMULADO": {
+      "PASS": 0,
+      "FAIL": 0,
+      "WARN": 0,
+      "BLOQUEADO": 0,
+      "NAO_EXECUTADO": 2
+    },
+    "AMBIENTAL": {
+      "PASS": 0,
+      "FAIL": 0,
+      "WARN": 0,
+      "BLOQUEADO": 0,
+      "NAO_EXECUTADO": 3
+    },
+    "NATIVO": {
+      "PASS": 0,
+      "FAIL": 0,
+      "WARN": 0,
+      "BLOQUEADO": 0,
+      "NAO_EXECUTADO": 24
+    },
+    "EXTERNO": {
+      "PASS": 0,
+      "FAIL": 0,
+      "WARN": 0,
+      "BLOQUEADO": 7,
+      "NAO_EXECUTADO": 0
+    }
+  },
+  "resultados": [
+    {
+      "id": "D001",
+      "nome": "UUID v4",
+      "modulo": "Avaliados",
+      "objetivo": "Verificar uuid v4.",
+      "natureza": "SINTETICO",
+      "estado": "PASS",
+      "ms": 0,
+      "evidencia": "Verificação concluída em ambiente isolado sem divergências."
+    },
+    {
+      "id": "D002",
+      "nome": "Zero preservado",
+      "modulo": "Laboratório e contratos",
+      "objetivo": "Verificar zero preservado.",
+      "natureza": "SINTETICO",
+      "estado": "PASS",
+      "ms": 0,
+      "evidencia": "Verificação concluída em ambiente isolado sem divergências."
+    },
+    {
+      "id": "D003",
+      "nome": "Idade na avaliação",
+      "modulo": "Avaliados",
+      "objetivo": "Verificar idade na avaliação.",
+      "natureza": "SINTETICO",
+      "estado": "PASS",
+      "ms": 0,
+      "evidencia": "Verificação concluída em ambiente isolado sem divergências."
+    },
+    {
+      "id": "D004",
+      "nome": "Cooper rotulado",
+      "modulo": "Avaliação funcional",
+      "objetivo": "Verificar cooper rotulado.",
+      "natureza": "SINTETICO",
+      "estado": "PASS",
+      "ms": 0,
+      "evidencia": "Verificação concluída em ambiente isolado sem divergências."
+    },
+    {
+      "id": "D005",
+      "nome": "Ausência distinta de zero",
+      "modulo": "Laboratório e contratos",
+      "objetivo": "Verificar ausência distinta de zero.",
+      "natureza": "SINTETICO",
+      "estado": "PASS",
+      "ms": 0,
+      "evidencia": "Verificação concluída em ambiente isolado sem divergências."
+    },
+    {
+      "id": "D006",
+      "nome": "Decimal ambíguo rejeitado",
+      "modulo": "Laboratório e contratos",
+      "objetivo": "Verificar decimal ambíguo rejeitado.",
+      "natureza": "SINTETICO",
+      "estado": "PASS",
+      "ms": 0,
+      "evidencia": "Verificação concluída em ambiente isolado sem divergências."
+    },
+    {
+      "id": "D007",
+      "nome": "Teste funcional: zero válido",
+      "modulo": "Avaliação funcional",
+      "objetivo": "Verificar teste funcional: zero válido.",
+      "natureza": "SINTETICO",
+      "estado": "PASS",
+      "ms": 0,
+      "evidencia": "Verificação concluída em ambiente isolado sem divergências."
+    },
+    {
+      "id": "D008",
+      "nome": "Tempo zero recusado",
+      "modulo": "Avaliação funcional",
+      "objetivo": "Verificar tempo zero recusado.",
+      "natureza": "SINTETICO",
+      "estado": "PASS",
+      "ms": 0,
+      "evidencia": "Verificação concluída em ambiente isolado sem divergências."
+    },
+    {
+      "id": "D009",
+      "nome": "Preensão: limites do visor",
+      "modulo": "Avaliação muscular",
+      "objetivo": "Verificar preensão: limites do visor.",
+      "natureza": "SINTETICO",
+      "estado": "PASS",
+      "ms": 0,
+      "evidencia": "Verificação concluída em ambiente isolado sem divergências."
+    },
+    {
+      "id": "D010",
+      "nome": "Balança experimental: limite do visor",
+      "modulo": "Avaliação muscular",
+      "objetivo": "Verificar balança experimental: limite do visor.",
+      "natureza": "SINTETICO",
+      "estado": "PASS",
+      "ms": 0,
+      "evidencia": "Verificação concluída em ambiente isolado sem divergências."
+    },
+    {
+      "id": "D011",
+      "nome": "Homônimos distintos",
+      "modulo": "Avaliados",
+      "objetivo": "Verificar homônimos distintos.",
+      "natureza": "SINTETICO",
+      "estado": "PASS",
+      "ms": 0,
+      "evidencia": "Verificação concluída em ambiente isolado sem divergências."
+    },
+    {
+      "id": "D012",
+      "nome": "UUID duplicado rejeitado",
+      "modulo": "Avaliados",
+      "objetivo": "Verificar uuid duplicado rejeitado.",
+      "natureza": "SINTETICO",
+      "estado": "PASS",
+      "ms": 0,
+      "evidencia": "Verificação concluída em ambiente isolado sem divergências."
+    },
+    {
+      "id": "D013",
+      "nome": "Média preserva zero",
+      "modulo": "Laboratório e contratos",
+      "objetivo": "Verificar média preserva zero.",
+      "natureza": "SINTETICO",
+      "estado": "PASS",
+      "ms": 0,
+      "evidencia": "Verificação concluída em ambiente isolado sem divergências."
+    },
+    {
+      "id": "D014",
+      "nome": "Divisão por zero rejeitada",
+      "modulo": "Laboratório e contratos",
+      "objetivo": "Verificar divisão por zero rejeitada.",
+      "natureza": "SINTETICO",
+      "estado": "PASS",
+      "ms": 0,
+      "evidencia": "Verificação concluída em ambiente isolado sem divergências."
+    },
+    {
+      "id": "D015",
+      "nome": "Comparação incompatível bloqueada",
+      "modulo": "Laboratório e contratos",
+      "objetivo": "Verificar comparação incompatível bloqueada.",
+      "natureza": "SINTETICO",
+      "estado": "PASS",
+      "ms": 0,
+      "evidencia": "Verificação concluída em ambiente isolado sem divergências."
+    },
+    {
+      "id": "D016",
+      "nome": "Percentual com zero inicial indisponível",
+      "modulo": "Laboratório e contratos",
+      "objetivo": "Verificar percentual com zero inicial indisponível.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D017",
+      "nome": "Percentual com base negativa indisponível",
+      "modulo": "Laboratório e contratos",
+      "objetivo": "Verificar percentual com base negativa indisponível.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D018",
+      "nome": "Espaços em branco tratados como ausência",
+      "modulo": "Laboratório e contratos",
+      "objetivo": "Verificar espaços em branco tratados como ausência.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D019",
+      "nome": "Restauração idempotente",
+      "modulo": "Backup",
+      "objetivo": "Verificar restauração idempotente.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D020",
+      "nome": "Restauração preserva conflito",
+      "modulo": "Backup",
+      "objetivo": "Verificar restauração preserva conflito.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D021",
+      "nome": "Tentativa interrompida excluída",
+      "modulo": "Avaliação muscular",
+      "objetivo": "Verificar tentativa interrompida excluída.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D022",
+      "nome": "Comparação bilateral compatível",
+      "modulo": "Avaliação muscular",
+      "objetivo": "Verificar comparação bilateral compatível.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D023",
+      "nome": "Conclusão de força inferior bloqueada",
+      "modulo": "Avaliação muscular",
+      "objetivo": "Verificar conclusão de força inferior bloqueada.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D024",
+      "nome": "SFT: oito exceções históricas preservadas",
+      "modulo": "Avaliação funcional",
+      "objetivo": "Verificar sft: oito exceções históricas preservadas.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D025",
+      "nome": "SFT: unidades não verificadas bloqueadas",
+      "modulo": "Avaliação funcional",
+      "objetivo": "Verificar sft: unidades não verificadas bloqueadas.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D026",
+      "nome": "PDF: assinatura e paginação",
+      "modulo": "Relatórios",
+      "objetivo": "Verificar pdf: assinatura e paginação.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D027",
+      "nome": "Cofre autentica contexto",
+      "modulo": "Segurança",
+      "objetivo": "Verificar cofre autentica contexto.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D028",
+      "nome": "Isolamento de séries e estados de avaliação",
+      "modulo": "Evolução e estatística",
+      "objetivo": "Verificar isolamento de séries e estados de avaliação.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D029",
+      "nome": "Referência anterior por pessoa e data",
+      "modulo": "Avaliações",
+      "objetivo": "Verificar referência anterior por pessoa e data.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D030",
+      "nome": "Catálogo de referências e limites",
+      "modulo": "Laboratório e contratos",
+      "objetivo": "Verificar catálogo de referências e limites.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D031",
+      "nome": "Permissão negada e fallback sem pasta",
+      "modulo": "Arquivos e permissões",
+      "objetivo": "Verificar permissão negada e fallback sem pasta.",
+      "natureza": "SIMULADO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D032",
+      "nome": "Contexto seguro e recursos PWA",
+      "modulo": "Dispositivo e PWA",
+      "objetivo": "Verificar contexto seguro e recursos pwa.",
+      "natureza": "AMBIENTAL",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D033",
+      "nome": "Capacidade de armazenamento",
+      "modulo": "Armazenamento",
+      "objetivo": "Verificar capacidade de armazenamento.",
+      "natureza": "AMBIENTAL",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D034",
+      "nome": "Estimativa de heap JavaScript",
+      "modulo": "Desempenho e memória",
+      "objetivo": "Verificar estimativa de heap javascript.",
+      "natureza": "AMBIENTAL",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D035",
+      "nome": "Integridade do cofre sintético nativo e reabertura",
+      "modulo": "Armazenamento",
+      "objetivo": "Verificar integridade do cofre sintético nativo e reabertura.",
+      "natureza": "NATIVO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D036",
+      "nome": "Cadastro: homônimos, reservas e preferências",
+      "modulo": "Avaliados e ajustes",
+      "objetivo": "Verificar cadastro: homônimos, reservas e preferências.",
+      "natureza": "NATIVO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D037",
+      "nome": "Recuperação: cancelamento antes do commit e senha incorreta",
+      "modulo": "Recuperação e segurança",
+      "objetivo": "Verificar recuperação: cancelamento antes do commit e senha incorreta.",
+      "natureza": "NATIVO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D038",
+      "nome": "Concorrência entre conexões e rollback atômico",
+      "modulo": "Armazenamento",
+      "objetivo": "Verificar concorrência entre conexões e rollback atômico.",
+      "natureza": "NATIVO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D039",
+      "nome": "Autosave: debounce, retomada e conclusão",
+      "modulo": "Avaliações",
+      "objetivo": "Verificar autosave: debounce, retomada e conclusão.",
+      "natureza": "NATIVO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D040",
+      "nome": "Histórico de equipamentos e recuperação por snapshot",
+      "modulo": "Equipamentos",
+      "objetivo": "Verificar histórico de equipamentos e recuperação por snapshot.",
+      "natureza": "NATIVO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D041",
+      "nome": "Integridade cifrada: adulteração, bloqueio e recuperação",
+      "modulo": "Segurança",
+      "objetivo": "Verificar integridade cifrada: adulteração, bloqueio e recuperação.",
+      "natureza": "NATIVO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D042",
+      "nome": "Estatística: revisão, período e indicadores",
+      "modulo": "Evolução e estatística",
+      "objetivo": "Verificar estatística: revisão, período e indicadores.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D043",
+      "nome": "Mediana e amostragem visual de 50 mil",
+      "modulo": "Evolução e estatística",
+      "objetivo": "Verificar mediana e amostragem visual de 50 mil.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D044",
+      "nome": "Perfil profissional cifrado e cabeçalho HOM35",
+      "modulo": "Relatórios",
+      "objetivo": "Verificar perfil profissional cifrado e cabeçalho hom35.",
+      "natureza": "NATIVO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D045",
+      "nome": "Calibração declarada e edição histórica",
+      "modulo": "Equipamentos",
+      "objetivo": "Verificar calibração declarada e edição histórica.",
+      "natureza": "NATIVO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D046",
+      "nome": "Cópia individual cifrada e conferência sem restauração",
+      "modulo": "Privacidade e backup",
+      "objetivo": "Verificar cópia individual cifrada e conferência sem restauração.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D047",
+      "nome": "Seletor tardio cancelado sem reter pasta",
+      "modulo": "Arquivos e permissões",
+      "objetivo": "Verificar seletor tardio cancelado sem reter pasta.",
+      "natureza": "SIMULADO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D048",
+      "nome": "Backup cifrado: restauração, senha e truncamento",
+      "modulo": "Backup",
+      "objetivo": "Verificar backup cifrado: restauração, senha e truncamento.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D049",
+      "nome": "Arquivos OPFS: backup, PDF, nomes e integridade",
+      "modulo": "Arquivos e permissões",
+      "objetivo": "Verificar arquivos opfs: backup, pdf, nomes e integridade.",
+      "natureza": "NATIVO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D050",
+      "nome": "PDF HOM35 completo",
+      "modulo": "Relatórios",
+      "objetivo": "Verificar pdf hom35 completo.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D051",
+      "nome": "PDF HOM35 executivo",
+      "modulo": "Relatórios",
+      "objetivo": "Verificar pdf hom35 executivo.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D052",
+      "nome": "PDF HOM35 periodo",
+      "modulo": "Relatórios",
+      "objetivo": "Verificar pdf hom35 periodo.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D053",
+      "nome": "Identidade e esquema: 100",
+      "modulo": "Avaliados",
+      "objetivo": "Verificar identidade e esquema: 100.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D054",
+      "nome": "IndexedDB nativo: 100 registros",
+      "modulo": "Desempenho e memória",
+      "objetivo": "Verificar indexeddb nativo: 100 registros.",
+      "natureza": "NATIVO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D055",
+      "nome": "Identidade e esquema: 1000",
+      "modulo": "Avaliados",
+      "objetivo": "Verificar identidade e esquema: 1000.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D056",
+      "nome": "IndexedDB nativo: 1000 registros",
+      "modulo": "Desempenho e memória",
+      "objetivo": "Verificar indexeddb nativo: 1000 registros.",
+      "natureza": "NATIVO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D057",
+      "nome": "Identidade e esquema: 10000",
+      "modulo": "Avaliados",
+      "objetivo": "Verificar identidade e esquema: 10000.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D058",
+      "nome": "IndexedDB nativo: 10000 registros",
+      "modulo": "Desempenho e memória",
+      "objetivo": "Verificar indexeddb nativo: 10000 registros.",
+      "natureza": "NATIVO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D059",
+      "nome": "Identidade e esquema: 50000",
+      "modulo": "Avaliados",
+      "objetivo": "Verificar identidade e esquema: 50000.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D060",
+      "nome": "IndexedDB nativo: 50000 registros",
+      "modulo": "Desempenho e memória",
+      "objetivo": "Verificar indexeddb nativo: 50000 registros.",
+      "natureza": "NATIVO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R03-01",
+      "nome": "Datas impossíveis e ano bissexto",
+      "modulo": "Avaliados",
+      "objetivo": "Verificar datas impossíveis e ano bissexto.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R03-02",
+      "nome": "Nascimento posterior e aniversário",
+      "modulo": "Avaliados",
+      "objetivo": "Verificar nascimento posterior e aniversário.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R03-03",
+      "nome": "Cadastro vazio, excesso de caracteres e categoria inválida",
+      "modulo": "Avaliados",
+      "objetivo": "Verificar cadastro vazio, excesso de caracteres e categoria inválida.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R03-04",
+      "nome": "Números infinitos, NaN e notação ambígua",
+      "modulo": "Laboratório e contratos",
+      "objetivo": "Verificar números infinitos, nan e notação ambígua.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R03-05",
+      "nome": "Medidas fracionárias, negativas e protocolo inválido",
+      "modulo": "Avaliação funcional",
+      "objetivo": "Verificar medidas fracionárias, negativas e protocolo inválido.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R03-06",
+      "nome": "Cooper: cálculo de referência e entradas inválidas",
+      "modulo": "Avaliação funcional",
+      "objetivo": "Verificar cooper: cálculo de referência e entradas inválidas.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R03-07",
+      "nome": "Cronômetro: pausa, retomada, duplo início e reinício",
+      "modulo": "Avaliação funcional",
+      "objetivo": "Verificar cronômetro: pausa, retomada, duplo início e reinício.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R03-08",
+      "nome": "Cronômetro: leitura ativa e arredondamento para zero",
+      "modulo": "Avaliação funcional",
+      "objetivo": "Verificar cronômetro: leitura ativa e arredondamento para zero.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R03-09",
+      "nome": "Preensão: precisão decimal e valor negativo",
+      "modulo": "Avaliação muscular",
+      "objetivo": "Verificar preensão: precisão decimal e valor negativo.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R03-10",
+      "nome": "Tentativas repetidas e ausência distinta de zero",
+      "modulo": "Avaliação muscular",
+      "objetivo": "Verificar tentativas repetidas e ausência distinta de zero.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R03-11",
+      "nome": "Equipamento incompatível e lado inválido",
+      "modulo": "Avaliação muscular",
+      "objetivo": "Verificar equipamento incompatível e lado inválido.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R03-12",
+      "nome": "Validade de calibração anterior à calibração",
+      "modulo": "Equipamentos",
+      "objetivo": "Verificar validade de calibração anterior à calibração.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R03-13",
+      "nome": "Avaliação vazia não pode ser concluída",
+      "modulo": "Avaliações",
+      "objetivo": "Verificar avaliação vazia não pode ser concluída.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R03-14",
+      "nome": "Avaliação: teste sem ID ou ID repetido",
+      "modulo": "Avaliações",
+      "objetivo": "Verificar avaliação: teste sem id ou id repetido.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R03-15",
+      "nome": "Observação vazia e resultado em modelo incompatível",
+      "modulo": "Avaliações",
+      "objetivo": "Verificar observação vazia e resultado em modelo incompatível.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R03-16",
+      "nome": "Estatística vazia, única medida e dias ambíguos",
+      "modulo": "Evolução e estatística",
+      "objetivo": "Verificar estatística vazia, única medida e dias ambíguos.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R04-01",
+      "nome": "Evolução fora da ordem de datas",
+      "modulo": "Evolução e estatística",
+      "objetivo": "Verificar evolução fora da ordem de datas.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R03-17",
+      "nome": "Mediana par e cálculo percentual conhecido",
+      "modulo": "Evolução e estatística",
+      "objetivo": "Verificar mediana par e cálculo percentual conhecido.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R03-18",
+      "nome": "Sessão órfã e avaliação anterior ao nascimento",
+      "modulo": "Armazenamento",
+      "objetivo": "Verificar sessão órfã e avaliação anterior ao nascimento.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R03-19",
+      "nome": "Identidade de teste repetida entre sessões",
+      "modulo": "Armazenamento",
+      "objetivo": "Verificar identidade de teste repetida entre sessões.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R03-20",
+      "nome": "Revisão de avaliação de outra pessoa",
+      "modulo": "Avaliações",
+      "objetivo": "Verificar revisão de avaliação de outra pessoa.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R03-21",
+      "nome": "Duas revisões da mesma avaliação",
+      "modulo": "Avaliações",
+      "objetivo": "Verificar duas revisões da mesma avaliação.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R03-22",
+      "nome": "Backup não reutiliza cadastro excluído",
+      "modulo": "Backup",
+      "objetivo": "Verificar backup não reutiliza cadastro excluído.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R03-23",
+      "nome": "Backup com versão incompatível",
+      "modulo": "Backup",
+      "objetivo": "Verificar backup com versão incompatível.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R03-24",
+      "nome": "Cifra: IV independente e conteúdo autenticado",
+      "modulo": "Segurança",
+      "objetivo": "Verificar cifra: iv independente e conteúdo autenticado.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R03-25",
+      "nome": "Evolução: período invertido, anulação e pessoa diferente",
+      "modulo": "Evolução e estatística",
+      "objetivo": "Verificar evolução: período invertido, anulação e pessoa diferente.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R03-26",
+      "nome": "PDF preserva zero, parecer e caracteres acentuados",
+      "modulo": "Relatórios",
+      "objetivo": "Verificar pdf preserva zero, parecer e caracteres acentuados.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R04-02",
+      "nome": "PDF recusa pessoa diferente da sessão",
+      "modulo": "Relatórios",
+      "objetivo": "Verificar pdf recusa pessoa diferente da sessão.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R05-01",
+      "nome": "Backup com envelope ou sal de tipo inválido",
+      "modulo": "Backup",
+      "objetivo": "Verificar backup com envelope ou sal de tipo inválido.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R03-27",
+      "nome": "Cofre bloqueado impede leitura e exportação",
+      "modulo": "Segurança",
+      "objetivo": "Verificar cofre bloqueado impede leitura e exportação.",
+      "natureza": "NATIVO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R03-28",
+      "nome": "Tentativa de trocar avaliado em rascunho salvo",
+      "modulo": "Armazenamento",
+      "objetivo": "Verificar tentativa de trocar avaliado em rascunho salvo.",
+      "natureza": "NATIVO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R03-29",
+      "nome": "Edição simultânea e revisão desatualizada recusada",
+      "modulo": "Armazenamento",
+      "objetivo": "Verificar edição simultânea e revisão desatualizada recusada.",
+      "natureza": "NATIVO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R03-30",
+      "nome": "Leitura do cadastro é cópia independente",
+      "modulo": "Armazenamento",
+      "objetivo": "Verificar leitura do cadastro é cópia independente.",
+      "natureza": "NATIVO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R20-01",
+      "nome": "Pesquisa com acentos e espaços",
+      "modulo": "Avaliados",
+      "objetivo": "Verificar pesquisa com acentos e espaços.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R20-02",
+      "nome": "Data civil brasileira sem fuso",
+      "modulo": "Interface",
+      "objetivo": "Verificar data civil brasileira sem fuso.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R20-03",
+      "nome": "Período inclusivo atravessa ano bissexto",
+      "modulo": "Resultados",
+      "objetivo": "Verificar período inclusivo atravessa ano bissexto.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R20-04",
+      "nome": "Período inválido recusado",
+      "modulo": "Resultados",
+      "objetivo": "Verificar período inválido recusado.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R20-05",
+      "nome": "Estatística vazia sem inventar zero",
+      "modulo": "Estatística",
+      "objetivo": "Verificar estatística vazia sem inventar zero.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R20-06",
+      "nome": "Estatística sem mistura de métodos",
+      "modulo": "Estatística",
+      "objetivo": "Verificar estatística sem mistura de métodos.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R20-07",
+      "nome": "Quartis e desvio amostral",
+      "modulo": "Estatística",
+      "objetivo": "Verificar quartis e desvio amostral.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R20-08",
+      "nome": "Uma medida não gera desvio amostral",
+      "modulo": "Estatística",
+      "objetivo": "Verificar uma medida não gera desvio amostral.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R20-09",
+      "nome": "Estatística rejeita valor não finito",
+      "modulo": "Estatística",
+      "objetivo": "Verificar estatística rejeita valor não finito.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R20-10",
+      "nome": "Estatística com 50 mil valores preserva extremos",
+      "modulo": "Estatística",
+      "objetivo": "Verificar estatística com 50 mil valores preserva extremos.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R21-01",
+      "nome": "Entrada direta: chave local e reabertura",
+      "modulo": "Armazenamento",
+      "objetivo": "Verificar entrada direta: chave local e reabertura.",
+      "natureza": "NATIVO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R21-02",
+      "nome": "Migração autenticada de entrada legada",
+      "modulo": "Armazenamento",
+      "objetivo": "Verificar migração autenticada de entrada legada.",
+      "natureza": "NATIVO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R30-01",
+      "nome": "Seletor limita opções a 100 por página",
+      "modulo": "Interface",
+      "objetivo": "Verificar seletor limita opções a 100 por página.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R30-02",
+      "nome": "Seleção permanece ao filtrar outro avaliado",
+      "modulo": "Avaliados",
+      "objetivo": "Verificar seleção permanece ao filtrar outro avaliado.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R30-03",
+      "nome": "Seleção inválida não escolhe outra pessoa",
+      "modulo": "Avaliados",
+      "objetivo": "Verificar seleção inválida não escolhe outra pessoa.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R30-04",
+      "nome": "Homônimos preservam identificadores distintos",
+      "modulo": "Avaliados",
+      "objetivo": "Verificar homônimos preservam identificadores distintos.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R30-05",
+      "nome": "Revisão anulada não reativa avaliação substituída",
+      "modulo": "Resultados",
+      "objetivo": "Verificar revisão anulada não reativa avaliação substituída.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R30-06",
+      "nome": "Pesquisa de 50 mil opções mantém renderização limitada",
+      "modulo": "Desempenho",
+      "objetivo": "Verificar pesquisa de 50 mil opções mantém renderização limitada.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R30-07",
+      "nome": "Consulta individual e projeção não expõem dados de terceiros",
+      "modulo": "Armazenamento",
+      "objetivo": "Verificar consulta individual e projeção não expõem dados de terceiros.",
+      "natureza": "NATIVO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R45-01",
+      "nome": "Data futura bloqueada, data atual aceita",
+      "modulo": "Avaliações",
+      "objetivo": "Verificar data futura bloqueada, data atual aceita.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R45-02",
+      "nome": "Data civil impossível recusada",
+      "modulo": "Avaliações",
+      "objetivo": "Verificar data civil impossível recusada.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R45-03",
+      "nome": "Comparação recente e acumulada independentes",
+      "modulo": "Evolução",
+      "objetivo": "Verificar comparação recente e acumulada independentes.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R45-04",
+      "nome": "Duas leituras divergentes no dia impedem comparação",
+      "modulo": "Evolução",
+      "objetivo": "Verificar duas leituras divergentes no dia impedem comparação.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R45-05",
+      "nome": "Método antigo incompatível não contamina comparação recente",
+      "modulo": "Estatística",
+      "objetivo": "Verificar método antigo incompatível não contamina comparação recente.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R45-06",
+      "nome": "Zero inicial não gera percentual infinito",
+      "modulo": "Evolução",
+      "objetivo": "Verificar zero inicial não gera percentual infinito.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R45-07",
+      "nome": "Cobertura conta uma avaliação por UUID",
+      "modulo": "Estatística",
+      "objetivo": "Verificar cobertura conta uma avaliação por uuid.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R45-08",
+      "nome": "Revisão fora do período substitui original na cobertura",
+      "modulo": "Estatística",
+      "objetivo": "Verificar revisão fora do período substitui original na cobertura.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R45-09",
+      "nome": "Perfil exclui revisão superada e rascunho da última válida",
+      "modulo": "Avaliados",
+      "objetivo": "Verificar perfil exclui revisão superada e rascunho da última válida.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R45-10",
+      "nome": "Força inferior e avaliação completa continuam bloqueadas",
+      "modulo": "Avaliações",
+      "objetivo": "Verificar força inferior e avaliação completa continuam bloqueadas.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R45-11",
+      "nome": "PDF por período distingue homônimos por identidade",
+      "modulo": "Relatórios",
+      "objetivo": "Verificar pdf por período distingue homônimos por identidade.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R45-12",
+      "nome": "PDF histórico identifica avaliação superada",
+      "modulo": "Relatórios",
+      "objetivo": "Verificar pdf histórico identifica avaliação superada.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R45-13",
+      "nome": "PDF de vários indicadores conserva unidades e tabelas",
+      "modulo": "Relatórios",
+      "objetivo": "Verificar pdf de vários indicadores conserva unidades e tabelas.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R45-14",
+      "nome": "Formato executivo não cria histórico completo",
+      "modulo": "Relatórios",
+      "objetivo": "Verificar formato executivo não cria histórico completo.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R45-15",
+      "nome": "PDF técnico acima do limite não trunca silenciosamente",
+      "modulo": "Relatórios",
+      "objetivo": "Verificar pdf técnico acima do limite não trunca silenciosamente.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R45-16",
+      "nome": "Executivo com 50 mil medições gera PDF válido",
+      "modulo": "Desempenho",
+      "objetivo": "Verificar executivo com 50 mil medições gera pdf válido.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R45-17",
+      "nome": "PDF e tela usam os mesmos resumos de evolução",
+      "modulo": "Relatórios",
+      "objetivo": "Verificar pdf e tela usam os mesmos resumos de evolução.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R45-18",
+      "nome": "Data futura rejeitada em transação nativa sem alteração",
+      "modulo": "Armazenamento",
+      "objetivo": "Verificar data futura rejeitada em transação nativa sem alteração.",
+      "natureza": "NATIVO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R60-01",
+      "nome": "Provisório não inventa nascimento",
+      "modulo": "Avaliados",
+      "objetivo": "Verificar provisório não inventa nascimento.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R60-02",
+      "nome": "Cadastro regular exige nome e nascimento",
+      "modulo": "Avaliados",
+      "objetivo": "Verificar cadastro regular exige nome e nascimento.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R60-03",
+      "nome": "Nome longo indica limite correto",
+      "modulo": "Avaliados",
+      "objetivo": "Verificar nome longo indica limite correto.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R60-04",
+      "nome": "Conferência diferencia extremos, ausência e zero",
+      "modulo": "Avaliações",
+      "objetivo": "Verificar conferência diferencia extremos, ausência e zero.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R60-05",
+      "nome": "Repetições inválidas são rejeitadas",
+      "modulo": "Avaliações",
+      "objetivo": "Verificar repetições inválidas são rejeitadas.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R60-06",
+      "nome": "Confirmação atípica mantém medida e identidade",
+      "modulo": "Avaliações",
+      "objetivo": "Verificar confirmação atípica mantém medida e identidade.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R60-07",
+      "nome": "Período aberto tem rótulo claro",
+      "modulo": "Resultados",
+      "objetivo": "Verificar período aberto tem rótulo claro.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R60-08",
+      "nome": "PDF usa datas e decimais brasileiros",
+      "modulo": "Relatórios",
+      "objetivo": "Verificar pdf usa datas e decimais brasileiros.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R60-09",
+      "nome": "PDF provisório não inventa idade",
+      "modulo": "Relatórios",
+      "objetivo": "Verificar pdf provisório não inventa idade.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R60-10",
+      "nome": "Nascimento falso em provisório recusado",
+      "modulo": "Avaliados",
+      "objetivo": "Verificar nascimento falso em provisório recusado.",
+      "natureza": "SINTETICO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R60-11",
+      "nome": "Criação e promoção do provisório mantêm UUID e sessão",
+      "modulo": "Armazenamento",
+      "objetivo": "Verificar criação e promoção do provisório mantêm uuid e sessão.",
+      "natureza": "NATIVO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D-R60-12",
+      "nome": "Transação provisória inválida não grava identidade órfã",
+      "modulo": "Armazenamento",
+      "objetivo": "Verificar transação provisória inválida não grava identidade órfã.",
+      "natureza": "NATIVO",
+      "estado": "NAO_EXECUTADO",
+      "ms": 0,
+      "evidencia": "Não executado por cancelamento."
+    },
+    {
+      "id": "D061",
+      "nome": "Validação científica independente",
+      "objetivo": "Validar requisito externo: validação científica independente.",
+      "estado": "BLOQUEADO",
+      "ms": 0,
+      "modulo": "Homologação externa",
+      "natureza": "EXTERNO",
+      "detalhe": "Normas e protocolos exigem validação profissional independente.",
+      "evidencia": "Validação externa pendente.",
+      "limitacoes": "Normas e protocolos exigem validação profissional independente."
+    },
+    {
+      "id": "D062",
+      "nome": "Validação da balança de suspensão",
+      "objetivo": "Validar requisito externo: validação da balança de suspensão.",
+      "estado": "BLOQUEADO",
+      "ms": 0,
+      "modulo": "Homologação externa",
+      "natureza": "EXTERNO",
+      "detalhe": "Exige calibração e validação física do método.",
+      "evidencia": "Validação externa pendente.",
+      "limitacoes": "Exige calibração e validação física do método."
+    },
+    {
+      "id": "D063",
+      "nome": "Seletor de pasta do sistema e autorização real",
+      "objetivo": "Validar requisito externo: seletor de pasta do sistema e autorização real.",
+      "estado": "BLOQUEADO",
+      "ms": 0,
+      "modulo": "Homologação externa",
+      "natureza": "EXTERNO",
+      "detalhe": "OPFS não equivale a selecionar uma pasta externa no aparelho.",
+      "evidencia": "Validação externa pendente.",
+      "limitacoes": "OPFS não equivale a selecionar uma pasta externa no aparelho."
+    },
+    {
+      "id": "D064",
+      "nome": "Quota física e memória total do aparelho",
+      "objetivo": "Validar requisito externo: quota física e memória total do aparelho.",
+      "estado": "BLOQUEADO",
+      "ms": 0,
+      "modulo": "Homologação externa",
+      "natureza": "EXTERNO",
+      "detalhe": "Medições do navegador não substituem ensaio de espaço esgotado e perfil de memória no dispositivo.",
+      "evidencia": "Validação externa pendente.",
+      "limitacoes": "Medições do navegador não substituem ensaio de espaço esgotado e perfil de memória no dispositivo."
+    },
+    {
+      "id": "D065",
+      "nome": "Instalação e funcionamento em aparelho real",
+      "objetivo": "Validar requisito externo: instalação e funcionamento em aparelho real.",
+      "estado": "BLOQUEADO",
+      "ms": 0,
+      "modulo": "Homologação externa",
+      "natureza": "EXTERNO",
+      "detalhe": "Exige Windows e Android físicos, inclusive reabertura offline.",
+      "evidencia": "Validação externa pendente.",
+      "limitacoes": "Exige Windows e Android físicos, inclusive reabertura offline."
+    },
+    {
+      "id": "D066",
+      "nome": "Direitos de distribuição, privacidade e finalidade comercial",
+      "objetivo": "Validar requisito externo: direitos de distribuição, privacidade e finalidade comercial.",
+      "estado": "BLOQUEADO",
+      "ms": 0,
+      "modulo": "Homologação externa",
+      "natureza": "EXTERNO",
+      "detalhe": "Exige assessoria independente, política e autorização quando aplicável.",
+      "evidencia": "Validação externa pendente.",
+      "limitacoes": "Exige assessoria independente, política e autorização quando aplicável."
+    },
+    {
+      "id": "D067",
+      "nome": "Auditoria independente de segurança e acessibilidade",
+      "objetivo": "Validar requisito externo: auditoria independente de segurança e acessibilidade.",
+      "estado": "BLOQUEADO",
+      "ms": 0,
+      "modulo": "Homologação externa",
+      "natureza": "EXTERNO",
+      "detalhe": "Verificações automatizadas não substituem revisão independente e testes manuais.",
+      "evidencia": "Validação externa pendente.",
+      "limitacoes": "Verificações automatizadas não substituem revisão independente e testes manuais."
+    }
+  ]
+}
