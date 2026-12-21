@@ -7,8 +7,10 @@ const {ir,area,renderizar}=require('./shell.cjs');
 
 const {normalizarBusca,dataBr}=require('../nucleo/usabilidade.cjs');
 const {cadastro}=require('../avaliados/cadastro.cjs');
+const {resumirPerfil,rotuloModelo}=require('../avaliados/resumo-perfil.cjs');
 
 const {superadas,sessoesAtivas}=require('../longitudinal/motor.cjs');
+const {TESTES}=require('../funcional/protocolos.cjs');
 const {idadeEm}=require('../nucleo/contratos.cjs');
 
 const {editarSessao}=require('./coleta.cjs');
@@ -28,7 +30,7 @@ function avaliados(){
   function filtrar(){
     const termo=normalizarBusca(busca.value),tipo=filtro.querySelector('select')?.value,ordenar=ordem.querySelector('select')?.value;
     const encontrados=pessoas.filter(p=>normalizarBusca(p.dados.nome).includes(termo)&&(tipo==='todos'||(tipo==='ativos'&&!p.dados.arquivado)||(tipo==='arquivados'&&p.dados.arquivado)||(tipo==='rascunhos'&&rascunhos.has(p.id)))).sort((a,b)=>(ordenar==='recente'?String(ultimas.get(b.id)||'').localeCompare(String(ultimas.get(a.id)||'')):0)||a.dados.nome.localeCompare(b.dados.nome,'pt-BR')||a.id.localeCompare(b.id));
-    lista.replaceChildren(encontrados.length?paginado(encontrados,p=>card(p.dados.nome,el('div',{class:'linha'},vazio(dataBr(p.dados.nascimento)),selo(p.dados.arquivado?'arquivado':'ativo')),rascunhos.has(p.id)?selo('rascunho'):null,ultimas.has(p.id)?vazio('Última avaliação: '+dataBr(ultimas.get(p.id))):null,botao('Abrir perfil',()=>{estadoApp.pessoaId=p.id;ir('perfil');})),30,'grade'):vazio('Nenhum avaliado encontrado.'));
+    lista.replaceChildren(encontrados.length?paginado(encontrados,p=>card(p.dados.nome,el('div',{class:'linha'},vazio(dataBr(p.dados.nascimento)+' · ID '+p.id.slice(-8)),selo(p.dados.arquivado?'arquivado':'ativo')),rascunhos.has(p.id)?selo('rascunho'):null,ultimas.has(p.id)?vazio('Última avaliação: '+dataBr(ultimas.get(p.id))):null,botao('Abrir perfil',()=>{estadoApp.pessoaId=p.id;ir('perfil');})),30,'grade'):vazio('Nenhum avaliado encontrado.'));
   }
   busca.addEventListener('input',filtrar);filtro.addEventListener('change',filtrar);ordem.addEventListener('change',filtrar);filtrar();
   return el('div',{class:'pilha'},el('div',{class:'linha'},botao('Cadastrar avaliado',()=>editarPessoa(null),'primario')),card('Localizar cadastro',el('label',{class:'campo'},'Buscar avaliado',busca),el('div',{class:'formgrade'},filtro,ordem)),lista);
@@ -58,9 +60,41 @@ function editarPessoa(registro,iniciar=false){
 /** Histórico individual vinculado exclusivamente ao UUID. */
 function perfil(){
   const p=estadoApp.repositorio.obter(estadoApp.pessoaId);if(!p)return vazio('Avaliado não encontrado.');
-  const sessoes=estadoApp.repositorio.listarSessoes(p.id).sort((a,b)=>b.dados.data.localeCompare(a.dados.data)),anteriores=superadas(sessoes);
-  const conteudo=el('div',{class:'pilha'},card(p.dados.nome,el('p',{class:'muted'},dataBr(p.dados.nascimento)+' · '+(p.dados.nascimento>hoje()?'Nascimento posterior à data atual':idadeEm(p.dados.nascimento,hoje())+' anos')),el('p',{},p.dados.observacoes||'Sem informações complementares.'),el('div',{class:'linha'},botao('Editar cadastro',()=>editarPessoa(p)),botao('Ver evolução',()=>ir('resultados')),botao('Gerar relatórios PDF',()=>ir('relatorios')),!p.dados.arquivado&&botao('Nova avaliação',()=>editarSessao(null)),el('details',{class:'acoes-perfil'},el('summary',{},'Gerenciar cadastro'),botao(p.dados.arquivado?'Reativar':'Arquivar',async()=>{try{await estadoApp.repositorio.salvar([{...p,dados:{...p.dados,arquivado:!p.dados.arquivado}}]);renderizar();}catch(e){avisar(mensagem(e),true);}}),p.dados.arquivado&&!sessoes.length&&botao('Excluir cadastro',async()=>{if(!confirm('Excluir cadastro arquivado sem avaliações? O identificador será reservado.'))return;try{await estadoApp.repositorio.salvar([{id:p.id,tipo:'avaliado',rev:p.rev,dados:null,excluido:true}]);estadoApp.pessoaId=null;ir('avaliados');avisar('Cadastro excluído; identidade reservada.');}catch(e){avisar(mensagem(e),true);}},'perigo')))),
-    card('Histórico de avaliações',sessoes.length?paginado(sessoes,s=>el('div',{class:'linha'},el('strong',{},dataBr(s.dados.data)),el('span',{class:'tag'},s.dados.modelo[0].toUpperCase()+s.dados.modelo.slice(1)),selo(anteriores.has(s.id)?'superada':s.dados.estado),botao(s.dados.estado==='rascunho'?'Retomar':'Visualizar',()=>editarSessao(s.id)),s.dados.estado==='concluida'&&botao('PDF',()=>baixar(gerarPdf(linhasRelatorio(p,s,false,profissional()),undefined,profissionalPdf()),'application/pdf','avaliacao.pdf'))),20):el('div',{class:'pilha'},vazio('Nenhuma avaliação registrada.'),!p.dados.arquivado?botao('Iniciar primeira avaliação',()=>editarSessao(null,false,true),'primario'):null)));
+  const {historico:sessoes,rascunhos,ultima}=resumirPerfil(estadoApp.repositorio.listarSessoes(p.id),p.id);
+  const anteriores=superadas(sessoes),rascunho=rascunhos[0];
+  const abrirNova=()=>{estadoApp.pessoaId=p.id;editarSessao(null);};
+  const idade=p.dados.nascimento>hoje()?'Nascimento posterior à data atual':idadeEm(p.dados.nascimento,hoje())+' anos';
+  const primeiraAcao=rascunho?botao('Retomar rascunho',()=>editarSessao(rascunho.id),'primario'):!p.dados.arquivado?botao('Nova avaliação',abrirNova,'primario'):null;
+  // Exibe até três medições da sessão vigente, sem misturar avaliações.
+  const ultimasMedidas=ultima?TESTES.filter(t=>typeof ultima.dados.resultados[t.id]==='number').slice(0,3):[];
+  const painelPerfil=card(p.dados.nome,
+    el('div',{class:'linha'},el('p',{class:'muted'},dataBr(p.dados.nascimento)+' · '+idade+' · ID '+p.id.slice(-8)),p.dados.arquivado?selo('arquivado'):null),
+    el('dl',{class:'perfil-resumo'},
+      el('div',{},el('dt',{},'Última avaliação válida'),el('dd',{},ultima?dataBr(ultima.dados.data)+' · '+rotuloModelo(ultima.dados.modelo):'Ainda não realizada')),
+      el('div',{},el('dt',{},'Rascunho em andamento'),el('dd',{},rascunho?dataBr(rascunho.dados.data)+' · '+rotuloModelo(rascunho.dados.modelo):'Nenhum rascunho'),rascunhos.length>1?el('small',{class:'muted'},rascunhos.length+' rascunhos no histórico'):null)),
+    ultimasMedidas.length&&ultima?el('details',{},el('summary',{},'Medições da última avaliação'),...ultimasMedidas.map(t=>vazio(t.nome+': '+ultima.dados.resultados[t.id]+' '+t.unidade))):null,
+    el('div',{class:'linha perfil-acoes'},primeiraAcao,rascunho&&!p.dados.arquivado?botao('Nova avaliação',abrirNova):null,botao('Ver evolução',()=>{estadoApp.pessoaId=p.id;ir('resultados');}),botao('Gerar relatórios PDF',()=>{estadoApp.pessoaId=p.id;ir('relatorios');})),
+    el('details',{class:'acoes-perfil'},el('summary',{},'Dados e gerenciamento do cadastro'),
+      el('p',{},p.dados.observacoes||'Sem informações complementares.'),
+      el('div',{class:'linha'},botao('Editar cadastro',()=>editarPessoa(p)),botao('Trocar avaliado',()=>ir('avaliados')),
+        botao(p.dados.arquivado?'Reativar':'Arquivar',async()=>{try{await estadoApp.repositorio.salvar([{...p,dados:{...p.dados,arquivado:!p.dados.arquivado}}]);renderizar();}catch(e){avisar(mensagem(e),true);}}),
+        p.dados.arquivado&&!sessoes.length&&botao('Excluir cadastro',async()=>{if(!confirm('Excluir cadastro arquivado sem avaliações? O identificador será reservado.'))return;try{await estadoApp.repositorio.salvar([{id:p.id,tipo:'avaliado',rev:p.rev,dados:null,excluido:true}]);estadoApp.pessoaId=null;ir('avaliados');avisar('Cadastro excluído; identidade reservada.');}catch(e){avisar(mensagem(e),true);}},'perigo'))));
+  painelPerfil.classList.add('perfil-destaque');
+  const filtroModelo=seletor('historico-modelo','Tipo','todos',[['todos','Todos os tipos'],['funcional','Funcional'],['muscular','Muscular'],['completa','Completa'],['observacional','Observacional']]);
+  const filtroEstado=seletor('historico-estado','Situação','todos',[['todos','Todas'],['rascunho','Rascunhos'],['concluida','Concluídas vigentes'],['superada','Superadas'],['data-futura','Data futura (legado)'],['anulada','Anuladas'],['descartada','Descartadas']]);
+  const listaHistorico=el('div',{class:'pilha'});
+  /** Classifica registros legados sem apagá-los nem incluí-los na evolução. @param {typeof sessoes[number]} s */
+  function situacao(s){return anteriores.has(s.id)?'superada':s.dados.data>hoje()&&s.dados.estado==='concluida'?'data-futura':s.dados.estado;}
+  function renderHistorico(){
+    const modelo=filtroModelo.querySelector('select')?.value,estado=filtroEstado.querySelector('select')?.value;
+    const filtradas=sessoes.filter(s=>(modelo==='todos'||s.dados.modelo===modelo)&&(estado==='todos'||situacao(s)===estado));
+    listaHistorico.replaceChildren(filtradas.length?paginado(filtradas,s=>el('div',{class:'linha linha-registro'},
+      el('strong',{},dataBr(s.dados.data)),el('span',{class:'tag'},rotuloModelo(s.dados.modelo)),selo(situacao(s)),situacao(s)==='data-futura'?vazio('Data futura: fora da evolução até correção ou chegada da data.'):null,
+      botao(s.dados.estado==='rascunho'?'Retomar':'Visualizar',()=>editarSessao(s.id)),
+      s.dados.estado==='concluida'&&botao(situacao(s)!=='concluida'?'PDF histórico':'PDF',()=>baixar(gerarPdf(linhasRelatorio(p,s,false,profissional(),anteriores.has(s.id)),undefined,profissionalPdf()),'application/pdf','avaliacao.pdf'))),20):vazio('Nenhuma avaliação para os filtros selecionados.'));
+  }
+  filtroModelo.addEventListener('change',renderHistorico);filtroEstado.addEventListener('change',renderHistorico);renderHistorico();
+  const conteudo=el('div',{class:'pilha'},painelPerfil,card('Histórico de avaliações',el('div',{class:'formgrade'},filtroModelo,filtroEstado),listaHistorico));
   const exportacao=formulario(async d=>{
     const dados=dadosDoAvaliado(estadoApp.repositorio.exportar(),p.id);
     if(!confirm('Exportar somente este avaliado, seu histórico e equipamentos relacionados em arquivo cifrado?'))return;
@@ -69,7 +103,7 @@ function perfil(){
   },'Exportar dados do avaliado',campo('senha','Senha exclusiva da exportação','','password',true));
   conteudo.append(card('Privacidade',el('details',{},el('summary',{},'Cópia individual cifrada'),vazio('Inclui cadastro, histórico e instrumentos vinculados; não inclui outros avaliados. Notas livres devem conter somente informações pertinentes. Guarde o arquivo e a senha separadamente.'),exportacao,vazio('Arquivar não exclui o histórico. Solicitações de eliminação precisam de análise de retenção e tratamento de cópias externas.'))));
   const pessoas=estadoApp.repositorio.listar('avaliado').sort((a,b)=>a.dados.nome.localeCompare(b.dados.nome,'pt-BR')||a.id.localeCompare(b.id));
-  const painel=card('Alternar avaliado',paginado(pessoas,q=>{const b=botao(q.dados.nome+' · '+dataBr(q.dados.nascimento),()=>{estadoApp.pessoaId=q.id;ir('perfil');},'perfil-seletor');if(q.id===p.id)b.setAttribute('aria-current','true');return b;},12));
+  const painel=card('Alternar avaliado',paginado(pessoas,q=>{const b=botao(q.dados.nome+' · '+dataBr(q.dados.nascimento)+' · '+q.id.slice(-8),()=>{estadoApp.pessoaId=q.id;ir('perfil');},'perfil-seletor');if(q.id===p.id)b.setAttribute('aria-current','true');return b;},12));
   painel.classList.add('perfil-lateral');
   return el('div',{class:'perfil-layout'},painel,conteudo);
 }

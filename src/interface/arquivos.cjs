@@ -1,5 +1,6 @@
 // @ts-check
 'use strict';
+const {vincular}=require('./ciclo.cjs');
 const {el,botao,avisar,mensagem,vazio,formulario,campo}=require('./componentes.cjs');
 
 const {root,destinoExterno,estadoApp,hoje}=require('./contexto.cjs');
@@ -19,7 +20,7 @@ function downloadLocal(blob,nome){
   const status=document.getElementById('status');if(status){status.after(painel);}
   // Mantém a ação manual disponível mesmo quando o navegador bloqueia o clique automático.
   const observador=new MutationObserver(()=>{if(!painel.isConnected){URL.revokeObjectURL(url);observador.disconnect();}});
-  if(status)observador.observe(root,{childList:true,subtree:true});
+  if(status){observador.observe(root,{childList:true,subtree:true});vincular(painel,()=>{observador.disconnect();URL.revokeObjectURL(url);});}
   a.click();if(!status)setTimeout(()=>URL.revokeObjectURL(url),30000);
 }
 

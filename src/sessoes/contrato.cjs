@@ -4,6 +4,7 @@ const {exigir,idValido,dataCivil,texto,objetoDados}=require('../nucleo/contratos
 const {TESTES,resultado}=require('../funcional/protocolos.cjs');
 const {equipamento}=require('../equipamentos/contrato.cjs');
 const {muscular,resumo}=require('../muscular/preensao.cjs');
+const {motivoBloqueioConclusao}=require('./liberacao.cjs');
 /** Normaliza sessão de avaliação e valida campos antes da persistência.
  * Registra leituras de visor experimentais sem conversões.
  * @param {any} entrada */
@@ -35,7 +36,8 @@ function sessao(entrada){
   if(entrada.estado==='concluida'){
     if(['muscular','completa'].includes(entrada.modelo))exigir(testesMusculares?.length&&testesMusculares.every(t=>t.ajuste&&t.posicao&&resumo(t).n>0&&(t.tipo!=='suspensao'||('movimento' in t&&t.movimento&&t.grupo))),'PENDENCIA','Informe ajuste, posição, contexto inferior quando aplicável e uma tentativa válida em cada teste muscular.');
     if(entrada.modelo==='completa')exigir(testesMusculares?.some(t=>t.tipo==='preensao')&&testesMusculares?.some(t=>t.tipo==='suspensao')&&Object.values(valores).some(v=>v!==null),'PENDENCIA','A avaliação completa exige preensão, força inferior e teste funcional.');
-    exigir(!testesMusculares?.some(t=>t.tipo==='suspensao'),'VALIDACAO_PENDENTE','Força inferior disponível somente como rascunho experimental até validação do instrumento e método.');
+    const bloqueio=motivoBloqueioConclusao(entrada.modelo,Boolean(testesMusculares?.some(t=>t.tipo==='suspensao')));
+    exigir(!bloqueio,'VALIDACAO_PENDENTE',bloqueio);
     if(entrada.modelo==='funcional') exigir(Object.values(valores).some(v=>v!==null),'PENDENCIA','Registre ao menos um teste funcional.');
     if(entrada.modelo==='observacional') exigir(observacoes.length>0,'PENDENCIA','Informe uma observação.');
   }

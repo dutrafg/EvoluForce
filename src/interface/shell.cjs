@@ -1,5 +1,6 @@
 // @ts-check
 'use strict';
+const {liberarTela}=require('./ciclo.cjs');
 const {REVISAO}=require('../nucleo/versao.cjs');
 const {inspecao,aplicarAparencia,estadoApp,destinoExterno,root,rotas,prefixoPreferencias}=require('./contexto.cjs');
 const {el,avisar,formulario,campo,vazio,botao,mensagem}=require('./componentes.cjs');
@@ -62,7 +63,8 @@ function area(titulo,conteudo){
   const recolher=botao('Recolher menu',()=>{const r=document.documentElement.dataset.nav!=='compacta';document.documentElement.dataset.nav=r?'compacta':'aberta';try{localStorage.setItem(prefixoPreferencias+'nav',r?'compacta':'aberta');}catch{}atualizarMenu();},'nav-toggle');
   function atualizarMenu(){const r=document.documentElement.dataset.nav==='compacta';recolher.textContent=r?'›':'‹';recolher.setAttribute('aria-label',r?'Expandir menu':'Recolher menu');recolher.setAttribute('aria-expanded',String(!r));recolher.title=r?'Expandir menu':'Recolher menu';}
   atualizarMenu();
-  root.replaceChildren(el('div',{class:'shell'},el('aside',{class:'lateral'},el('div',{class:'nav-marca'},marca(),recolher),el('nav',{class:'menu','aria-label':'Menu principal'},menu()),el('div',{class:'rodape-nav'},vazio('Local · '+REVISAO),botao('Reiniciar sessão',reiniciarSessao))),el('main',{id:'conteudo',class:'principal'},el('header',{class:'cabecalho'},el('h1',{tabindex:'-1'},titulo),!['coleta','cadastro','selecionar-avaliado'].includes(estadoApp.tela)?botao('Nova avaliação',iniciarAvaliacao,'primario'):null),el('div',{id:'status',role:'status','aria-live':'polite',hidden:true}),avisoInspecao(),conteudo),el('nav',{class:'mobile','aria-label':'Navegação móvel'},menu())));
+  liberarTela(root);
+  root.replaceChildren(el('div',{class:'shell'},el('aside',{class:'lateral'},el('div',{class:'nav-marca'},marca(),recolher),el('nav',{class:'menu','aria-label':'Menu principal'},menu()),el('div',{class:'rodape-nav'},vazio('Local · '+REVISAO),botao('Reiniciar sessão',reiniciarSessao))),el('main',{id:'conteudo',class:'principal'},el('header',{class:'cabecalho'},el('h1',{tabindex:'-1'},titulo),!['coleta','cadastro','selecionar-avaliado','perfil'].includes(estadoApp.tela)?botao('Nova avaliação',iniciarAvaliacao,'primario'):null),el('div',{id:'status',role:'status','aria-live':'polite',hidden:true}),avisoInspecao(),conteudo),el('nav',{class:'mobile','aria-label':'Navegação móvel'},menu())));
   root.querySelector('h1')?.focus();
   for(const chave of ['tema','paleta','modo']){
     const controle=/** @type {HTMLSelectElement|null} */(root.querySelector('[name='+chave+']'));

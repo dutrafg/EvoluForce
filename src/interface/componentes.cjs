@@ -71,5 +71,5 @@ function paginado(itens,renderItem,tamanho=30,layout='pilha'){
   atualizarPagina();return el('div',{class:'pilha'},lista,total>1?el('div',{class:'linha'},anterior,rotulo,proximo):null);
 }
 /** Selo textual de estado; ícone e cor reforçam, sem substituir o texto. @param {string} estado */
-function selo(estado){const nomes={rascunho:'Rascunho',concluida:'Concluída',superada:'Superada',anulada:'Anulada',descartada:'Descartada',arquivado:'Arquivado',ativo:'Ativo'};const simbolos={rascunho:'◷',concluida:'✓',superada:'↺',anulada:'×',descartada:'×',arquivado:'▣',ativo:'●'};const k=/** @type {keyof typeof nomes} */(estado);return el('span',{class:'selo','data-estado':estado},el('span',{'aria-hidden':'true'},simbolos[k]||'•'),nomes[k]||estado);}
+function selo(estado){const nomes={rascunho:'Rascunho',concluida:'Concluída',superada:'Superada','data-futura':'Data futura',anulada:'Anulada',descartada:'Descartada',arquivado:'Arquivado',ativo:'Ativo'};const simbolos={rascunho:'◷',concluida:'✓',superada:'↺','data-futura':'!',anulada:'×',descartada:'×',arquivado:'▣',ativo:'●'};const k=/** @type {keyof typeof nomes} */(estado);return el('span',{class:'selo','data-estado':estado},el('span',{'aria-hidden':'true'},simbolos[k]||'•'),nomes[k]||estado);}
 module.exports={selo,mensagem,el,botao,card,campo,seletor,formulario,avisar,vazio,paginado};

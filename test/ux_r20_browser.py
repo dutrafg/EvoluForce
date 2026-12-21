@@ -39,15 +39,15 @@ with sync_playwright() as p:
     expect(page.get_by_text('Desvio-padrão amostral',exact=True)).to_be_visible()
     expect(page.get_by_text('Observações (n): 1')).to_be_visible()
     page.get_by_role('button',name='Qualidade dos dados',exact=True).click()
-    expect(page.get_by_text('Medições do indicador: 1')).to_be_visible()
+    expect(page.get_by_text('Observações (n): 1')).to_be_visible()
     page.get_by_role('button',name='30 dias',exact=True).click()
-    expect(page.get_by_text('Medições do indicador: 0')).to_be_visible()
+    expect(page.get_by_text('Observações (n): 0')).to_be_visible()
     page.get_by_role('button',name='Todo o histórico').click()
-    expect(page.get_by_text('Medições do indicador: 1')).to_be_visible()
+    expect(page.get_by_text('Observações (n): 1')).to_be_visible()
     assert not page.evaluate('document.documentElement.scrollWidth>document.documentElement.clientWidth')
     page.locator('.mobile').get_by_role('button',name='Início',exact=True).click()
     page.get_by_label('Buscar pelo nome').fill('joao ficticio')
-    expect(page.get_by_text('João Fictício',exact=True)).to_be_visible()
+    expect(page.locator('section').filter(has=page.get_by_role('heading',name='Buscar avaliado',exact=True)).get_by_text('João Fictício',exact=True)).to_be_visible()
     page.get_by_role('button',name='Ferramentas',exact=True).click()
     page.get_by_role('button',name='+1',exact=True).click()
     expect(page.get_by_label('Repetições')).to_have_text('1')
@@ -62,7 +62,7 @@ with sync_playwright() as p:
     assert page.locator('.diag-item').count()==0
     with page.expect_download() as dl:exportar.click()
     dados=json.loads(pathlib.Path(dl.value.path()).read_text())
-    assert len(dados['resultados'])==53 and dados['contagem']['FAIL']==0
+    assert len(dados['resultados'])==63 and dados['contagem']['FAIL']==0
     assert not erros,erros
     print('PASS R20: seleção, cadastro, etapas, zero, erro de medida, estatística, período, busca, ferramentas, diagnóstico compacto e 320px',flush=True)
     browser.close()

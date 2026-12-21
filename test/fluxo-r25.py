@@ -33,7 +33,9 @@ with sync_playwright() as p:
         page.get_by_role('button',name='Nova avaliação').first.click();page.get_by_label('Data da avaliação').fill(data);page.get_by_label('Sentar e levantar em 30 s (repetições)').fill(v);page.get_by_role('button',name='Concluir avaliação').click()
         expect(page.get_by_text('Avaliação concluída e salva.',exact=True)).to_be_visible()
     page.get_by_role('button',name='Resultados',exact=True).first.click()
-    expect(page.get_by_text('Mediana: 5',exact=False)).to_be_visible()
+    page.get_by_role('button',name='Estatística',exact=True).click()
+    expect(page.locator('.metrica').filter(has_text='Mediana').locator('dd')).to_have_text('5 repetições')
+    page.get_by_role('button',name='Evolução',exact=True).click()
     assert page.locator('svg.grafico circle title').count()==2
     page.locator('input[name=inicio]').fill('2026-01-01');page.locator('input[name=fim]').fill('2025-01-01')
     expect(page.get_by_text('O início não pode ser posterior ao fim.')).to_be_visible()

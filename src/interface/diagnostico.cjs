@@ -1,5 +1,6 @@
 // @ts-check
 'use strict';
+const {vincular}=require('./ciclo.cjs');
 const {el,card,botao,vazio}=require('./componentes.cjs');
 const {estadoApp}=require('./contexto.cjs');
 const {baixar}=require('./arquivos.cjs');
@@ -44,6 +45,7 @@ function painelDiagnostico(){
     lista.replaceChildren(botao('Exportar diagnóstico JSON',()=>baixar(JSON.stringify(relatorio,null,2),'application/json','evoluforce-diagnostico.json'),'primario'),resumo,el('p',{class:contagem.FAIL?'alerta erro':'muted'},cancelado?'Verificação incompleta. Execute novamente.':contagem.FAIL?'Foram detectadas falhas. Envie o JSON para análise.':contagem.BLOQUEADO||contagem.WARN?'Nenhuma falha detectada nos testes executados. Há verificações que exigem atenção ou validação externa.':'Nenhuma falha detectada.'),vazio('O arquivo JSON contém os testes completos e as evidências; a interface exibe somente o resumo.'),el('p',{class:'muted'},relatorio.resultados.length+' verificações · '+relatorio.modo+' · '+((Date.parse(relatorio.data)-Date.parse(relatorio.inicio))/1000).toLocaleString('pt-BR',{maximumFractionDigits:1})+' s'));
   }
   receptor=()=>{if(!painel.isConnected){receptor=null;return;}botoes.forEach(b=>b.disabled=false);if(ultimo)mostrar(ultimo);};
+  const receptorLocal=receptor;vincular(painel,()=>{if(receptor===receptorLocal)receptor=null;});
   if(estadoApp.auditoriaAtiva){botoes.forEach(b=>b.disabled=true);status.textContent='Aguardando o encerramento seguro da verificação anterior…';}
   else if(ultimo)mostrar(ultimo);
   painel.append(vazio('Dados fictícios em armazenamento temporário. Nenhum cadastro ou arquivo pessoal é lido. Rápido: contratos e ambiente; Completo: fluxos nativos e PDFs; Auditoria: inclui 100, 1.000, 10.000 e 50.000 registros.'),el('div',{class:'linha'},...botoes,cancelar),status,barra,lista);

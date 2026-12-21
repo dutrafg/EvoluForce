@@ -1,5 +1,6 @@
 // @ts-check
 'use strict';
+const {vincular}=require('./ciclo.cjs');
 const {el,card,botao,campo,vazio}=require('./componentes.cjs');
 const {Cronometro}=require('../funcional/cronometro.cjs');
 const {decimal}=require('../nucleo/contratos.cjs');
@@ -10,6 +11,7 @@ function ferramentas(){
   function parar(){window.clearInterval(timer);timer=0;}
   function atualizar(){if(!painel.isConnected){parar();return;}visor.textContent=cronometro.segundos().toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+' s';}
   painel.append(visor,el('div',{class:'linha'},botao('Iniciar',()=>{cronometro.iniciar();if(!timer)timer=window.setInterval(atualizar,50);}),botao('Pausar',()=>{cronometro.pausar();parar();atualizar();}),botao('Zerar',()=>{cronometro.zerar();parar();atualizar();})));
+  vincular(painel,parar);
   let n=0;const contagem=el('output',{class:'num','aria-label':'Repetições'},'0');
   /** @param {number} delta */function contar(delta){n=Math.max(0,Math.min(99999,n+delta));contagem.textContent=String(n);}
   const distancia=campo('distancia','Distância em 12 minutos (m)'),controle=distancia.querySelector('input'),res=el('p',{role:'status'},'Informe a distância para estimar o VO₂máx.');

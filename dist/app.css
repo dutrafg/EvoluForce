@@ -127,3 +127,58 @@ form[data-guiado="true"]:not([data-etapa="2"]) .coleta-layout{grid-template-colu
 .cabecalho h1,.texto-registro,.card h2{overflow-wrap:anywhere}
 :where(input,select,textarea)[aria-invalid="true"]{outline:2px solid var(--danger,#bb3030);outline-offset:1px}
 @media(max-width:760px){html{scroll-padding-bottom:calc(90px + env(safe-area-inset-bottom))}.seletor-paginacao .botao{flex:0 0 auto}.cabecalho h1{min-width:0}}
+
+/* Perfil: primeiro o próximo atendimento; ações administrativas ficam recolhidas. */
+.perfil-destaque{border-inline-start:4px solid var(--acao)}
+.perfil-destaque>h2,.coleta-contexto>strong{overflow-wrap:anywhere}
+.perfil-resumo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s3);margin:0}
+.perfil-resumo>div{padding:var(--s3);border:1px solid var(--borda);border-radius:var(--r2);background:var(--fundo)}
+.perfil-resumo dt{color:var(--muted);font-size:var(--fs)}
+.perfil-resumo dd{font-weight:650;margin:2px 0 0;overflow-wrap:anywhere}
+.acoes-perfil .linha{margin-top:var(--s2)}
+.coleta-contexto{display:grid;gap:var(--s1);padding:var(--s3);border:1px solid var(--borda);border-radius:var(--r2);background:var(--painel)}
+.coleta-contexto .estado-salvamento{padding:var(--s1) var(--s2)}
+.coleta-orientacao{padding:var(--s2) var(--s3);border-inline-start:3px solid var(--acao);background:var(--painel);overflow-wrap:anywhere}
+.coleta-layout :is(input,select,textarea,button,h2)[tabindex],.coleta-layout :is(input,select,textarea,button){scroll-margin-block-start:var(--s4);scroll-margin-block-end:100px}
+@media(max-width:480px){
+  .perfil-resumo{grid-template-columns:minmax(0,1fr)}
+  .perfil-acoes .primario{flex-basis:100%}
+}
+@media(min-height:720px){
+  .coleta-contexto{position:sticky;top:0;z-index:2}
+  .coleta-layout :is(input,select,textarea,button,h2),.passos-coleta .botao{scroll-margin-block-start:116px}
+}
+
+/* R33: hierarquia de resultados, seleção de conteúdo e leitura em telas estreitas. */
+.resultados-layout>.pilha,.relatorio-layout>*{min-width:0}
+.abas-resultados{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s2)}
+.abas-resultados .botao{font-size:var(--fs);padding:var(--s2) var(--s1);overflow-wrap:anywhere}
+.abas-resultados .botao[aria-pressed=true]{border-color:var(--acao);color:var(--acao);box-shadow:inset 0 -3px var(--acao)}
+.resumo-resultados{display:grid;gap:var(--s1);border:1px solid var(--borda);border-inline-start:4px solid var(--acao);border-radius:var(--r2);background:var(--fundo);padding:var(--s3) var(--s4)}
+.resumo-resultados h3,.previa-secao h3{margin:0;font-size:1rem}
+.resumo-resultados>p:not(.muted){font-weight:650}
+.metricas-resultados{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,136px),1fr));gap:var(--s2);margin:0}
+.metricas-resultados dt{font-size:var(--fs);color:var(--muted);line-height:1.3}
+.metricas-resultados dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.figura-resultados{margin:0;min-width:0;border:1px solid var(--borda);border-radius:var(--r2);padding:var(--s2);text-align:center}
+.resultados-layout caption{text-align:left;font-weight:650;padding:var(--s2)}
+.detalhe-resultados{border:1px solid var(--borda);border-radius:var(--r2);padding-inline:var(--s3)}
+.detalhe-resultados>summary{padding-block:var(--s2);min-height:var(--toque);cursor:pointer;font-weight:650}
+.detalhe-resultados[open]>:not(summary){margin-bottom:var(--s3)}
+.checks-pdf{display:grid;gap:var(--s1);max-height:18rem;overflow:auto;padding:var(--s1)}
+.check-pdf{min-height:var(--toque);display:flex;align-items:center;gap:var(--s2);font-size:var(--fs)}
+.check-pdf input{width:20px;height:20px;flex:none;accent-color:var(--acao)}
+.previa-secao{border-top:1px solid var(--borda);padding-top:var(--s3);overflow-wrap:anywhere;display:grid;gap:var(--s1)}
+.previa-titulo{font-weight:750;color:var(--acao)}
+@media(max-width:800px){
+  html{scroll-padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+  .resultados-layout :is(button,select,input),.relatorio-layout :is(button,select,input,summary){scroll-margin-block:var(--s3)}
+}
+
+/* R40–R42: contexto, progresso e leitura dos resultados em telas compactas. */
+.coleta-contexto progress{width:100%;max-width:340px;height:9px;accent-color:var(--acao)}
+.coleta-contexto small{display:block}
+.coleta-contexto [hidden]{display:none}
+.resumo-resultados h3:not(:first-child){margin-top:12px}
+.perfil-acoes .botao{min-width:0}
+@media(max-width:760px){.perfil-acoes .botao{flex:1 1 100%}.metricas-resultados{grid-template-columns:repeat(2,minmax(0,1fr))}.previa-pdf{overflow-wrap:anywhere}}

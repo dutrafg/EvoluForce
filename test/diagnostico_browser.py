@@ -3,7 +3,7 @@ import os, pathlib, http.server, threading, json
 from functools import partial
 from playwright.sync_api import sync_playwright, expect
 root=pathlib.Path(__file__).resolve().parents[1]
-out=root/'evidencias/beta2-r30'
+out=root/'evidencias/beta2-r45'
 out.mkdir(parents=True,exist_ok=True)
 class Servidor(http.server.SimpleHTTPRequestHandler):
     def log_message(self,*args): pass
@@ -38,7 +38,7 @@ with sync_playwright() as p:
         print(nome,dados['contagem'],flush=True)
         for x in dados['resultados']:
             if x['estado']=='FAIL': print('FAIL',x,flush=True)
-        assert dados['revisao']=='beta.2-r30' and dados['contagem']['FAIL']==0
+        assert dados['revisao']=='beta.2-r45' and dados['contagem']['FAIL']==0
         assert len({x['id'] for x in dados['resultados']})==len(dados['resultados'])
         assert sum(dados['contagem'].values())==len(dados['resultados'])
         assert dados['cancelado']==nome.startswith('Cancelado')

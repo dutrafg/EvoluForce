@@ -90,7 +90,7 @@ with sync_playwright() as p:
     page.get_by_label("Posição de coleta").fill("B")
     page.get_by_label("Tentativa 1 — direito (kg no visor)").fill("150,2")
     acessibilidade(page,"Força inferior experimental no celular")
-    page.get_by_role("button",name="Concluir avaliação").click()
+    expect(page.get_by_role("button",name="Concluir avaliação")).to_be_hidden()
     expect(page.get_by_text("Força inferior disponível somente como rascunho experimental",exact=False)).to_be_visible()
     page.get_by_role("button",name="Salvar rascunho").click()
     expect(page.get_by_text("Rascunho salvo.")).to_be_visible()

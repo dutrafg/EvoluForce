@@ -1,6 +1,7 @@
 
 // @ts-check
 'use strict';
+const {indicesGrafico}=require('../longitudinal/amostragem.cjs');
 
 const fonteUnicode=require('./recurso-fonte.cjs');
 // PDF 1.4 com fontes padrão e codificação WinAnsi. O conteúdo é gerado localmente.
@@ -169,7 +170,9 @@ function gerar(dados,profissional){
       const {pontos,unidade}=s.serieTemporal;
       espaco(150);
       const valores=pontos.map(p=>p.valor),datas=pontos.map(p=>Date.parse(p.data));
-      const min=Math.min(...valores),max=Math.max(...valores),a=Math.min(...datas),b=Math.max(...datas);
+      let min=Infinity,max=-Infinity,a=Infinity,b=-Infinity;
+      for(let i=0;i<pontos.length;i++){min=Math.min(min,valores[i]);max=Math.max(max,valores[i]);a=Math.min(a,datas[i]);b=Math.max(b,datas[i]);}
+      const indices=indicesGrafico(pontos);
       const x=(/** @type {number} */ i)=>a===b?297:86+(datas[i]-a)/(b-a)*451;
       const escala=Math.max(Math.abs(min),Math.abs(max),1);
       const yv=(/** @type {number} */ v)=>max===min?y-66:y-105+(v/escala-min/escala)/(max/escala-min/escala)*75;
@@ -177,8 +180,9 @@ function gerar(dados,profissional){
       escrever('Série temporal ('+unidade+')',46,y-8,10,true);
       for(const dy of [30,68,105])comandos.push(`0.86 0.89 0.92 RG 86 ${y-dy} m 537 ${y-dy} l S`);
       // Não conecta pontos que compartilham a mesma data; preserva a regra de comparação.
-      if(new Set(datas).size===datas.length&&pontos.length>1)comandos.push(`${rgb} RG `+pontos.map((p,i)=>x(i).toFixed(2)+' '+yv(p.valor).toFixed(2)+' '+(i?'l':'m')).join(' ')+' S');
-      pontos.forEach((p,i)=>{comandos.push(`${rgb} rg ${(x(i)-2).toFixed(2)} ${(yv(p.valor)-2).toFixed(2)} 4 4 re f`);});
+      if(new Set(datas).size===datas.length&&pontos.length>1)comandos.push(`${rgb} RG `+indices.map((i,j)=>x(i).toFixed(2)+' '+yv(pontos[i].valor).toFixed(2)+' '+(j?'l':'m')).join(' ')+' S');
+      indices.forEach(i=>{comandos.push(`${rgb} rg ${(x(i)-2).toFixed(2)} ${(yv(pontos[i].valor)-2).toFixed(2)} 4 4 re f`);});
+      if(indices.length<pontos.length)escrever('Amostra visual: '+indices.length+' / '+pontos.length,378,y-8,8);
       escrever(String(max),42,yv(max)+2,8);
       if(min!==max)escrever(String(min),42,yv(min)+2,8);
       escrever(pontos[0].data,86,y-121,8);

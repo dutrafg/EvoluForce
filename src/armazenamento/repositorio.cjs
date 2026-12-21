@@ -1,6 +1,7 @@
 // @ts-check
 'use strict';
 const {exigir,idValido,novoId,copiar,objetoDados}=require('../nucleo/contratos.cjs');
+const {validarDataColeta}=require('../nucleo/data-coleta.cjs');
 const cofre=require('../seguranca/cofre.cjs');
 const idb=require('./indexeddb.cjs');
 const {cadastro}=require('../avaliados/cadastro.cjs');
@@ -232,6 +233,8 @@ class Repositorio {
         const anterior=candidato.get(m.id);
         exigir(!usados.has(m.id),'IDENTIDADE','Mudança repetida.');usados.add(m.id);
         exigir((!anterior&&m.rev===0&&!m.excluido)||(anterior&&!anterior.excluido&&anterior.rev===m.rev&&anterior.tipo===m.tipo),'CONFLITO','Registro alterado ou identidade reservada.');
+        // Novas gravações não podem criar avaliações futuras; anulação/descartes legados continuam possíveis.
+        if(m.tipo==='sessao'&&['rascunho','concluida'].includes(m.dados?.estado))validarDataColeta(m.dados.data);
         if(!anterior&&m.tipo==='sessao')exigir(m.dados.estado!=='descartada','RETENCAO','Descartar exige um rascunho registrado.');
         if(anterior?.tipo==='avaliado'&&m.excluido)exigir(anterior.dados.arquivado===true,'RETENCAO','Arquive o cadastro antes da exclusão.');
         if(anterior?.tipo==='sessao'){

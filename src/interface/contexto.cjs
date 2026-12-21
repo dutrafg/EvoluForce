@@ -29,7 +29,7 @@ function aplicarAparencia(){
 esquemaSistema.addEventListener('change',aplicarAparencia);
 
 /** Identifica data civil local para novos rascunhos. */
-function hoje(){const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');}
+function hoje(){return require('../nucleo/data-coleta.cjs').hojeCivil();}
 
 /** Retorna configuração profissional cifrada. */
 function profissional(){return estadoApp.repositorio.listar('preferencias')[0]?.dados.profissional||'';}

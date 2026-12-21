@@ -1,5 +1,6 @@
 // @ts-check
 'use strict';
+const {vincular}=require('./ciclo.cjs');
 const {VERSAO,REVISAO}=require('../nucleo/versao.cjs');
 const {area,ir,renderizar,reiniciarSessao}=require('./shell.cjs');
 const {formulario,avisar,seletor,campo,card,vazio,paginado,el,botao,mensagem}=require('./componentes.cjs');
@@ -59,6 +60,7 @@ function painelDispositivo(){
   if(ouvinteInstalacao)notificacoesInstalacao.removeEventListener('mudou',ouvinteInstalacao);
   ouvinteInstalacao=()=>{if(painel.isConnected)atualizarInstalacao();else if(ouvinteInstalacao){notificacoesInstalacao.removeEventListener('mudou',ouvinteInstalacao);ouvinteInstalacao=null;}};
   notificacoesInstalacao.addEventListener('mudou',ouvinteInstalacao);
+  const ouvinteLocal=ouvinteInstalacao;vincular(painel,()=>{notificacoesInstalacao.removeEventListener('mudou',ouvinteLocal);if(ouvinteInstalacao===ouvinteLocal)ouvinteInstalacao=null;});
   atualizarInstalacao();void capacidade();painel.append(modo,instalar,estado,pedir,vazio('A disponibilidade técnica não substitui testes de instalação e funcionamento em Android e Windows reais.'));
   return painel;
 }
@@ -68,6 +70,8 @@ function painelAtualizacao(){
   const painel=el('div',{class:'pilha'});
   const estado=el('p',{class:'muted',role:'status','aria-live':'polite'},inspecao?'A atualização está desativada no HTML de inspeção.':'Verifique se existe uma versão mais recente do aplicativo.');
   /** @type {ServiceWorkerRegistration|null} */ let registro=null;
+  const abortador=new AbortController();let timer=0;
+  vincular(painel,()=>{abortador.abort();window.clearTimeout(timer);});
   /** Habilita a aplicação apenas quando há uma nova versão aguardando. */
   function sincronizar(){
     const pendente=registro?.waiting||null;
@@ -86,7 +90,7 @@ function painelAtualizacao(){
       if(instalando.state==='installed'){
         if(!sincronizar())estado.textContent='Aplicativo preparado. Nenhuma nova atualização pendente.';
       }else if(instalando.state==='redundant')estado.textContent='A atualização não foi instalada. Tente verificar novamente.';
-    });
+    },{signal:abortador.signal});
   }
   const verificar=botao('Verificar atualizações',async()=>{
     if(inspecao)return;
@@ -95,11 +99,11 @@ function painelAtualizacao(){
     estado.textContent='Procurando atualizações…';
     try{
       registro=await navigator.serviceWorker.getRegistration()||await navigator.serviceWorker.register('./sw.js');
-      if(sincronizar())return;
+      if(abortador.signal.aborted||sincronizar())return;
       registro.removeEventListener('updatefound',observar);
-      registro.addEventListener('updatefound',observar,{once:true});
+      registro.addEventListener('updatefound',observar,{once:true,signal:abortador.signal});
       await registro.update();
-      if(sincronizar())return;
+      if(abortador.signal.aborted||sincronizar())return;
       if(registro.installing)observar();
       else estado.textContent='Nenhuma atualização disponível no momento. Você já está na versão publicada.';
     }catch(e){estado.textContent='Não foi possível verificar as atualizações: '+mensagem(e);}
@@ -127,9 +131,9 @@ function painelAtualizacao(){
     async function consultarPendente(){
       if(!painel.isConnected)return;
       try{registro=await navigator.serviceWorker.getRegistration()||null;if(painel.isConnected)sincronizar();}catch{}
-      if(painel.isConnected)setTimeout(consultarPendente,1000);
+      if(!abortador.signal.aborted&&painel.isConnected)timer=window.setTimeout(consultarPendente,1000);
     }
-    setTimeout(consultarPendente,0);
+    timer=window.setTimeout(consultarPendente,0);
   }
   return painel;
 }
@@ -155,7 +159,16 @@ function ajustes(){
   const diagnostico=painelDiagnostico();
   const sistema=card('Segurança e distribuição',el('p',{class:'muted'},'Versão '+VERSAO+' · '+REVISAO+' · Candidata de inspeção com dados fictícios, não homologada para uso real.'),painelDispositivo(),painelAtualizacao(),vazio('Entrada direta: a chave local não exige senha. Proteja o acesso ao seu computador ou celular.'),botao('Reiniciar sessão',reiniciarSessao));
   const privacidade=card('Privacidade local',vazio('Os registros são cifrados localmente, mas a chave é mantida no navegador para entrada direta. Isso não impede o acesso por outras pessoas que utilizem o mesmo perfil. PDFs compartilhados não são cifrados pelo aplicativo. Não inclua informações desnecessárias nas observações.'),vazio('Consulte o perfil para exportar uma cópia individual cifrada. A versão candidata não substitui política de privacidade, análise de base legal, retenção ou atendimento de solicitações de titulares.'));
-  const grupos=[{id:'conta',nome:'Conta',paineis:[conta]},{id:'equipamentos',nome:'Equipamentos',paineis:[equipamentosCard,biblioteca]},{id:'dados',nome:'Dados e backup',paineis:[pastas,copias,recuperacao,privacidade]},{id:'sistema',nome:'Sistema',paineis:[sistema,diagnostico]}];
+  const homologacao=card('Antes de usar com dados reais',
+    el('ul',{},...[
+      'PWA: instalar, reabrir sem internet, testar atualização e confirmar que o cadastro e o rascunho continuam salvos.',
+      'Recuperação: exportar uma cópia e restaurar em um perfil isolado, só com dados fictícios.',
+      'Protocolos: validar instrumento e método de força inferior, preensão e referências de classificação; não tratar a simulação SFT ou o Cooper como medidas clínicas.',
+      'Privacidade e acessibilidade: aprovar a política de acesso, compartilhamento e retenção e testar teclado, zoom e leitor de tela.',
+      'Distribuição: confirmar os direitos de uso das referências antes de divulgar o aplicativo ou as tabelas.'
+    ].map(item=>el('li',{},item))),
+    vazio('Testes automatizados não substituem essas verificações. Esta versão continua em homologação.'));
+  const grupos=[{id:'conta',nome:'Conta',paineis:[conta]},{id:'equipamentos',nome:'Equipamentos',paineis:[equipamentosCard,biblioteca]},{id:'dados',nome:'Dados e backup',paineis:[pastas,copias,recuperacao,privacidade]},{id:'sistema',nome:'Sistema',paineis:[sistema,homologacao,diagnostico]}];
   const opcoes=[...grupos.map(({id,nome})=>({id,nome})),{id:'todos',nome:'Todos os ajustes'}];
   const navegacao=el('div',{class:'filtro-ajustes',role:'group','aria-label':'Exibir seção de ajustes'});
   const paineis=el('div',{class:'pilha'},...grupos.flatMap(g=>g.paineis));

@@ -82,7 +82,7 @@ with sync_playwright() as p:
         page.get_by_role('button',name='Sistema',exact=True).click()
     with page.expect_download() as dl:page.get_by_role('button',name='Exportar diagnóstico JSON').click()
     dados=json.loads(pathlib.Path(dl.value.path()).read_text())
-    assert dados['revisao']=='beta.2-r30' and len(dados['resultados'])==53 and dados['contagem']['FAIL']==0
+    assert dados['revisao']=='beta.2-r45' and len(dados['resultados'])==63 and dados['contagem']['FAIL']==0
     assert page.locator('.diag-item').count()==0 and not errors,errors
     print('PASS resumo e exportação preservados após troca de tela, sem lista de testes',flush=True)
     browser.close()

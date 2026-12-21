@@ -10,7 +10,8 @@ const idb=require('../armazenamento/indexeddb.cjs');
 const backup=require('../backup/arquivo.cjs');
 const {criarDestinoExterno}=require('../armazenamento/arquivos-externos.cjs');
 const {criarAutosave}=require('../sessoes/autosave.cjs');
-const {linhasRelatorio,relatorioPeriodo,gerarPdf}=require('../relatorios/pdf.cjs');
+const {linhasRelatorio,gerarPdf}=require('../relatorios/pdf.cjs');
+const {planoPeriodo,exportarPeriodo}=require('../relatorios/periodo.cjs');
 const {serie,sessoesAtivas,analisar}=require('../longitudinal/motor.cjs');
 const {TESTES}=require('../funcional/protocolos.cjs');
 /** Compara códigos de rejeição sem exportar mensagens ou conteúdo privado. @param {()=>Promise<any>} fn @param {string} [codigo] */
@@ -114,9 +115,12 @@ function pdf(modo){
   const [p]=sinteticos(1),a=avaliacao(p.id,4,'2025-01-01'),b=avaliacao(p.id,8,'2025-02-01');
   const pontos=serie(sessoesAtivas([a,b]),p.id,'sft-cadeira-30s-v1'),t=TESTES.find(t=>t.id==='sft-cadeira-30s-v1');
   if(!t)return false;
-  const doc=modo==='periodo'?relatorioPeriodo(p,t,pontos,'','', 'Profissional fictício'):{linhas:linhasRelatorio(p,a,modo==='executivo','Profissional fictício'),grafico:undefined};
-  const buf=gerarPdf(doc.linhas,doc.grafico),raw=new TextDecoder().decode(buf);
-  return raw.startsWith('%PDF-1.4')&&raw.includes('/Type /Page')&&raw.includes('startxref')&&raw.trimEnd().endsWith('%%EOF')&&doc.linhas.some(x=>x.includes('Pessoa fictícia'))&&(modo!=='periodo'||pontos.length===2&&!!doc.grafico);
+  const linhas=linhasRelatorio(p,a,modo==='executivo','Profissional fictício');
+  const plano=planoPeriodo(p.dados.nome,'','',[{...t,pontos,semMedida:0,total:2}],false,'Profissional fictício');
+  const perfil={nome:'Profissional fictício',cref:'',estabelecimento:'',contato:'',cor:'#176b60',logo:''};
+  const buf=modo==='periodo'?exportarPeriodo(plano,perfil):gerarPdf(linhas),raw=new TextDecoder().decode(buf);
+  return raw.startsWith('%PDF-1.4')&&raw.includes('/Type /Page')&&raw.includes('startxref')&&raw.trimEnd().endsWith('%%EOF')&&
+    linhas.some(x=>x.includes('Pessoa fictícia'))&&(modo!=='periodo'||pontos.length===2&&!!plano.secoes[1]?.serieTemporal&&plano.secoes[1].tabela?.linhas.length===2);
 }
 /** Verifica isolamento de séries e exclusão de rascunhos/anulados. */
 function longitudinal(){const [p,q]=sinteticos(2),a=avaliacao(p.id,0,'2025-01-01'),b=avaliacao(p.id,8,'2025-02-01'),c=avaliacao(q.id,99,'2025-02-01'),d=avaliacao(p.id,30,'2025-03-01');d.dados.estado='rascunho';const s=serie(sessoesAtivas([a,b,c,d]),p.id,'sft-cadeira-30s-v1','2025-01-01','2025-02-28');return s.length===2&&s[0].valor===0&&s[1].valor===8;}

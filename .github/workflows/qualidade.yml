@@ -41,6 +41,8 @@ jobs:
       - run: python3 test/ux_r20_browser.py
       - run: python3 test/entrada_r21_browser.py
       - run: python3 test/consolidacao_r30_browser.py
+      - run: sudo apt-get update && sudo apt-get install -y poppler-utils
+      - run: python3 test/consolidacao_r45_browser.py
       - run: |
           node scripts/build-inspecao.cjs "$RUNNER_TEMP/evoluforce-inspecao.html"
           export EF_INSPECAO="$RUNNER_TEMP/evoluforce-inspecao.html"
