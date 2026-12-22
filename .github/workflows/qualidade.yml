@@ -44,6 +44,7 @@ jobs:
       - run: python3 test/navegacao_r62_browser.py
       - run: python3 test/planejamento_r75_browser.py
       - run: python3 test/equipamento_r75_browser.py
+      - run: python3 test/equipamento_r79_browser.py
       - run: python3 test/entrada_r21_browser.py
       - run: python3 test/consolidacao_r30_browser.py
       - run: python3 test/consolidacao_r45_browser.py
