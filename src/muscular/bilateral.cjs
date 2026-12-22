@@ -12,6 +12,7 @@ function compararLados(testes){
   const bloquear=motivo=>({comparavel:false,motivo,direito:null,esquerdo:null,diferenca:null,percentual:null,mediaDireita:null,mediaEsquerda:null});
   if(d.length!==1||e.length!==1)return bloquear('É necessário exatamente um teste de preensão por lado na mesma sessão.');
   const a=d[0],b=e[0];
+  if(!a.equipamentoId||!b.equipamentoId)return bloquear('Equipamento não informado; comparabilidade não verificada.');
   /** Inclui identidade e edição do aparelho, posição, empunhadura e dominância.
    * @param {TesteMuscular} t */
   const contexto=t=>JSON.stringify([t.protocolo,t.unidade,t.equipamentoId,t.equipamento?.rev,t.equipamento?.edicao,t.ajuste,t.posicao,t.dominancia]);

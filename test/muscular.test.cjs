@@ -75,3 +75,30 @@ test('R77: completa conclui somente com os três componentes; suspensao sem cont
  const linhas=linhasRelatorio({dados:{nome:'Fictício',nascimento:'1980-01-01'}},{id:novoId(),dados:r},false).join('\n');
  assert.match(linhas,/Concluída/);assert.match(linhas,/não validados/);assert.match(linhas,/12 repetições/);
 });
+
+// R79: equipamento opcional, sem adulterar o protocolo específico do EH101.
+test('R79: Fitmetria mantém identificação real e não recebe limite do EH101',()=>{
+ const {MANUAL_PRE}=require('../src/muscular/preensao.cjs'),g=exemplo();
+ const outro={...g,protocolo:MANUAL_PRE,equipamento:{...g.equipamento,modelo:'Fitmetria'},tentativas:[{...g.tentativas[0],valor:95.2}]};
+ assert.equal(resumo(testePreensao(outro)).pico,95.2);
+ assert.equal(testePreensao(outro).equipamento.modelo,'Fitmetria');
+ assert.throws(()=>testePreensao({...outro,protocolo:PROTOCOLO}));
+ assert.throws(()=>testePreensao({...outro,equipamento:{...outro.equipamento,tipo:'cronometro'}}));
+});
+test('R79: avaliação completa sem instrumentos persiste, exporta e não mistura comparações',()=>{
+ const {MANUAL_PRE,MANUAL_INF}=require('../src/muscular/preensao.cjs');
+ const {compararLados}=require('../src/muscular/bilateral.cjs');
+ const {dadosDoAvaliado}=require('../src/privacidade/exportacao.cjs');
+ const p=sinteticos(1)[0],g={...exemplo(),protocolo:MANUAL_PRE,equipamentoId:null,equipamento:null,ajuste:''},i={...exemplo(true),protocolo:MANUAL_INF,equipamentoId:null,equipamento:null,perfil200:false,ajuste:''};
+ const f='sft-cadeira-30s-v1',base={avaliadoId:p.id,data:'2025-01-01',modelo:'completa',estado:'concluida',resultados:{[f]:12},testeIds:{[f]:novoId()},muscular:[g,i]};
+ const s={id:novoId(),tipo:'sessao',rev:1,excluido:false,dados:sessao(base)};
+ assert.equal(validarRegistros([p,s]).size,2);
+ assert.equal(dadosDoAvaliado([p,s],p.id).length,2);
+ assert.equal(s.dados.muscular[0].equipamentoId,null);
+ assert.deepEqual(sessao(JSON.parse(JSON.stringify(s.dados))),s.dados);
+ assert.match(linhasRelatorio(p,s,false).join('\n'),/Não informado \(registro manual\)/);
+ assert.equal(compararLados([g,{...g,id:novoId(),lado:'esquerdo'}]).comparavel,false);
+ const outro={...s,id:novoId(),dados:{...s.dados,data:'2025-02-01',muscular:[{...g,id:novoId()}]}};
+ assert.equal(analisar(serie([s,outro],p.id,'preensao-direita-pico-v1')).comparavel,false);
+ assert.throws(()=>testePreensao({...g,equipamentoId:novoId()}));
+});

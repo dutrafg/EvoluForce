@@ -30,7 +30,8 @@ function linhasRelatorio(pessoa,sessao,executivo,profissional='',superada=false)
   if(estimativa&&!conferir('cooper-12min-v1',s.resultados['cooper-12min-v1']))linhas.push('VO2máx estimado: '+estimativa.valor.toFixed(2).replace('.',',')+' '+estimativa.unidade,'Estimativa indireta, dependente do protocolo.');
   for(const t of s.muscular??[]){
     const r=resumo(t),fmt=(/** @type {number|null} */ v)=>v===null?'Não informado':v.toFixed(1).replace('.',',')+' kg (visor)';
-    linhas.push((t.tipo==='suspensao'?'Força inferior experimental — ':'Preensão palmar — ')+t.lado,'Pico: '+fmt(r.pico)+' | Média: '+fmt(r.media)+' | n: '+r.n,'Equipamento: '+t.equipamento.nome+' / '+t.equipamento.modelo+' / '+t.equipamento.edicao,'Ajuste: '+t.ajuste+' | Posição: '+t.posicao,'Protocolo provisório; sem classificação normativa.');
+    linhas.push((t.tipo==='suspensao'?'Força inferior experimental — ':'Preensão palmar — ')+t.lado,'Pico: '+fmt(r.pico)+' | Média: '+fmt(r.media)+' | n: '+r.n,'Equipamento: '+(t.equipamento?t.equipamento.nome+' / '+t.equipamento.modelo+' / '+t.equipamento.edicao:'Não informado (registro manual)'),'Ajuste: '+(t.ajuste||'Não informado')+' | Posição: '+t.posicao,'Protocolo provisório; sem classificação normativa.');
+    if(t.protocolo.includes('-manual-'))linhas.push('Registro manual; capacidade e resolução do instrumento não verificadas.');
     if(t.tipo==='suspensao')linhas.push('Movimento: '+t.movimento+' | Grupo muscular: '+t.grupo,'Leitura experimental do visor; método e equipamento não validados.');
     else linhas.push('Dominância: '+t.dominancia);
     if(!executivo)for(const [i,a] of t.tentativas.entries())linhas.push('Tentativa '+(i+1)+': '+fmt(a.valor)+(a.interrompida?' (interrompida; excluída do cálculo)':'')+' | Descanso: '+(a.descanso??'Não informado')+' s | Desconforto: '+(a.desconforto||'Não informado'));

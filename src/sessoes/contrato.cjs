@@ -35,7 +35,7 @@ function sessao(entrada){
   const testesMusculares=entrada.muscular===undefined?undefined:muscular(entrada.muscular);
   exigir(['completa','combinada','muscular'].includes(entrada.modelo)||!testesMusculares?.length,'MODELO','Este modelo não recebe testes musculares.');
   if(entrada.estado==='concluida'){
-    if(['muscular','combinada','completa'].includes(entrada.modelo))exigir(testesMusculares?.length&&testesMusculares.every(t=>t.ajuste&&t.posicao&&resumo(t).n>0&&(t.tipo!=='suspensao'||('movimento' in t&&t.movimento&&t.grupo))),'PENDENCIA','Informe ajuste, posição, contexto inferior quando aplicável e uma tentativa válida em cada teste muscular.');
+    if(['muscular','combinada','completa'].includes(entrada.modelo))exigir(testesMusculares?.length&&testesMusculares.every(t=>(!t.equipamentoId||t.ajuste)&&t.posicao&&resumo(t).n>0&&(t.tipo!=='suspensao'||('movimento' in t&&t.movimento&&t.grupo))),'PENDENCIA','Informe ajuste (quando houver equipamento), posição, contexto inferior quando aplicável e uma tentativa válida em cada teste muscular.');
     if(entrada.modelo==='combinada')exigir(testesMusculares?.some(t=>t.tipo==='preensao')&&Object.values(valores).some(v=>v!==null),'PENDENCIA','A avaliação combinada exige ao menos um teste de preensão palmar e um teste funcional.');
     if(entrada.modelo==='completa')exigir(testesMusculares?.some(t=>t.tipo==='preensao')&&testesMusculares?.some(t=>t.tipo==='suspensao')&&Object.values(valores).some(v=>v!==null),'PENDENCIA','A avaliação completa exige preensão, força inferior e teste funcional.');
     const bloqueio=motivoBloqueioConclusao(entrada.modelo,Boolean(testesMusculares?.some(t=>t.tipo==='suspensao')));

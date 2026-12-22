@@ -80,7 +80,7 @@ function validarRegistros(itens) {
     exigir(pessoa&&pessoa.tipo==='avaliado'&&!pessoa.excluido,'VINCULO','Sessão com avaliado inexistente.');
     exigir(item.dados.data>=pessoa.dados.nascimento,'VINCULO','Avaliação anterior ao nascimento.');
     if(item.dados.equipamentoId)conferirEquipamento(item.dados.equipamentoId,item.dados.equipamento);
-    for(const t of item.dados.muscular??[])conferirEquipamento(t.equipamentoId,t.equipamento);
+    for(const t of item.dados.muscular??[])if(t.equipamentoId)conferirEquipamento(t.equipamentoId,t.equipamento);
   }
   // Planejamento tem seu próprio UUID e não modifica sessões concluídas.
   for(const item of itens)if(!item.excluido&&['compromisso','meta'].includes(item.tipo)){

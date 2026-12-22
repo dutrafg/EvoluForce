@@ -4,6 +4,7 @@ const {exigir,idValido,decimal,texto,objetoDados}=require('../nucleo/contratos.c
 const {equipamento}=require('../equipamentos/contrato.cjs');
 const PROTOCOLO='preensao-eh101-visor-v1';
 const SUSPENSAO='isometria-suspensao-visor-v1';
+const MANUAL_PRE='preensao-manual-visor-v1',MANUAL_INF='isometria-manual-visor-v1';
 const INDICADORES=Object.freeze([
   {id:'preensao-direita-pico-v1',nome:'Preensão palmar direita — pico',unidade:'kg (visor)',tipo:'preensao',lado:'direito',metrica:'pico'},
   {id:'preensao-esquerda-pico-v1',nome:'Preensão palmar esquerda — pico',unidade:'kg (visor)',tipo:'preensao',lado:'esquerdo',metrica:'pico'},
@@ -30,27 +31,44 @@ function leitura(entrada, inferior=false){
  /** Identifica o cadastro declarado para a balança experimental, sem atestar calibração.
  * @param {unknown} eq */
 function suspensao(eq){return objetoDados(eq)&&eq.tipo==='suspensao'&&typeof eq.modelo==='string'&&eq.modelo.trim().length>0;}
+/** Verifica o tipo cadastrado, independentemente da marca ou do modelo.
+ * @param {unknown} eq @param {boolean} inferior */
+function tipoCompativel(eq,inferior){return objetoDados(eq)&&eq.tipo===(inferior?'suspensao':'dinamometro');}
+/** Escolhe o protocolo específico apenas quando sua identificação foi comprovada no cadastro.
+ * @param {boolean} inferior @param {unknown} eq @param {boolean} perfil200 */
+function protocoloLeitura(inferior,eq,perfil200){return inferior?(perfil200&&suspensao(eq)?SUSPENSAO:MANUAL_INF):(eh101(eq)?PROTOCOLO:MANUAL_PRE);}
+/** Valida a leitura manual sem inventar capacidade para um aparelho desconhecido.
+ * @param {unknown} entrada @param {string} protocolo */
+function leituraProtocolo(entrada,protocolo){
+  if(protocolo===PROTOCOLO||protocolo===SUSPENSAO)return leitura(entrada,protocolo===SUSPENSAO);
+  const v=decimal(entrada);if(v===null)return null;
+  exigir(v>=0&&Number.isSafeInteger(Math.round(v*10))&&Math.abs(v*10-Math.round(v*10))<1e-8,'MEDIDA','Informe uma leitura não negativa em kg, com uma casa decimal.');
+  return Math.round(v*10)/10;
+}
 /** Valida teste, contexto, tentativas e identificação histórica do aparelho.
  * @param {any} t */
 function testePreensao(t){
   const inferior=t?.tipo==='suspensao';
-  exigir(t&&idValido(t.id)&&['preensao','suspensao'].includes(t.tipo)&&t.protocolo===(inferior?SUSPENSAO:PROTOCOLO)&&t.unidade==='kg','PROTOCOLO','Teste muscular inválido.');
+  exigir(t&&idValido(t.id)&&['preensao','suspensao'].includes(t.tipo)&&[inferior?SUSPENSAO:PROTOCOLO,inferior?MANUAL_INF:MANUAL_PRE].includes(t.protocolo)&&t.unidade==='kg','PROTOCOLO','Teste muscular inválido.');
   exigir((inferior?['direito','esquerdo','bilateral']:['direito','esquerdo']).includes(t.lado),'MEDIDA','Lado inválido.');
   exigir(['direita','esquerda','ambidestra','nao-informada'].includes(t.dominancia),'MEDIDA','Dominância inválida.');
-  exigir(idValido(t.equipamentoId)&&(inferior?suspensao(t.equipamento):eh101(t.equipamento))&&Number.isSafeInteger(t.equipamento.rev)&&t.equipamento.rev>=1,'EQUIPAMENTO','Selecione o equipamento compatível cadastrado.');
-  if(inferior)exigir(t.perfil200===true,'EQUIPAMENTO','Confirme a indicação declarada de 200 kg / 0,1 kg no equipamento.');
-  const snapshot={...equipamento(t.equipamento),rev:t.equipamento.rev};
+  const semEquip=t.equipamentoId===null&&t.equipamento===null;
+  exigir(semEquip||(idValido(t.equipamentoId)&&tipoCompativel(t.equipamento,inferior)&&Number.isSafeInteger(t.equipamento.rev)&&t.equipamento.rev>=1),'EQUIPAMENTO','Selecione um instrumento do tipo correto ou registre sem equipamento.');
+  const perfil200=inferior&&t.perfil200===true;
+  exigir(t.protocolo===protocoloLeitura(inferior,t.equipamento,perfil200) ,'EQUIPAMENTO','Protocolo incompatível com o equipamento informado.');
+  if(perfil200)exigir(t.protocolo===SUSPENSAO,'EQUIPAMENTO','O perfil de 200 kg exige uma balança identificada.');
+  const snapshot=semEquip?null:{...equipamento(t.equipamento),rev:t.equipamento.rev};
   const ajuste=texto(t.ajuste??'',100),posicao=texto(t.posicao??'',200);
   exigir(Array.isArray(t.tentativas)&&t.tentativas.length<=12,'LIMITE','Máximo de 12 tentativas por teste.');
   const ids=new Set([t.id]);
   const tentativas=/** @type {unknown[]} */(t.tentativas).map(a=>{
     exigir(objetoDados(a)&&typeof a.id==='string'&&idValido(a.id)&&!ids.has(a.id),'IDENTIDADE','Tentativa duplicada ou inválida.');ids.add(a.id);
     exigir(typeof a.interrompida==='boolean','MEDIDA','Estado de interrupção inválido.');
-    const valor=leitura(a.valor,inferior),descanso=decimal(a.descanso);
+    const valor=leituraProtocolo(a.valor,t.protocolo),descanso=decimal(a.descanso);
     exigir(descanso===null||(Number.isInteger(descanso)&&descanso>=0&&descanso<=3600),'MEDIDA','Descanso deve estar entre 0 e 3600 segundos.');
     return {id:a.id,valor,descanso,desconforto:texto(a.desconforto??'',300),interrompida:a.interrompida};
   });
-  return {id:t.id,tipo:inferior?'suspensao':'preensao',protocolo:inferior?SUSPENSAO:PROTOCOLO,unidade:'kg',lado:t.lado,dominancia:t.dominancia,ajuste,posicao,...(inferior?{perfil200:true,movimento:texto(t.movimento??'',120),grupo:texto(t.grupo??'',120)}:{}),equipamentoId:t.equipamentoId,equipamento:snapshot,tentativas};
+  return {id:t.id,tipo:inferior?'suspensao':'preensao',protocolo:t.protocolo,unidade:'kg',lado:t.lado,dominancia:t.dominancia,ajuste,posicao,...(inferior?{perfil200,movimento:texto(t.movimento??'',120),grupo:texto(t.grupo??'',120)}:{}),equipamentoId:t.equipamentoId,equipamento:snapshot,tentativas};
 }
 /** Resume somente tentativas válidas; zero é leitura legítima. 
  * @param {{tentativas:{interrompida:boolean,valor:number|null}[]}} t */
@@ -69,8 +87,8 @@ function muscular(entrada){
 /** Explica a disponibilidade antes de iniciar a coleta, sem inferir compatibilidade. @param {unknown} eq */
 function disponibilidade(eq){
   if(!objetoDados(eq))return 'Cadastro inválido.';
-  if(eq.tipo==='dinamometro')return eh101(eq)?'Disponível na preensão EH101.':'Preensão indisponível: informe o modelo EH101 ou Camry EH101 somente se for o aparelho real.';
-  if(eq.tipo==='suspensao')return suspensao(eq)?'Disponível para registro experimental de força inferior, sem classificação normativa.':'Força inferior indisponível: informe o modelo real da balança.';
+  if(eq.tipo==='dinamometro')return eh101(eq)?'Disponível na preensão EH101.':'Disponível para preensão manual, sem validação específica do modelo.';
+  if(eq.tipo==='suspensao')return suspensao(eq)?'Disponível para registro experimental de força inferior, sem classificação normativa.':'Disponível para força inferior manual, sem capacidade verificada.';
   return 'Disponível como instrumento geral da avaliação, não como dinamômetro ou balança de suspensão.';
 }
-module.exports={disponibilidade,PROTOCOLO,SUSPENSAO,INDICADORES,eh101,suspensao,leitura,testePreensao,resumo,muscular};
+module.exports={MANUAL_PRE,MANUAL_INF,tipoCompativel,protocoloLeitura,leituraProtocolo,disponibilidade,PROTOCOLO,SUSPENSAO,INDICADORES,eh101,suspensao,leitura,testePreensao,resumo,muscular};

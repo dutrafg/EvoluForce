@@ -97,3 +97,14 @@ Teste da central: `python3 test/diagnostico_browser.py` após `npm run build`; u
 ## Consolidação beta.2-r22–r30
 
 Consulte [R22–R30](docs/BETA2-R22-R30.md). Pesquisa paginada, consulta individual com projeção leve para contagens, coleta guiada revisada, proteção contra exportações tardias, correção de detecção de atualização PWA e sete cenários adicionais de diagnóstico (53/111/119 verificações).
+
+### beta.2-r79 — equipamento opcional na coleta muscular
+
+Base: main R78 (commit 526da90111e4443551fa6ec50db6b135b3ccac20). 
+- A seleção por teste aceita o tipo real do instrumento, independentemente de marca.
+- Registro manual explícito usa identificação e snapshot nulos, sem UUID fictício.
+- Mantém protocolos específicos e suas faixas; outros modelos não herdam limites do EH101.
+- Leituras manuais não recebem classificação normativa nem comparação entre instrumentos não identificados.
+- Ajuste da empunhadura não é obrigatório sem instrumento; posição, contexto inferior e tentativa válida continuam exigidos.
+- Diagnóstico: D-R79-01/02. Teste de navegador: `CHROMIUM_PATH=/caminho/chromium python test/equipamento_r79_browser.py`.
+- A distribuição HTML é separada da PWA publicada.

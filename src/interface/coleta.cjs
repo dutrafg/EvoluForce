@@ -10,7 +10,7 @@ const {Cronometro}=require('../funcional/cronometro.cjs');
 const {el,botao,avisar,mensagem,seletor,campo,card,erroCampo,confirmarAcao}=require('./componentes.cjs');
 const {equipamento:criarEquipamento}=require('../equipamentos/contrato.cjs');
 
-const {disponibilidade,eh101,suspensao,leitura,testePreensao,SUSPENSAO,PROTOCOLO}=require('../muscular/preensao.cjs');
+const {disponibilidade,eh101,suspensao,tipoCompativel,protocoloLeitura,leituraProtocolo,testePreensao,SUSPENSAO}=require('../muscular/preensao.cjs');
 
 const {dataBr}=require('../nucleo/usabilidade.cjs');
 const {novoId,idadeEm}=require('../nucleo/contratos.cjs');
@@ -56,7 +56,18 @@ function painelCronometro(formularioColeta){
  * @param {HTMLFormElement} form @param {any[]} equipamentos @param {any[]} iniciais */
 function painelPreensao(form,equipamentos,iniciais){
   const lista=el('div',{class:'pilha'}),painel=el('div',{class:'pilha'});
-  const elegiveis=equipamentos.filter(e=>eh101(e.dados)||suspensao(e.dados));
+  const elegiveis=equipamentos.filter(e=>tipoCompativel(e.dados,false)||tipoCompativel(e.dados,true));
+  // Valor reservado à interface; nunca é salvo como UUID fictício.
+  const SEM='sem-equipamento';
+  /** Resolve a seleção atual e conserva a identificação histórica de testes salvos.
+   * @param {any} t @param {string} chave @param {boolean} perfil */
+  function instrumentoAtual(t,chave,perfil){
+    const inferior=t.original.tipo==='suspensao';
+    const eq=elegiveis.find(e=>e.id===chave);
+    const snapshot=chave===SEM?null:chave&&chave===t.original.equipamentoId?t.original.equipamento:eq?{...eq.dados,rev:eq.rev}:null;
+    const protocolo=protocoloLeitura(inferior,snapshot,perfil);
+    return {snapshot,protocolo,perfil200:protocolo===SUSPENSAO,equipamentoId:chave===SEM?null:chave};
+  }
   const simetriaBox=el('div',{class:'simetria-box',hidden:true,'aria-live':'polite'});
   /** @type {{id:string, lado:string,original:any, bloco:HTMLElement|null, tentativas:{id:string,original:any,wrap:HTMLElement,badge:HTMLElement}[]}[]} */ const testes=[];
   /** Sinaliza alteração para revisão e persistência de rascunho. */
@@ -65,11 +76,15 @@ function painelPreensao(form,equipamentos,iniciais){
   function atualizarIndicadores(){
     for(const t of testes){
       let melhorVal=-Infinity,melhorItem=null;
+      const sel=/** @type {HTMLSelectElement|null} */(t.bloco?.querySelector('select[name$="-eq"]'));
+      const perfil=/** @type {HTMLInputElement|null} */(t.bloco?.querySelector('input[name$="-perfil200"]'));
+      const instrumento=instrumentoAtual(t,sel?.value||'',!!perfil?.checked);
+      if(perfil){perfil.disabled=!suspensao(instrumento.snapshot);if(perfil.disabled)perfil.checked=false;}
       for(const a of t.tentativas){
         const inp=/** @type {HTMLInputElement|null} */(a.wrap.querySelector('input[name$="-valor"]'));
         const inter=/** @type {HTMLInputElement|null} */(a.wrap.querySelector('input[name$="-interrompida"]'));
         a.wrap.classList.remove('tentativa-melhor');a.badge.hidden=true;
-        try{const num=leitura(String(inp?.value||''),t.original.tipo==='suspensao');if(num!==null&&!inter?.checked&&num>melhorVal){melhorVal=num;melhorItem=a;}}catch{/* Medida inválida não compõe o pico visual. */}
+        try{const num=leituraProtocolo(String(inp?.value||''),instrumento.protocolo);if(num!==null&&!inter?.checked&&num>melhorVal){melhorVal=num;melhorItem=a;}}catch{/* Medida inválida não compõe o pico visual. */}
       }
       if(melhorItem){melhorItem.wrap.classList.add('tentativa-melhor');melhorItem.badge.hidden=false;}
     }
@@ -85,7 +100,7 @@ function painelPreensao(form,equipamentos,iniciais){
     }catch{/* Não comparar valores inválidos ou contextos incompletos. */}
   }
   /** Cadastro rápido de Camry EH101 direto na coleta, sem sair da avaliação. */
-  const eh101Painel=el('div',{class:'eh101-rapido',hidden:elegiveis.some(e=>eh101(e.dados))});
+  const eh101Painel=el('div',{class:'eh101-rapido',hidden:elegiveis.some(e=>tipoCompativel(e.dados,false))});
   const eh101Edicao=campo('eh101-edicao-rapida','Identificação / série do Camry EH101','');
   const btnSalvarEh101=botao('Cadastrar Camry EH101 agora',async()=>{
     if(estadoApp.executando||estadoApp.repositorio.ocupado)return;
@@ -135,21 +150,21 @@ function painelPreensao(form,equipamentos,iniciais){
     try{
       const r=candidatos.find(r=>r.id===escolha.value),tipo=r?.dados.tipo||'suspensao';
       const dados=criarEquipamento({...r?.dados,tipo,nome:nomeInput.value,modelo:modeloInput.value,edicao:edicaoInput.value});
-      if(!(eh101(dados)||suspensao(dados)))throw Error(disponibilidade(dados));
+      if(!(tipoCompativel(dados,false)||tipoCompativel(dados,true)))throw Error(disponibilidade(dados));
       const id=r?.id||estadoApp.repositorio.gerarId();
       await estadoApp.repositorio.salvar([{id,tipo:'equipamento',rev:r?.rev||0,dados}]);
       const salvo=estadoApp.repositorio.obter(id);if(!salvo)throw Error('Instrumento não localizado após a gravação.');
       const pos=equipamentos.findIndex(e=>e.id===id);if(pos>=0)equipamentos[pos]=salvo;else equipamentos.push(salvo);
-      elegiveis.push(salvo);
+      const anterior=elegiveis.findIndex(e=>e.id===id);if(anterior>=0)elegiveis[anterior]=salvo;else elegiveis.push(salvo);
       for(const t of testes){
-        if((t.original.tipo==='suspensao')!==suspensao(dados))continue;
+        if(!tipoCompativel(dados,t.original.tipo==='suspensao'))continue;
         const sel=t.bloco?.querySelector('select[name$="-eq"]');if(!(sel instanceof HTMLSelectElement))continue;
-        if(![...sel.options].some(o=>o.value===id))sel.append(el('option',{value:id},dados.nome+' · '+dados.edicao));
+        const existente=[...sel.options].find(o=>o.value===id);if(existente)existente.textContent=dados.nome+' · '+dados.edicao;else sel.append(el('option',{value:id},dados.nome+' · '+dados.edicao));
         if(!sel.value)sel.value=id;
         t.bloco?.querySelector('.aviso-equipamento')?.setAttribute('hidden','');
       }
       const geral=form.querySelector('select[name=equipamentoId]');
-      if(geral instanceof HTMLSelectElement&&!Array.from(geral.options).some(o=>o.value===id))geral.append(el('option',{value:id},dados.nome));
+      if(geral instanceof HTMLSelectElement){const opt=[...geral.options].find(o=>o.value===id);if(opt)opt.textContent=dados.nome;else geral.append(el('option',{value:id},dados.nome));}
       if(r){escolha.querySelector('option[value="'+id+'"]')?.remove();candidatos.splice(candidatos.indexOf(r),1);}
       if(eh101(dados))eh101Painel.hidden=true;
       escolha.value='';nomeInput.value='';modeloInput.value='';edicaoInput.value='';reparar.open=false;
@@ -166,12 +181,12 @@ function painelPreensao(form,equipamentos,iniciais){
     testes.push(t);
     const linhas=el('div',{class:'pilha'}),numero=testes.length;
     const inferior=inicial.tipo==='suspensao';
-    const elegiveisTipo=elegiveis.filter(e=>inferior?suspensao(e.dados):eh101(e.dados));
-    const opcoes=/** @type {string[][]} */([['','Selecione o equipamento'],...elegiveisTipo.map(e=>[e.id,e.dados.nome+' · '+e.dados.edicao])]);
+    const elegiveisTipo=elegiveis.filter(e=>tipoCompativel(e.dados,inferior));
+    const opcoes=/** @type {string[][]} */([['','Selecione o equipamento'],[SEM,'Ignorar equipamento / registro manual'],...elegiveisTipo.map(e=>[e.id,e.dados.nome+' · '+e.dados.edicao])]);
     if(inicial.equipamentoId&&!opcoes.some(o=>o[0]===inicial.equipamentoId))opcoes.push([inicial.equipamentoId,inicial.equipamento.nome+' (histórico)']);
-    const eqPadrao=inicial.equipamentoId||(elegiveisTipo.length===1?elegiveisTipo[0].id:'');
+    const eqPadrao=inicial.equipamentoId===null?SEM:inicial.equipamentoId||(elegiveisTipo.length===1?elegiveisTipo[0].id:'');
     const eq=seletor(prefixo+'eq','Equipamento '+numero,eqPadrao,opcoes);
-    const semEquip=el('small',{class:'muted aviso-equipamento',hidden:elegiveisTipo.length>0},inferior?'Nenhuma balança com modelo informado. Use a correção/cadastro rápido acima.':'Nenhum EH101 compatível. Use a correção/cadastro rápido acima.');
+    const semEquip=el('small',{class:'muted aviso-equipamento',hidden:elegiveisTipo.length>0},inferior?'Nenhuma balança cadastrada. Você pode ignorar o equipamento e registrar os dados.':'Nenhum dinamômetro cadastrado. Você pode ignorar o equipamento e registrar os dados.');
     /** @param {any} a */
     function tentativa(a){
       if(t.tentativas.length>=12){avisar('Limite de 12 tentativas.',true);return;}
@@ -192,7 +207,7 @@ function painelPreensao(form,equipamentos,iniciais){
   painel.addEventListener('input',atualizarIndicadores);
   painel.addEventListener('change',atualizarIndicadores);
   painel.append(
-    el('p',{class:'muted'},'EH101: leitura de 0 a 90 kg. Balança experimental declarada: 0 a 200 kg. Divisão de 0,1 kg, sem conversão ou classificação normativa.'),
+    el('p',{class:'muted'},'Selecione o aparelho real ou ignore o equipamento. EH101: 0 a 90 kg; balança com perfil declarado: 0 a 200 kg. Outros modelos e registros manuais: leitura em kg, sem capacidade verificada, conversão ou classificação normativa.'),
     eh101Painel,reparar,
     el('div',{class:'linha'},
       botao('Adicionar preensão direita',()=>{adicionar({lado:'direito'});mudou();},'primario'),
@@ -207,14 +222,14 @@ function painelPreensao(form,equipamentos,iniciais){
   function coletar(v){
     return testes.map(t=>{
       const inferior=t.original.tipo==='suspensao';
-      const prefixo='g-'+t.id+'-',eqId=String(v[prefixo+'eq']||''),eq=elegiveis.find(e=>e.id===eqId);
-      const snapshot=eqId===t.original.equipamentoId?t.original.equipamento:eq?{...eq.dados,rev:eq.rev}:null;
+      const prefixo='g-'+t.id+'-',eqId=String(v[prefixo+'eq']||'');
+      const instrumento=instrumentoAtual(t,eqId,v[prefixo+'perfil200']!==undefined);
       const tentativas=t.tentativas.flatMap(a=>{
         const chave=prefixo+a.id+'-',valor=String(v[chave+'valor']??''),descanso=String(v[chave+'descanso']??''),desconforto=String(v[chave+'desconforto']??''),interrompida=v[chave+'interrompida']!==undefined;
         if(!a.original.id&&!valor&&!descanso&&!desconforto&&!interrompida)return [];
-        return [{id:a.id,valor:leitura(valor,inferior),descanso,desconforto,interrompida}];
+        return [{id:a.id,valor:leituraProtocolo(valor,instrumento.protocolo),descanso,desconforto,interrompida}];
       });
-      return testePreensao({id:t.id,tipo:inferior?'suspensao':'preensao',protocolo:inferior?SUSPENSAO:PROTOCOLO,unidade:'kg',lado:t.lado,perfil200:v[prefixo+'perfil200']!==undefined,movimento:v[prefixo+'movimento'],grupo:v[prefixo+'grupo'],dominancia:v[prefixo+'dominancia'],ajuste:String(v[prefixo+'ajuste']??''),posicao:String(v[prefixo+'posicao']??''),equipamentoId:eqId,equipamento:snapshot,tentativas});
+      return testePreensao({id:t.id,tipo:inferior?'suspensao':'preensao',protocolo:instrumento.protocolo,unidade:'kg',lado:t.lado,perfil200:instrumento.perfil200,movimento:v[prefixo+'movimento'],grupo:v[prefixo+'grupo'],dominancia:v[prefixo+'dominancia'],ajuste:String(v[prefixo+'ajuste']??''),posicao:String(v[prefixo+'posicao']??''),equipamentoId:instrumento.equipamentoId,equipamento:instrumento.snapshot,tentativas});
     });
   }
     /** Marca somente IDs efetivamente persistidos; não substitui valores atuais do formulário.

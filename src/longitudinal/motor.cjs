@@ -22,7 +22,7 @@ function serie(sessoes,avaliadoId,protocolo,inicio='',fim='9999-12-31'){
   if(muscular)return sessoesAtivas(sessoes).filter(r=>r.dados.avaliadoId===avaliadoId&&r.dados.data>=inicio&&r.dados.data<=fim)
     .flatMap(r=>(r.dados.muscular??[]).filter(t=>t.tipo===muscular.tipo&&t.lado===muscular.lado).flatMap(t=>{
       const medidas=resumo(t),valor=muscular.metrica==='pico'?medidas.pico:medidas.media;
-      return valor===null?[]:[{id:t.id,sessaoId:r.id,data:r.dados.data,valor,origem:JSON.stringify([t.protocolo,t.unidade,t.lado,t.equipamentoId,t.equipamento.edicao,t.equipamento.rev,t.ajuste,t.posicao,t.dominancia,t.movimento??null,t.grupo??null])}];
+      return valor===null?[]:[{id:t.id,sessaoId:r.id,data:r.dados.data,valor,origem:JSON.stringify([t.protocolo,t.unidade,t.lado,t.equipamentoId??t.id,t.equipamento?.edicao??null,t.equipamento?.rev??null,t.ajuste,t.posicao,t.dominancia,t.movimento??null,t.grupo??null])}];
     })).sort((a,b)=>a.data.localeCompare(b.data)||a.id.localeCompare(b.id));
   if(!TESTES.some(t=>t.id===protocolo))return [];
   return sessoesAtivas(sessoes).filter(r=>r.dados.avaliadoId===avaliadoId&&r.dados.estado==='concluida'&&r.dados.data>=inicio&&r.dados.data<=fim&&typeof r.dados.resultados[protocolo]==='number')

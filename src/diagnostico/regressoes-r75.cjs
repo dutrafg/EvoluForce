@@ -10,7 +10,7 @@ const {sandbox}=require('./sandbox.cjs');
 const backup=require('../backup/arquivo.cjs');
 const {sessao}=require('../sessoes/contrato.cjs');
 const {equipamento}=require('../equipamentos/contrato.cjs');
-const {eh101,suspensao,disponibilidade}=require('../muscular/preensao.cjs');
+const {eh101,suspensao,disponibilidade,tipoCompativel,testePreensao,MANUAL_PRE,MANUAL_INF,leituraProtocolo}=require('../muscular/preensao.cjs');
 /** Cria fixture inteiramente fictícia para os contratos. */
 function amostra(){const [p,q]=sinteticos(2),c={id:novoId(),tipo:'compromisso',rev:1,excluido:false,dados:compromisso({avaliadoId:p.id,data:'2024-02-29',hora:'09:00',titulo:'Fictício'})},m={id:novoId(),tipo:'meta',rev:1,excluido:false,dados:meta({avaliadoId:p.id,indicador:'sft-cadeira-30s-v1',alvo:10,sentido:'maior',arquivada:false})};return {p,q,c,m};}
 /** @param {()=>unknown} fn */
@@ -24,7 +24,9 @@ const rapidos=/** @type {[string,string,string,()=>boolean,string?][]} */([
  ['D-R75-06','Planejamento órfão e campos extras bloqueados','Armazenamento',()=>{const {p,c,m}=amostra();return rejeita(()=>validarRegistros([c]))&&rejeita(()=>validarRegistros([p,{...m,dados:{...m.dados,extra:'x'}}]));}],
  ['D-R75-07','Cópia individual inclui somente planejamento do UUID','Privacidade e backup',()=>{const {p,q,c,m}=amostra(),outro={...c,id:novoId(),dados:{...c.dados,avaliadoId:q.id}},r=dadosDoAvaliado([p,q,c,m,outro],p.id);return r.length===3&&!r.some(x=>x.id===q.id||x.id===outro.id);}],
  ['D-R75-12','EH101: aliases explícitos e modelo divergente recusado','Equipamentos',()=>eh101({tipo:'dinamometro',modelo:'Camry EH-101'})&&eh101({tipo:'dinamometro',modelo:'',nome:'Camry EH101'})&&!eh101({tipo:'dinamometro',modelo:'EH102',nome:'Camry EH101'})],
- ['D-R75-13','Balança sem modelo sinalizada ao usuário','Equipamentos',()=>!suspensao({tipo:'suspensao',modelo:''})&&disponibilidade({tipo:'suspensao',modelo:''}).includes('informe o modelo')&&suspensao({tipo:'suspensao',modelo:'SINTÉTICO'})],
+ ['D-R75-13','Balança sem modelo sinalizada ao usuário','Equipamentos',()=>!suspensao({tipo:'suspensao',modelo:''})&&disponibilidade({tipo:'suspensao',modelo:''}).includes('força inferior manual')&&suspensao({tipo:'suspensao',modelo:'SINTÉTICO'})],
+ ['D-R79-01','Fitmetria e outros dinamômetros disponíveis para registro manual','Equipamentos',()=>{const eq={tipo:'dinamometro',nome:'Fictício Fitmetria',modelo:'Fitmetria',edicao:'A',rev:1};return tipoCompativel(eq,false)&&!eh101(eq)&&!tipoCompativel(eq,true)&&testePreensao({id:novoId(),tipo:'preensao',protocolo:MANUAL_PRE,unidade:'kg',lado:'direito',dominancia:'nao-informada',equipamentoId:novoId(),equipamento:eq,tentativas:[]}).equipamento?.modelo==='Fitmetria';}],
+ ['D-R79-02','Registro manual sem instrumento: identidade nula, zero e decimal','Avaliação muscular',()=>{const t=testePreensao({id:novoId(),tipo:'suspensao',protocolo:MANUAL_INF,unidade:'kg',lado:'direito',dominancia:'nao-informada',equipamentoId:null,equipamento:null,perfil200:false,tentativas:[{id:novoId(),valor:0,interrompida:false}]});return t.equipamentoId===null&&t.equipamento===null&&t.tentativas[0].valor===0&&leituraProtocolo('100,5',MANUAL_PRE)===100.5&&rejeita(()=>leituraProtocolo(-1,MANUAL_INF));}],
  ['D-R75-08','Log técnico remove texto e campos pessoais','Segurança',()=>{const r=validarEventos([{codigo:'ERRO_INTERFACE',data:'2025-01-01T00:00:00.000Z',nome:'fictício'},{codigo:'nome pessoal',data:'2025-01-01T00:00:00.000Z'}]);return r.length===1&&Object.keys(r[0]).length===2;}]
 ]);
 const completos=/** @type {[string,string,string,()=>boolean|Promise<any>,string?][]} */([
