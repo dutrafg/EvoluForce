@@ -1,5 +1,6 @@
 // @ts-check
 'use strict';
+const {temForcaInferiorExperimental}=require('../sessoes/liberacao.cjs');
 const {exigir,idValido,novoId,copiar,objetoDados}=require('../nucleo/contratos.cjs');
 const {validarDataColeta}=require('../nucleo/data-coleta.cjs');
 const cofre=require('../seguranca/cofre.cjs');
@@ -222,7 +223,7 @@ class Repositorio {
    * @param {string|null} avaliadoId */
   listarSessoes(avaliadoId){this.chaveAtiva();return [...this.itens.values()].filter(x=>!x.excluido&&x.tipo==='sessao'&&x.dados.avaliadoId===avaliadoId).map(copiar);}
   /** Projeção leve para contagens e datas; não copia resultados, notas ou medições. */
-  resumoSessoes(){this.chaveAtiva();return [...this.itens.values()].filter(x=>!x.excluido&&x.tipo==='sessao').map(x=>({id:x.id,excluido:false,dados:{avaliadoId:x.dados.avaliadoId,data:x.dados.data,estado:x.dados.estado,revisaoDe:x.dados.revisaoDe}}));}
+  resumoSessoes(){this.chaveAtiva();return [...this.itens.values()].filter(x=>!x.excluido&&x.tipo==='sessao').map(x=>({id:x.id,excluido:false,dados:{avaliadoId:x.dados.avaliadoId,data:x.dados.data,estado:x.dados.estado,revisaoDe:x.dados.revisaoDe,modelo:x.dados.modelo,forcaInferiorExperimental:temForcaInferiorExperimental(x.dados)}}));}
   /** @param {string|null} id */
   obter(id){this.chaveAtiva();const r=id?this.itens.get(id):null;return r&&!r.excluido?copiar(r):null;}
   /** Gera identidade sem colidir nem reutilizar tombstones. */

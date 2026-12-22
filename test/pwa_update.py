@@ -3,6 +3,7 @@ import os, pathlib, tempfile, shutil, threading, http.server, json
 from functools import partial
 from playwright.sync_api import sync_playwright, expect
 root=pathlib.Path(__file__).resolve().parents[1]
+base=os.environ.get("EF_PWA_BASE")
 class Servidor(http.server.SimpleHTTPRequestHandler):
     def log_message(self,*args): pass
     def end_headers(self):
@@ -10,7 +11,7 @@ class Servidor(http.server.SimpleHTTPRequestHandler):
         super().end_headers()
 with tempfile.TemporaryDirectory() as d:
     dest=pathlib.Path(d)
-    shutil.copytree(root/"dist",dest,dirs_exist_ok=True)
+    shutil.copytree(pathlib.Path(base) if base else root/"dist",dest,dirs_exist_ok=True)
     servidor=http.server.ThreadingHTTPServer(("127.0.0.1",0),partial(Servidor,directory=d))
     threading.Thread(target=servidor.serve_forever,daemon=True).start()
     url=f"http://127.0.0.1:{servidor.server_address[1]}/"
@@ -30,11 +31,15 @@ with tempfile.TemporaryDirectory() as d:
         page.reload()
         expect(page.get_by_role("heading",name="Início",exact=True)).to_be_visible()
         page.wait_for_function("navigator.serviceWorker.controller !== null")
-        sw=dest/"sw.js"
-        s=sw.read_text()
-        import re
-        sw.write_text(re.sub(r"evoluforce-2-[0-9a-f]{16}","evoluforce-2-update-sintetico",s,count=1))
-        (dest/"app.js").write_text((dest/"app.js").read_text()+"\n/* atualização testada */\n")
+        if base:
+            expect(page.locator(".versao-app")).to_have_text("beta.2-r77")
+            shutil.copytree(root/"dist",dest,dirs_exist_ok=True)
+        else:
+            sw=dest/"sw.js"
+            s=sw.read_text()
+            import re
+            sw.write_text(re.sub(r"evoluforce-2-[0-9a-f]{16}","evoluforce-2-update-sintetico",s,count=1))
+            (dest/"app.js").write_text((dest/"app.js").read_text()+"\n/* atualização testada */\n")
         page.evaluate("async()=>{const r=await navigator.serviceWorker.getRegistration();await r.update();}")
         page.wait_for_function("async()=>Boolean((await navigator.serviceWorker.getRegistration()).waiting)",timeout=20000)
         expect(page.get_by_role("heading",name="Início",exact=True)).to_be_visible()
@@ -45,6 +50,7 @@ with tempfile.TemporaryDirectory() as d:
         expect(page.get_by_role("heading",name="Início",exact=True)).to_be_visible()
         page.get_by_role("button",name="Avaliados",exact=True).click()
         expect(page.get_by_text("Persistência atualização",exact=True)).to_be_visible()
+        if base: expect(page.locator(".versao-app")).to_have_text("beta.2-r78")
         print(json.dumps({"estado":"PASS","nome":"atualização aguardou ação explícita e preservou cadastro"},ensure_ascii=False))
         browser.close()
     servidor.shutdown()

@@ -70,15 +70,25 @@ with sync_playwright() as p:
     # HOM04: 25 ciclos repetidos de navegação em Ajustes + medição CDP de nós DOM e heap JS
     cdp = context.new_cdp_session(page)
     cdp.send("Performance.enable")
-    m_ini = {m["name"]: m["value"] for m in cdp.send("Performance.getMetrics")["metrics"]}
+    # Mesma tela, resolução, GC e espera nas duas amostras: evita medir
+    # listeners temporários do painel Ajustes ou do próprio axe na linha de base.
     page.set_viewport_size({"width": 1280, "height": 800})
+    page.locator(".menu-superior").get_by_role("button", name="Início", exact=True).click()
+    for _ in range(3):
+        page.locator(".menu-superior").get_by_role("button", name="Ajustes", exact=True).click()
+        page.locator(".menu-superior").get_by_role("button", name="Início", exact=True).click()
+    def medir():
+        page.wait_for_timeout(250)
+        cdp.send("HeapProfiler.collectGarbage")
+        return {m["name"]:m["value"] for m in cdp.send("Performance.getMetrics")["metrics"]}
+    m_ini = medir()
     for _ in range(25):
         page.locator(".menu-superior").get_by_role("button", name="Ajustes", exact=True).click()
         page.locator(".menu-superior").get_by_role("button", name="Início", exact=True).click()
-    cdp.send("HeapProfiler.collectGarbage")
-    m_fim = {m["name"]: m["value"] for m in cdp.send("Performance.getMetrics")["metrics"]}
+    m_fim = medir()
     # Verifica que não há crescimento descontrolado de EventListeners nem JSHeapUsedSize
     delta_listeners = int(m_fim.get("JSEventListeners", 0) - m_ini.get("JSEventListeners", 0))
+    assert m_fim["JSHeapUsedSize"]-m_ini["JSHeapUsedSize"] < 5*1024*1024, "Crescimento de heap acima de 5 MiB após GC simétrico"
     assert delta_listeners <= 20, f"Possível vazamento de listeners após 25 ciclos: delta={delta_listeners}"
     ok(f"Estabilidade após 25 ciclos de navegação (delta listeners={delta_listeners}, heapFim={int(m_fim.get('JSHeapUsedSize',0))})")
 

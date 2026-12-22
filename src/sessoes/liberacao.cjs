@@ -11,4 +11,15 @@ function motivoBloqueioConclusao(modelo,incluiSuspensao){
 function avisoCientificoConclusao(modelo,incluiSuspensao){
   return modelo==='completa'||incluiSuspensao?'Força inferior: leitura experimental do visor. Instrumento e método não validados; sem classificação normativa.':'';
 }
-module.exports={motivoBloqueioConclusao,avisoCientificoConclusao};
+/** Identifica a presença de força inferior no registro sem mudar seu estado administrativo.
+ * Não confunde uma avaliação funcional ou de preensão com o teste experimental.
+ * @param {{muscular?:{tipo:string}[]}|null|undefined} dados */
+function temForcaInferiorExperimental(dados){return Boolean(dados?.muscular?.some(t=>t.tipo==='suspensao'));}
+
+/** Indica se a série longitudinal pertence à família de leituras não validadas.
+ * @param {string|undefined} id */
+function indicadorExperimental(id){return /^suspensao-(direito|esquerdo|bilateral)-(pico|media)-v1$/.test(id||'');}
+
+const ROTULO_EXPERIMENTAL='Força inferior experimental';
+const AVISO_EXPERIMENTAL='Força inferior experimental: leitura do visor. Instrumento e método não validados; sem classificação normativa.';
+module.exports={motivoBloqueioConclusao,avisoCientificoConclusao,temForcaInferiorExperimental,indicadorExperimental,ROTULO_EXPERIMENTAL,AVISO_EXPERIMENTAL};

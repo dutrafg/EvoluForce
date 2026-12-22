@@ -2,6 +2,7 @@
 'use strict';
 const {dataBr,rotuloPeriodo}=require('../nucleo/usabilidade.cjs');
 const {lerSerie,medida,resumoRecente,resumoAcumulado}=require('../longitudinal/leitura.cjs');
+const {indicadorExperimental,AVISO_EXPERIMENTAL}=require('../sessoes/liberacao.cjs');
 const {gerar}=require('./render-pdf.cjs');
 const LIMITE_LINHAS_PDF=10000;
 /** @typedef {{id?:string,nome:string,unidade:string,pontos:Parameters<typeof lerSerie>[0],semMedida:number,total:number}} IndicadorPeriodo */
@@ -19,6 +20,7 @@ function planoPeriodo(nome,inicio,fim,blocos,executivo,profissional,identidade){
     const r=lerSerie(b.pontos),f=(/** @type {number|null} */ v)=>medida(v,b.unidade);
     const linhas=['n: '+r.geral.n,'Comparação mais recente: '+resumoRecente(r,b.unidade),'Evolução acumulada: '+resumoAcumulado(r,b.unidade),
       'Cobertura: '+b.semMedida+' de '+b.total+' avaliações vigentes sem este indicador.'];
+    if(indicadorExperimental(b.id))linhas.unshift(AVISO_EXPERIMENTAL);
     if(b.pontos.length&&!r.geral.comparavel)linhas.push('Métodos incompatíveis no período: sem gráfico e sem agregação conjunta.');
     if(r.geral.comparavel){
       linhas.push('Mediana: '+f(r.geral.mediana));

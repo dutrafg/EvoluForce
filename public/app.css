@@ -226,3 +226,6 @@ dialog.modal-caixa::backdrop{background:rgba(13,28,23,.58)}
 [data-agenda=cancelada]{color:var(--muted)}
 .agenda-controles{justify-content:space-between}
 @media(max-width:480px){.acoes-cabecalho{justify-content:flex-start;width:100%}.acoes-cabecalho .botao{flex:1;padding-inline:var(--s2)}.calendario-dia{min-height:44px}.agenda-controles .botao{font-size:.8rem;padding-inline:var(--s2)}}
+
+/* R78: ressalva experimental visível e legível em temas claro e escuro. */
+.aviso-experimental{display:block;color:var(--texto);border-inline-start:3px solid var(--alerta);padding:var(--s1) var(--s2);background:var(--fundo);font-size:var(--fs);font-weight:600;overflow-wrap:anywhere}

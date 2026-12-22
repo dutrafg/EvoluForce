@@ -1,4 +1,4 @@
-# EvoluForce 2.0 — beta.2-r77
+# EvoluForce 2.0 — beta.2-r78
 
 Reconstrução independente, evolução incremental da alpha.1. Estado: candidata técnica para inspeção com dados fictícios. **NO-GO para produção** até as validações científicas, de dispositivo e profissional.
 
@@ -26,12 +26,16 @@ Abra http://localhost:8080; use apenas dados sintéticos. O build gera a PWA em 
 - npm run test:stress: IndexedDB nativo cifrado, 100/1.000/10.000/50.000 registros, merge, transações.
 - npm run test:pwa: atualização controlada, preservação do cadastro.
 - npm audit: dependências de desenvolvimento.
-- Evidências atuais: evidencias/beta2-r77. Gerações anteriores preservadas.
+- Evidências atuais: evidencias/beta2-r78 e evidencias/beta2-r78-local (candidata). Gerações anteriores preservadas.
 - Para os testes Python, instale Playwright compatível e seu Chromium. Em Linux, a dependência de desenvolvimento @sparticuz/chromium fornece um binário isolado; para utilizá-lo, exporte CHROMIUM_PATH com a saída de `node -e 'import("@sparticuz/chromium").then(m=>m.default.executablePath()).then(console.log)'`. Não integre esse binário no pacote PWA.
 
 ## Entrada direta (beta.2-r21)
 
 O aplicativo abre sem senha. Se já existir um cofre com senha, a senha anterior será solicitada uma única vez para migração autenticada. Backups externos continuam cifrados com senha própria. A chave AES local não exportável é guardada no mesmo perfil do navegador; a entrada direta não protege contra terceiros com acesso a esse perfil. Proteja o dispositivo com bloqueio de tela. Consulte [R21](docs/BETA2-R21.md).
+
+## Revisão beta.2-r78
+
+Congelamento de funcionalidades: correções de sinalização experimental e ordem das dependências de CI; nenhuma classificação nova. Ver [R78](docs/BETA2-R78-LOCAL.md) e [homologação externa](docs/HOMOLOGACAO-EXTERNA-R78.md).
 
 ## Revisão beta.2-r77
 
@@ -80,9 +84,9 @@ Cinco destinos: Início, Avaliados, Resultados, Relatórios e Ajustes. O HTML de
 - A revisão cria sessão independente ligada à anterior; sessões superadas, anuladas e descartadas não entram na evolução. Descartar revisão preserva a anterior ativa e permite nova revisão. Backups da alpha.6 com descarte exigem alpha.6 ou posterior; beta.1 retém novas edições de equipamento e referências SFT opcionais, use leitor beta.1.
 - Rascunhos válidos são persistidos automaticamente após pausa na edição ou ação explícita de salvar; alterações ainda não salvas recebem aviso antes de sair. Nenhuma garantia contra encerramento abrupto antes de salvar.
 - A segurança não protege contra dispositivo comprometido, perda da senha ou limpeza integral do navegador.
-- CI remoto configurado; aguarda confirmação após integração da r30 na main. Auditoria profissional e científica pendentes.
+- CI da R77 falhou por falta do pdftotext no teste muscular; a R78 local instala a dependência antes das suítes. CI remoto da R78 deve ser conferido após a publicação autorizada. Auditoria profissional e científica pendentes.
 
-Somente um HTML de inspeção final r30 foi gerado fora do pacote. Consulte docs/RELATORIO-BETA.1-r16-r30.md para evidências e bloqueios.
+O HTML de inspeção é distribuído separadamente do build PWA; consulte a documentação da revisão atual. Não faça downgrade para uma versão que não aceita avaliações de força inferior concluídas (antes da R77).
 
 ## Central de diagnóstico r30
 

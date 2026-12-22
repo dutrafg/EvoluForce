@@ -10,6 +10,7 @@ const {resumo}=require('../muscular/preensao.cjs');
 const {compararLados,linhasBilaterais}=require('../muscular/bilateral.cjs');
 const {linhasSft}=require('../funcional/sft-normas.cjs');
 const {analisar}=require('../longitudinal/motor.cjs');
+const {temForcaInferiorExperimental,AVISO_EXPERIMENTAL}=require('../sessoes/liberacao.cjs');
 const {gerar}=require('./render-pdf.cjs');
 /** Compõe conteúdo do relatório diretamente da sessão e pessoa.
  * @param {{id?:string,dados:ReturnType<typeof import("../avaliados/cadastro.cjs").cadastro>}} pessoa @param {{id:string,dados:ReturnType<typeof import("../sessoes/contrato.cjs").sessao>}} sessao @param {boolean} executivo @param {string} profissional @param {boolean} [superada] */
@@ -18,6 +19,7 @@ function linhasRelatorio(pessoa,sessao,executivo,profissional='',superada=false)
   // Impede a composição de um PDF com identificação de outra pessoa.
   exigir(pessoa.id===undefined||pessoa.id===s.avaliadoId,'VINCULO','O avaliado não corresponde à sessão.');
   const linhas=['EVOLUFORCE 2.0 | Relatório '+(executivo?'executivo':'completo'),'', 'Avaliado: '+p.nome,'Data: '+dataBr(s.data)+' | Idade: '+(p.nascimento?idadeEm(p.nascimento,s.data)+' anos':'Não informada'),'Profissional: '+(profissional||'Não informado'),'Estado: '+(superada?'superada — registro histórico, não vigente':s.data>hojeCivil()?'data futura — registro legado, fora da evolução':({concluida:'Concluída',rascunho:'Rascunho',anulada:'Anulada',descartada:'Descartada'}[/** @type {'concluida'|'rascunho'|'anulada'|'descartada'} */(s.estado)]||s.estado)),'Identificação do avaliado: '+s.avaliadoId,'Nascimento: '+dataBr(p.nascimento),'Tipo de avaliação: '+({funcional:'Funcional',combinada:'Combinada (Preensão + Funcional)',muscular:'Muscular',observacional:'Observacional',completa:'Completa'}[/** @type {'funcional'|'combinada'|'muscular'|'observacional'|'completa'} */(s.modelo)]||'Avaliação'),''];
+  if(temForcaInferiorExperimental(s))linhas.push('Ressalva: '+AVISO_EXPERIMENTAL);
   for(const t of (s.modelo==='muscular'||s.modelo==='observacional'?[]:TESTES)){
     const v=s.resultados[t.id];
     if(executivo&&(v===null||v===undefined))continue;
@@ -58,7 +60,7 @@ function gerarPdf(linhas,grafico,perfil){
   const periodo=linhas[0]==='Relatório de evolução e estatística';
   const nome=linhas.find(l=>l.startsWith('Avaliado: '))?.slice(10)||'';
   const profissional=linhas.find(l=>l.startsWith('Profissional: '))?.slice(14)||'';
-  const identificacao=linhas.filter(l=>/^(Data: |Estado: |Nascimento: |Tipo de avaliação: |Indicador: |Período: )/.test(l));
+  const identificacao=linhas.filter(l=>/^(Data: |Estado: |Nascimento: |Tipo de avaliação: |Ressalva: |Indicador: |Período: )/.test(l));
   const tipo=linhas.find(l=>l.startsWith('Tipo de avaliação: '))?.slice(19).toLowerCase()||'física';
   const titulo=sessao?('Relatório de avaliação '+tipo+(linhas[0].endsWith('executivo')?' — Executivo':' — Técnico')):periodo?'Relatório de evolução e estatística':'Relatório EvoluForce';
   if(identificacao.length)secoes.push({titulo:'Identificação da avaliação',linhas:identificacao});
@@ -77,7 +79,7 @@ function gerarPdf(linhas,grafico,perfil){
     if(resultados.length)secoes.push({titulo:'Histórico de resultados',linhas:[],tabela:{cabecalho:['Data','Resultado'],pesos:[.45,.55],linhas:resultados}});
   }else if(sessao){
     for(const l of linhas.slice(1)){
-      if(!l||/^(Avaliado: |Data: |Nascimento: |Tipo de avaliação: |Profissional: |Estado: |Identificação do avaliado: |Sessão: )/.test(l)) continue;
+      if(!l||/^(Avaliado: |Data: |Nascimento: |Tipo de avaliação: |Ressalva: |Profissional: |Estado: |Identificação do avaliado: |Sessão: )/.test(l)) continue;
       const teste=TESTES.find(t=>l.startsWith(t.nome+': '));
       if(teste){if(secao!=='Resultados funcionais'){fechar();secao='Resultados funcionais';}tabela.push([teste.nome,l.slice(teste.nome.length+2)]);continue;}
       if(l.startsWith('Protocolo: ')&&tabela.length){tabela[tabela.length-1][0]+='\n'+l;continue;}

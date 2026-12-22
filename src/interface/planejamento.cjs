@@ -3,6 +3,7 @@
 const {estadoApp,hoje}=require('./contexto.cjs');
 const {el,card,botao,campo,seletor,formulario,vazio,avisar,mensagem,paginado,confirmarAcao}=require('./componentes.cjs');
 const {dataBr}=require('../nucleo/usabilidade.cjs');
+const {indicadorExperimental,AVISO_EXPERIMENTAL}=require('../sessoes/liberacao.cjs');
 const {compromisso,meta,recorrencia,situacao,somarDias,progresso,indicadores}=require('../planejamento/contrato.cjs');
 const {serie}=require('../longitudinal/motor.cjs');
 /** Persiste ações de planejamento com o mesmo repositório cifrado das avaliações. @param {any[]} mudancas */
@@ -59,7 +60,7 @@ function metas(){
   }
   return el('div',{class:'pilha'},card('Metas individuais',vazio('Objetivos definidos pelo profissional, sem prescrição ou classificação automática.'),botao('Nova meta',()=>ativos.length?editar():avisar('Cadastre um avaliado ativo primeiro.',true),'primario')),editor,lista.length?paginado(lista,r=>{
     const d=r.dados,t=indicadores.find(t=>t.id===d.indicador),p=progresso(d,serie(repo.listarSessoes(d.avaliadoId),d.avaliadoId,d.indicador));
-    return card(nomes.get(d.avaliadoId)||'Avaliado',el('p',{},t?.nome+' · alvo '+d.alvo+' '+t?.unidade),vazio((d.arquivada?'Arquivada':p.estado)+' · '+(p.valor===null?'Sem medição comparável':'Última medição: '+p.valor+' '+t?.unidade)+(d.ate?' · prazo '+dataBr(d.ate):'')),el('div',{class:'linha'},botao('Editar meta',()=>editar(r)),botao(d.arquivada?'Reativar meta':'Arquivar meta',async()=>{if(estadoApp.coletaAlterada){avisar('Feche o formulário primeiro.',true);return;}try{await gravar([{...r,dados:meta({...d,arquivada:!d.arquivada})}]);}catch(e){avisar(mensagem(e),true);}})));
+    return card(nomes.get(d.avaliadoId)||'Avaliado',el('p',{},t?.nome+' · alvo '+d.alvo+' '+t?.unidade),indicadorExperimental(d.indicador)?el('p',{class:'aviso-experimental'},AVISO_EXPERIMENTAL):null,vazio((d.arquivada?'Arquivada':p.estado)+' · '+(p.valor===null?'Sem medição comparável':'Última medição: '+p.valor+' '+t?.unidade)+(d.ate?' · prazo '+dataBr(d.ate):'')),el('div',{class:'linha'},botao('Editar meta',()=>editar(r)),botao(d.arquivada?'Reativar meta':'Arquivar meta',async()=>{if(estadoApp.coletaAlterada){avisar('Feche o formulário primeiro.',true);return;}try{await gravar([{...r,dados:meta({...d,arquivada:!d.arquivada})}]);}catch(e){avisar(mensagem(e),true);}})));
   },15,'grade'):vazio('Nenhuma meta cadastrada.'));
 }
 /** Retorna pendências dos próximos sete dias, sem registrar notificações sensíveis no dispositivo. */

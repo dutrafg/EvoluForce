@@ -159,6 +159,7 @@ module.exports={BANCO,ESQUEMA,abrirBanco,ler,lerMeta,chavesSnapshots,lerSnapshot
 "armazenamento/repositorio.cjs":function(module,exports,require){
 // @ts-check
 'use strict';
+const {temForcaInferiorExperimental}=require("sessoes/liberacao.cjs");
 const {exigir,idValido,novoId,copiar,objetoDados}=require("nucleo/contratos.cjs");
 const {validarDataColeta}=require("nucleo/data-coleta.cjs");
 const cofre=require("seguranca/cofre.cjs");
@@ -381,7 +382,7 @@ class Repositorio {
    * @param {string|null} avaliadoId */
   listarSessoes(avaliadoId){this.chaveAtiva();return [...this.itens.values()].filter(x=>!x.excluido&&x.tipo==='sessao'&&x.dados.avaliadoId===avaliadoId).map(copiar);}
   /** Projeção leve para contagens e datas; não copia resultados, notas ou medições. */
-  resumoSessoes(){this.chaveAtiva();return [...this.itens.values()].filter(x=>!x.excluido&&x.tipo==='sessao').map(x=>({id:x.id,excluido:false,dados:{avaliadoId:x.dados.avaliadoId,data:x.dados.data,estado:x.dados.estado,revisaoDe:x.dados.revisaoDe}}));}
+  resumoSessoes(){this.chaveAtiva();return [...this.itens.values()].filter(x=>!x.excluido&&x.tipo==='sessao').map(x=>({id:x.id,excluido:false,dados:{avaliadoId:x.dados.avaliadoId,data:x.dados.data,estado:x.dados.estado,revisaoDe:x.dados.revisaoDe,modelo:x.dados.modelo,forcaInferiorExperimental:temForcaInferiorExperimental(x.dados)}}));}
   /** @param {string|null} id */
   obter(id){this.chaveAtiva();const r=id?this.itens.get(id):null;return r&&!r.excluido?copiar(r):null;}
   /** Gera identidade sem colidir nem reutilizar tombstones. */
@@ -542,7 +543,11 @@ function resumirPerfil(sessoes,avaliadoId){
     .sort((a,b)=>b.dados.data.localeCompare(a.dados.data)||a.id.localeCompare(b.id));
   const rascunhos=historico.filter(s=>s.dados.estado==='rascunho');
   const concluidas=sessoesAtivas(historico);
-  return {historico,rascunhos,ultima:concluidas[0]||null};
+  const ultima=concluidas[0]||null;
+  // UUID não representa hora da coleta. Preserva a data mais recente sem
+  // afirmar qual foi a última das sessões concluídas no mesmo dia.
+  const naUltimaData=ultima?concluidas.filter(s=>s.dados.data===ultima.dados.data):[];
+  return {historico,rascunhos,ultima,naUltimaData};
 }
 
 /** Mantém o nome apresentado dos tipos de avaliação em uma única tabela. @param {string} tipo */
@@ -1834,6 +1839,7 @@ const {cadastro}=require("avaliados/cadastro.cjs");
 const {resumirPerfil,rotuloModelo}=require("avaliados/resumo-perfil.cjs");
 
 const {superadas,sessoesAtivas}=require("longitudinal/motor.cjs");
+const {temForcaInferiorExperimental,ROTULO_EXPERIMENTAL,AVISO_EXPERIMENTAL}=require("sessoes/liberacao.cjs");
 const {TESTES}=require("funcional/protocolos.cjs");
 const {idadeEm}=require("nucleo/contratos.cjs");
 
@@ -1846,9 +1852,13 @@ const backup=require("backup/arquivo.cjs");
 /** Listagem com pesquisa local e acesso ao perfil. */
 function avaliados(){
   const lista=el('div',{class:'pilha'}),pessoas=estadoApp.repositorio.listar('avaliado'),sessoes=estadoApp.repositorio.resumoSessoes();
-  const ultimas=new Map(),rascunhos=new Set();
+  const ultimas=new Map(),rascunhos=new Set(),experimentais=new Set();
   for(const s of sessoes)if(s.dados.estado==='rascunho')rascunhos.add(s.dados.avaliadoId);
-  for(const s of sessoesAtivas(sessoes)){if(s.dados.estado==='concluida'&&s.dados.data>(ultimas.get(s.dados.avaliadoId)||''))ultimas.set(s.dados.avaliadoId,s.dados.data);}
+  for(const s of sessoesAtivas(sessoes)){
+    const id=s.dados.avaliadoId,anterior=ultimas.get(id)||'';
+    if(s.dados.data>anterior){ultimas.set(id,s.dados.data);experimentais.delete(id);}
+    if(s.dados.data===ultimas.get(id)&&s.dados.forcaInferiorExperimental)experimentais.add(id);
+  }
   const busca=el('input',{placeholder:'Buscar pelo nome',type:'search'}),filtro=seletor('filtro-cadastro','Exibir','todos',[['todos','Todos'],['ativos','Ativos'],['arquivados','Arquivados'],['rascunhos','Com rascunho']]),ordem=seletor('ordem-cadastro','Ordenar por','nome',[['nome','Nome'],['recente','Última avaliação']]);
   const vista=seletor('vista-cadastro','Visualização','cartoes',[['cartoes','Cartões'],['compacta','Lista compacta']]);
   /** Filtra registros por UUID e estado; ordena sem alterar a coleção original. */
@@ -1856,7 +1866,7 @@ function avaliados(){
     const termo=normalizarBusca(busca.value),tipo=filtro.querySelector('select')?.value,ordenar=ordem.querySelector('select')?.value;
     const encontrados=pessoas.filter(p=>normalizarBusca(p.dados.nome).includes(termo)&&(tipo==='todos'||(tipo==='ativos'&&!p.dados.arquivado)||(tipo==='arquivados'&&p.dados.arquivado)||(tipo==='rascunhos'&&rascunhos.has(p.id)))).sort((a,b)=>(ordenar==='recente'?String(ultimas.get(b.id)||'').localeCompare(String(ultimas.get(a.id)||'')):0)||a.dados.nome.localeCompare(b.dados.nome,'pt-BR')||a.id.localeCompare(b.id));
     const compacto=vista.querySelector('select')?.value==='compacta';
-    lista.replaceChildren(encontrados.length?paginado(encontrados,p=>compacto?el('div',{class:'linha linha-registro'},el('div',{class:'texto-registro'},el('strong',{},p.dados.nome),vazio(dataBr(p.dados.nascimento)+' · ID '+p.id.slice(-8)),ultimas.has(p.id)?vazio('Última avaliação: '+dataBr(ultimas.get(p.id))):null),selo(p.dados.arquivado?'arquivado':'ativo'),rascunhos.has(p.id)?selo('rascunho'):null,botao('Abrir perfil',()=>{estadoApp.pessoaId=p.id;ir('perfil');})):card(p.dados.nome,el('div',{class:'linha'},vazio(dataBr(p.dados.nascimento)+' · ID '+p.id.slice(-8)),selo(p.dados.arquivado?'arquivado':'ativo')),rascunhos.has(p.id)?selo('rascunho'):null,ultimas.has(p.id)?vazio('Última avaliação: '+dataBr(ultimas.get(p.id))):null,botao('Abrir perfil',()=>{estadoApp.pessoaId=p.id;ir('perfil');})),30,compacto?'pilha':'grade'):vazio('Nenhum avaliado encontrado.'));
+    lista.replaceChildren(encontrados.length?paginado(encontrados,p=>compacto?el('div',{class:'linha linha-registro'},el('div',{class:'texto-registro'},el('strong',{},p.dados.nome),vazio(dataBr(p.dados.nascimento)+' · ID '+p.id.slice(-8)),ultimas.has(p.id)?vazio('Última avaliação: '+dataBr(ultimas.get(p.id))+(experimentais.has(p.id)?' · contém registro de força inferior experimental nessa data':'')):null),selo(p.dados.arquivado?'arquivado':'ativo'),rascunhos.has(p.id)?selo('rascunho'):null,botao('Abrir perfil',()=>{estadoApp.pessoaId=p.id;ir('perfil');})):card(p.dados.nome,el('div',{class:'linha'},vazio(dataBr(p.dados.nascimento)+' · ID '+p.id.slice(-8)),selo(p.dados.arquivado?'arquivado':'ativo')),rascunhos.has(p.id)?selo('rascunho'):null,ultimas.has(p.id)?vazio('Última avaliação: '+dataBr(ultimas.get(p.id))+(experimentais.has(p.id)?' · contém registro de força inferior experimental nessa data':'')):null,botao('Abrir perfil',()=>{estadoApp.pessoaId=p.id;ir('perfil');})),30,compacto?'pilha':'grade'):vazio('Nenhum avaliado encontrado.'));
   }
   busca.addEventListener('input',filtrar);filtro.addEventListener('change',filtrar);ordem.addEventListener('change',filtrar);vista.addEventListener('change',filtrar);filtrar();
   return el('div',{class:'pilha'},el('div',{class:'linha'},botao('Cadastrar avaliado',()=>editarPessoa(null),'primario')),card('Localizar cadastro',el('label',{class:'campo'},'Buscar avaliado',busca),el('div',{class:'formgrade'},filtro,ordem,vista)),lista);
@@ -1904,18 +1914,18 @@ function editarPessoa(registro,iniciar=false){
 /** Histórico individual vinculado exclusivamente ao UUID. */
 function perfil(){
   const p=estadoApp.repositorio.obter(estadoApp.pessoaId);if(!p)return vazio('Avaliado não encontrado.');
-  const {historico:sessoes,rascunhos,ultima}=resumirPerfil(estadoApp.repositorio.listarSessoes(p.id),p.id);
+  const {historico:sessoes,rascunhos,ultima,naUltimaData}=resumirPerfil(estadoApp.repositorio.listarSessoes(p.id),p.id);
   const anteriores=superadas(sessoes),rascunho=rascunhos[0];
   const temPlanejamento=['compromisso','meta'].some(tipo=>estadoApp.repositorio.listar(tipo).some(r=>r.dados.avaliadoId===p.id));
   const abrirNova=()=>{estadoApp.pessoaId=p.id;editarSessao(null);};
   const idade=p.dados.provisorio?'Nascimento não informado':p.dados.nascimento>hoje()?'Nascimento posterior à data atual':idadeEm(p.dados.nascimento,hoje())+' anos';
   const primeiraAcao=rascunho?botao('Retomar rascunho',()=>editarSessao(rascunho.id),'primario'):!p.dados.arquivado?botao('Nova avaliação',abrirNova,'primario'):null;
   // Exibe até três medições da sessão vigente, sem misturar avaliações.
-  const ultimasMedidas=ultima?TESTES.filter(t=>typeof ultima.dados.resultados[t.id]==='number').slice(0,3):[];
+  const ultimasMedidas=ultima&&naUltimaData.length===1?TESTES.filter(t=>typeof ultima.dados.resultados[t.id]==='number').slice(0,3):[];
   const painelPerfil=card(p.dados.nome,
     el('div',{class:'linha'},el('p',{class:'muted'},dataBr(p.dados.nascimento)+' · '+idade+' · ID '+p.id.slice(-8)),p.dados.provisorio?selo('provisorio'):null,p.dados.arquivado?selo('arquivado'):null),
     el('dl',{class:'perfil-resumo'},
-      el('div',{},el('dt',{},'Última avaliação válida'),el('dd',{},ultima?dataBr(ultima.dados.data)+' · '+rotuloModelo(ultima.dados.modelo):'Ainda não realizada')),
+      el('div',{},el('dt',{},'Última avaliação concluída'),el('dd',{},ultima?dataBr(ultima.dados.data)+' · '+(naUltimaData.length===1?rotuloModelo(ultima.dados.modelo):naUltimaData.length+' avaliações nesta data'):'Ainda não realizada'),naUltimaData.some(s=>temForcaInferiorExperimental(s.dados))?el('small',{class:'aviso-experimental'},naUltimaData.length===1?AVISO_EXPERIMENTAL:'Há registro de força inferior nesta data. '+AVISO_EXPERIMENTAL):null),
       el('div',{},el('dt',{},'Rascunho em andamento'),el('dd',{},rascunho?dataBr(rascunho.dados.data)+' · '+rotuloModelo(rascunho.dados.modelo):'Nenhum rascunho'),rascunhos.length>1?el('small',{class:'muted'},rascunhos.length+' rascunhos no histórico'):null)),
     ultimasMedidas.length&&ultima?el('details',{},el('summary',{},'Medições da última avaliação'),...ultimasMedidas.map(t=>vazio(t.nome+': '+ultima.dados.resultados[t.id]+' '+t.unidade))):null,
     el('div',{class:'linha perfil-acoes'},primeiraAcao,p.dados.provisorio?botao('Salvar como avaliado',()=>editarPessoa(p),'primario'):null,rascunho&&!p.dados.arquivado?botao('Nova avaliação',abrirNova):null,!p.dados.arquivado?botao('Agendar reavaliação',()=>ir('agenda')):null,botao('Metas individuais',()=>ir('metas')),botao('Ver evolução',()=>{estadoApp.pessoaId=p.id;ir('resultados');}),botao('Gerar relatórios PDF',()=>{estadoApp.pessoaId=p.id;ir('relatorios');})),
@@ -1934,7 +1944,7 @@ function perfil(){
     const modelo=filtroModelo.querySelector('select')?.value,estado=filtroEstado.querySelector('select')?.value;
     const filtradas=sessoes.filter(s=>(modelo==='todos'||s.dados.modelo===modelo)&&(estado==='todos'||situacao(s)===estado));
     listaHistorico.replaceChildren(filtradas.length?paginado(filtradas,s=>el('div',{class:'linha linha-registro'},
-      el('strong',{},dataBr(s.dados.data)),el('span',{class:'tag'},rotuloModelo(s.dados.modelo)),selo(situacao(s)),situacao(s)==='data-futura'?vazio('Data futura: fora da evolução até correção ou chegada da data.'):null,
+      el('strong',{},dataBr(s.dados.data)),el('span',{class:'tag'},rotuloModelo(s.dados.modelo)),selo(situacao(s)),temForcaInferiorExperimental(s.dados)?el('span',{class:'aviso-experimental'},ROTULO_EXPERIMENTAL):null,situacao(s)==='data-futura'?vazio('Data futura: fora da evolução até correção ou chegada da data.'):null,
       botao(s.dados.estado==='rascunho'?'Retomar':'Visualizar',()=>editarSessao(s.id)),
       s.dados.estado==='concluida'&&botao(situacao(s)!=='concluida'?'PDF histórico':'PDF',()=>baixar(gerarPdf(linhasRelatorio(p,s,false,profissional(),anteriores.has(s.id)),undefined,profissionalPdf()),'application/pdf','avaliacao.pdf'))),20):vazio('Nenhuma avaliação para os filtros selecionados.'));
   }
@@ -2687,6 +2697,7 @@ const {normalizarBusca,dataBr}=require("nucleo/usabilidade.cjs");
 const {ir}=require("interface/shell.cjs");
 const {sessoesAtivas}=require("longitudinal/motor.cjs");
 
+const {ROTULO_EXPERIMENTAL}=require("sessoes/liberacao.cjs");
 const {rotuloModelo}=require("avaliados/resumo-perfil.cjs");
 const {editarSessao}=require("interface/coleta.cjs");
 const {pendenciasAgenda}=require("interface/planejamento.cjs");
@@ -2708,15 +2719,23 @@ function inicio(){
     botao('Dispensar',()=>{try{localStorage.setItem(prefixoPreferencias+'dispensar-inicio','sim');}catch{}primeiros?.remove();})):null;
   let ultimo='';try{ultimo=localStorage.getItem(prefixoPreferencias+'ultima-exportacao-backup')||'';}catch{}
   const lembrete=pessoas.length&&(!ultimo||Date.now()-Date.parse(ultimo)>7*86400000)?card('Cópia de segurança',vazio(ultimo?'Última exportação iniciada há mais de 7 dias. Confira se o arquivo está guardado.':'Ainda não há exportação de backup registrada neste navegador.'),botao('Exportar backup',()=>{estadoApp.ajustesGrupo='dados';ir('ajustes');})):null;
-  const pendencias=pendenciasAgenda(),concluidas=sessoesAtivas(sessoes),numero=el('p',{class:'num'},concluidas.length),periodo=el('select',{'aria-label':'Período das avaliações concluídas'},...['Todos','7','30','90'].map(x=>el('option',{value:x},x==='Todos'?'Todo o histórico':x+' dias')));
-  periodo.addEventListener('change',()=>{numero.textContent=String(periodo.value==='Todos'?concluidas.length:concluidas.filter(s=>s.dados.data>=somarDias(hoje(),1-Number(periodo.value))).length);});
+  const pendencias=pendenciasAgenda(),concluidas=sessoesAtivas(sessoes),numero=el('p',{class:'num'},concluidas.length),contagemExperimental=vazio(''),periodo=el('select',{'aria-label':'Período das avaliações concluídas'},...['Todos','7','30','90'].map(x=>el('option',{value:x},x==='Todos'?'Todo o histórico':x+' dias')));
+  /** Mantém o total administrativo e informa o subconjunto experimental no mesmo recorte. */
+  function atualizarContagem(){
+    const recorte=periodo.value==='Todos'?concluidas:concluidas.filter(s=>s.dados.data>=somarDias(hoje(),1-Number(periodo.value)));
+    numero.textContent=String(recorte.length);
+    const n=recorte.filter(s=>s.dados.forcaInferiorExperimental).length;
+    contagemExperimental.textContent=n?n+' com força inferior experimental':'';
+    contagemExperimental.hidden=!n;
+  }
+  periodo.addEventListener('change',atualizarContagem);atualizarContagem();
   return el('div',{class:'pilha dashboard-inicio'},primeiros,lembrete,card('Buscar avaliado',el('label',{class:'campo'},'Buscar pelo nome',busca),achados),(pessoas.length||sessoes.length)?el('div',{class:'grade indicadores-inicio'},
     card('Avaliados ativos',el('p',{class:'num'},pessoas.filter(p=>!p.dados.arquivado).length)),
     card('Rascunhos',el('p',{class:'num'},rascunhos.length)),
-    card('Avaliações concluídas',numero,el('label',{class:'campo largo'},'Período',periodo))):null,
+    card('Avaliações concluídas',numero,contagemExperimental,el('label',{class:'campo largo'},'Período',periodo))):null,
     el('div',{class:'linha atalhos-inicio'},botao('Agenda',()=>ir('agenda')),botao('Metas',()=>ir('metas')),botao('Ferramentas',()=>ir('ferramentas'))),
     card('Próximas avaliações',pendencias.length?el('div',{class:'pilha'},...pendencias.slice(0,5).map(r=>el('div',{class:'linha linha-registro'},el('strong',{},r.dados.titulo),vazio((porId.get(r.dados.avaliadoId)?.dados.nome||'Avaliado')+' · '+dataBr(r.dados.data))))):vazio('Nenhum agendamento pendente nos próximos sete dias.'),botao('Abrir agenda',()=>ir('agenda'))),
-    card('Avaliações recentes',recentes.length?el('div',{class:'pilha'},...recentes.map(s=>el('div',{class:'linha linha-registro'},el('div',{class:'texto-registro'},el('strong',{},porId.get(s.dados.avaliadoId)?.dados.nome||'Avaliado'),vazio(dataBr(s.dados.data)+' · '+rotuloModelo(estadoApp.repositorio.obter(s.id)?.dados.modelo||''))),botao('Consultar',()=>editarSessao(s.id))))):vazio('Nenhuma avaliação concluída.')),
+    card('Avaliações recentes',recentes.length?el('div',{class:'pilha'},...recentes.map(s=>el('div',{class:'linha linha-registro'},el('div',{class:'texto-registro'},el('strong',{},porId.get(s.dados.avaliadoId)?.dados.nome||'Avaliado'),vazio(dataBr(s.dados.data)+' · '+rotuloModelo(s.dados.modelo||'')),s.dados.forcaInferiorExperimental?el('span',{class:'aviso-experimental'},ROTULO_EXPERIMENTAL):null),botao('Consultar',()=>editarSessao(s.id))))):vazio('Nenhuma avaliação concluída.')),
     card('Retomar avaliação',rascunhos.length?paginado(rascunhos,s=>el('div',{class:'linha'},el('strong',{},porId.get(s.dados.avaliadoId)?.dados.nome||'Avaliado'),el('span',{class:'muted'},dataBr(s.dados.data)),selo('rascunho'),botao('Retomar',()=>editarSessao(s.id))),15):vazio('Nenhum rascunho. Comece uma avaliação quando quiser.')));
 }
 module.exports={inicio};
@@ -2777,7 +2796,7 @@ function buscaGlobal(){
     ['Início','inicio','dashboard'],['Avaliados','avaliados','cadastro'],['Resultados','resultados','estatística evolução'],['Relatórios PDF','relatorios','exportar'],['Agenda','agenda','agendar reavaliação'],['Metas','metas','objetivos'],['Ferramentas','ferramentas','laboratório'],['Ajustes','ajustes','configurações backup diagnóstico equipamentos']
   ].map(([nome,rota,extra])=>({nome,extra,acao:()=>ir(rota)})),
   ...pessoas.map(p=>({nome:p.dados.nome,extra:'Avaliado · '+dataBr(p.dados.nascimento)+' · '+p.id.slice(-8),acao:()=>{estadoApp.pessoaId=p.id;ir('perfil');}})),
-  ...repo.resumoSessoes().map(r=>({nome:nomes.get(r.dados.avaliadoId)||'Avaliado',extra:'Avaliação · '+dataBr(r.dados.data)+' '+r.dados.estado,acao:()=>require("interface/coleta.cjs").editarSessao(r.id)})),
+  ...repo.resumoSessoes().map(r=>({nome:nomes.get(r.dados.avaliadoId)||'Avaliado',extra:'Avaliação · '+dataBr(r.dados.data)+' '+r.dados.estado+(r.dados.forcaInferiorExperimental?' · força inferior experimental':''),acao:()=>require("interface/coleta.cjs").editarSessao(r.id)})),
   ...repo.listar('equipamento').map(r=>({nome:r.dados.nome,extra:'Equipamento · '+r.dados.modelo,acao:()=>require("interface/ajustes.cjs").verHistoricoEquipamento(r)}))];
   /** Todos os termos precisam coincidir; renderização paginada preserva desempenho. */
   function atualizar(){const termos=normalizarBusca(input.value).split(/\s+/).filter(Boolean);const filtrados=termos.length?indice.filter(r=>termos.every(t=>normalizarBusca(r.nome+' '+r.extra).includes(t))):indice.slice(0,8);lista.replaceChildren(filtrados.length?paginado(filtrados,r=>el('div',{class:'linha linha-registro'},el('div',{class:'texto-registro'},el('strong',{},r.nome),vazio(r.extra)),botao('Abrir',r.acao)),20):vazio('Nenhum resultado.'));}
@@ -2812,6 +2831,7 @@ module.exports={buscaGlobal,avisos,historicoEventos};
 const {estadoApp,hoje}=require("interface/contexto.cjs");
 const {el,card,botao,campo,seletor,formulario,vazio,avisar,mensagem,paginado,confirmarAcao}=require("interface/componentes.cjs");
 const {dataBr}=require("nucleo/usabilidade.cjs");
+const {indicadorExperimental,AVISO_EXPERIMENTAL}=require("sessoes/liberacao.cjs");
 const {compromisso,meta,recorrencia,situacao,somarDias,progresso,indicadores}=require("planejamento/contrato.cjs");
 const {serie}=require("longitudinal/motor.cjs");
 /** Persiste ações de planejamento com o mesmo repositório cifrado das avaliações. @param {any[]} mudancas */
@@ -2868,7 +2888,7 @@ function metas(){
   }
   return el('div',{class:'pilha'},card('Metas individuais',vazio('Objetivos definidos pelo profissional, sem prescrição ou classificação automática.'),botao('Nova meta',()=>ativos.length?editar():avisar('Cadastre um avaliado ativo primeiro.',true),'primario')),editor,lista.length?paginado(lista,r=>{
     const d=r.dados,t=indicadores.find(t=>t.id===d.indicador),p=progresso(d,serie(repo.listarSessoes(d.avaliadoId),d.avaliadoId,d.indicador));
-    return card(nomes.get(d.avaliadoId)||'Avaliado',el('p',{},t?.nome+' · alvo '+d.alvo+' '+t?.unidade),vazio((d.arquivada?'Arquivada':p.estado)+' · '+(p.valor===null?'Sem medição comparável':'Última medição: '+p.valor+' '+t?.unidade)+(d.ate?' · prazo '+dataBr(d.ate):'')),el('div',{class:'linha'},botao('Editar meta',()=>editar(r)),botao(d.arquivada?'Reativar meta':'Arquivar meta',async()=>{if(estadoApp.coletaAlterada){avisar('Feche o formulário primeiro.',true);return;}try{await gravar([{...r,dados:meta({...d,arquivada:!d.arquivada})}]);}catch(e){avisar(mensagem(e),true);}})));
+    return card(nomes.get(d.avaliadoId)||'Avaliado',el('p',{},t?.nome+' · alvo '+d.alvo+' '+t?.unidade),indicadorExperimental(d.indicador)?el('p',{class:'aviso-experimental'},AVISO_EXPERIMENTAL):null,vazio((d.arquivada?'Arquivada':p.estado)+' · '+(p.valor===null?'Sem medição comparável':'Última medição: '+p.valor+' '+t?.unidade)+(d.ate?' · prazo '+dataBr(d.ate):'')),el('div',{class:'linha'},botao('Editar meta',()=>editar(r)),botao(d.arquivada?'Reativar meta':'Arquivar meta',async()=>{if(estadoApp.coletaAlterada){avisar('Feche o formulário primeiro.',true);return;}try{await gravar([{...r,dados:meta({...d,arquivada:!d.arquivada})}]);}catch(e){avisar(mensagem(e),true);}})));
   },15,'grade'):vazio('Nenhuma meta cadastrada.'));
 }
 /** Retorna pendências dos próximos sete dias, sem registrar notificações sensíveis no dispositivo. */
@@ -2892,6 +2912,7 @@ const {INDICADORES}=require("muscular/preensao.cjs");
 const {baixar,limparDownloads}=require("interface/arquivos.cjs");
 const {gerarPdf,linhasRelatorio}=require("relatorios/pdf.cjs");
 const {planoPeriodo,exportarPeriodo}=require("relatorios/periodo.cjs");
+const {temForcaInferiorExperimental,ROTULO_EXPERIMENTAL}=require("sessoes/liberacao.cjs");
 const {cobertura}=require("longitudinal/leitura.cjs");
 
 /** Central de PDF: seleção explícita de pessoa, formato, sessão ou período.
@@ -2957,7 +2978,7 @@ function relatorios(){
     const id=ler('pdf-pessoa');estadoApp.pessoaId=id||null;
     registros=id?estadoApp.repositorio.listarSessoes(id):[];
     sessoes=sessoesAtivas(registros).sort((a,b)=>b.dados.data.localeCompare(a.dados.data)||a.id.localeCompare(b.id));
-    pesquisaSessao.atualizar(sessoes.map(s=>[s.id,dataBr(s.dados.data)+' · '+(modelos[/** @type {keyof typeof modelos} */(s.dados.modelo)]||s.dados.modelo)+' · '+s.id.slice(-8)]));
+    pesquisaSessao.atualizar(sessoes.map(s=>[s.id,dataBr(s.dados.data)+' · '+(modelos[/** @type {keyof typeof modelos} */(s.dados.modelo)]||s.dados.modelo)+(temForcaInferiorExperimental(s.dados)?' · '+ROTULO_EXPERIMENTAL:'')+' · '+s.id.slice(-8)]));
     atualizar();
   }
   pessoa.addEventListener('change',trocarPessoa);filtros.addEventListener('change',atualizar);trocarPessoa();
@@ -2973,6 +2994,7 @@ const {estadoApp,profissional,profissionalPdf,hoje,prefixoPreferencias}=require(
 const {vazio,el,seletor,campo,botao,card,avisar,mensagem}=require("interface/componentes.cjs");
 const {seletorPesquisa}=require("interface/selecao.cjs");
 const {TESTES}=require("funcional/protocolos.cjs");
+const {indicadorExperimental,AVISO_EXPERIMENTAL}=require("sessoes/liberacao.cjs");
 const {INDICADORES}=require("muscular/preensao.cjs");
 
 const {dataBr,periodoDias,rotuloPeriodo}=require("nucleo/usabilidade.cjs");
@@ -3088,19 +3110,20 @@ function resultados(){
     if(consultada!==p.id){consultada=p.id;sessoes=estadoApp.repositorio.listarSessoes(p.id);}
     const pontos=serie(sessoes,p.id,t.id,a,b||'9999-12-31'),r=lerSerie(pontos),c=cobertura(sessoes,pontos,p.id,a,b);
     const contexto=vazio(p.dados.nome+' · ID '+p.id.slice(-8)+' · '+t.nome+' · '+rotuloPeriodo(a,b));
+    const avisoExperimental=indicadorExperimental(t.id)?el('p',{class:'aviso-experimental'},AVISO_EXPERIMENTAL):null;
     const n=vazio('Observações (n): '+r.geral.n);
     const coberturaResumo=vazio(c.semMedida+' de '+c.total+' avaliações vigentes sem medição deste indicador no período.');
     const limite=pontos.length&&!r.geral.comparavel?vazio('Métodos ou equipamentos incompatíveis no período. Sem gráfico nem agregação para a série inteira.'):null;
     const f=(/** @type {number|null} */ v)=>medida(v,t.unidade);
     if(aba==='estatistica'){
-      saida.replaceChildren(card('Estatística',contexto,n,metricas([['Mediana',f(r.geral.mediana)],['Média',f(r.geral.media)],['Amplitude',f(r.d.amplitude)],['Desvio-padrão amostral',f(r.d.desvio)],['Mínimo',f(r.geral.min)],['Máximo',f(r.geral.max)],['1º quartil (Q1)',f(r.d.q1)],['3º quartil (Q3)',f(r.d.q3)]]),coberturaResumo,limite,
+      saida.replaceChildren(card('Estatística',contexto,avisoExperimental,n,metricas([['Mediana',f(r.geral.mediana)],['Média',f(r.geral.media)],['Amplitude',f(r.d.amplitude)],['Desvio-padrão amostral',f(r.d.desvio)],['Mínimo',f(r.geral.min)],['Máximo',f(r.geral.max)],['1º quartil (Q1)',f(r.d.q1)],['3º quartil (Q3)',f(r.d.q3)]]),coberturaResumo,limite,
         el('details',{class:'detalhe-resultados'},el('summary',{},'Como os números são calculados'),vazio('Quartis por interpolação linear. Desvio-padrão exige duas ou mais medições compatíveis. Ausência não vale zero e não é classificação clínica.'))));return;
     }
     if(aba==='qualidade'){
-      saida.replaceChildren(card('Qualidade dos dados',contexto,metricas([['Avaliações vigentes',c.total],['Com medição',c.comMedida],['Sem medição',c.semMedida],['Rascunhos',c.rascunhos],['Conjuntos de métodos',r.d.origens]]),n,coberturaResumo,limite,
+      saida.replaceChildren(card('Qualidade dos dados',contexto,avisoExperimental,metricas([['Avaliações vigentes',c.total],['Com medição',c.comMedida],['Sem medição',c.semMedida],['Rascunhos',c.rascunhos],['Conjuntos de métodos',r.d.origens]]),n,coberturaResumo,limite,
         vazio('Rascunhos, registros anulados e revisões substituídas não compõem a série. Uma avaliação sem o indicador pode simplesmente não ter aplicado esse teste.')));return;
     }
-    saida.replaceChildren(card('Evolução',contexto,el('div',{class:'resumo-resultados'},el('h3',{},'Comparação mais recente'),el('p',{},resumoRecente(r,t.unidade)),el('h3',{},'Evolução acumulada'),el('p',{},resumoAcumulado(r,t.unidade)),n),limite,
+    saida.replaceChildren(card('Evolução',contexto,avisoExperimental,el('div',{class:'resumo-resultados'},el('h3',{},'Comparação mais recente'),el('p',{},resumoRecente(r,t.unidade)),el('h3',{},'Evolução acumulada'),el('p',{},resumoAcumulado(r,t.unidade)),n),limite,
       pontos.length===1?card('Última medição',el('p',{class:'num'},medida(pontos[0].valor,t.unidade)),vazio('Faça uma segunda avaliação para ver a evolução.')):r.geral.comparavel&&pontos.length>1?el('figure',{class:'figura-resultados'},grafico(pontos,t.unidade),el('figcaption',{class:'muted'},'Histórico em '+t.unidade+'. Datas repetidas são exibidas sem linha.')):null,
       pontos.length?tabelaSerie(pontos,t.nome,t.unidade):vazio('Nenhum resultado disponível.'),
       pontos.length?el('div',{class:'linha'},botao('PDF do período',async()=>{try{const doc=planoPeriodo(p.dados.nome,a,b,[{...t,pontos,...c}],false,profissional(),{id:p.id,nascimento:p.dados.nascimento});await baixar(exportarPeriodo(doc,profissionalPdf()),'application/pdf','evolucao-periodo.pdf');}catch(e){avisar(mensagem(e),true);}},'primario')):null));
@@ -3706,7 +3729,7 @@ module.exports={rotuloPeriodo,normalizarBusca,dataBr,periodoDias,dispersao};
 'use strict';
 // Revisão de inspeção independente da versão do esquema do banco e do backup.
 const VERSAO='2.0.0-beta.2';
-const REVISAO='beta.2-r77';
+const REVISAO='beta.2-r78';
 module.exports={VERSAO,REVISAO};
 
 
@@ -3813,6 +3836,7 @@ const {resumo}=require("muscular/preensao.cjs");
 const {compararLados,linhasBilaterais}=require("muscular/bilateral.cjs");
 const {linhasSft}=require("funcional/sft-normas.cjs");
 const {analisar}=require("longitudinal/motor.cjs");
+const {temForcaInferiorExperimental,AVISO_EXPERIMENTAL}=require("sessoes/liberacao.cjs");
 const {gerar}=require("relatorios/render-pdf.cjs");
 /** Compõe conteúdo do relatório diretamente da sessão e pessoa.
  * @param {{id?:string,dados:ReturnType<typeof import("../avaliados/cadastro.cjs").cadastro>}} pessoa @param {{id:string,dados:ReturnType<typeof import("../sessoes/contrato.cjs").sessao>}} sessao @param {boolean} executivo @param {string} profissional @param {boolean} [superada] */
@@ -3821,6 +3845,7 @@ function linhasRelatorio(pessoa,sessao,executivo,profissional='',superada=false)
   // Impede a composição de um PDF com identificação de outra pessoa.
   exigir(pessoa.id===undefined||pessoa.id===s.avaliadoId,'VINCULO','O avaliado não corresponde à sessão.');
   const linhas=['EVOLUFORCE 2.0 | Relatório '+(executivo?'executivo':'completo'),'', 'Avaliado: '+p.nome,'Data: '+dataBr(s.data)+' | Idade: '+(p.nascimento?idadeEm(p.nascimento,s.data)+' anos':'Não informada'),'Profissional: '+(profissional||'Não informado'),'Estado: '+(superada?'superada — registro histórico, não vigente':s.data>hojeCivil()?'data futura — registro legado, fora da evolução':({concluida:'Concluída',rascunho:'Rascunho',anulada:'Anulada',descartada:'Descartada'}[/** @type {'concluida'|'rascunho'|'anulada'|'descartada'} */(s.estado)]||s.estado)),'Identificação do avaliado: '+s.avaliadoId,'Nascimento: '+dataBr(p.nascimento),'Tipo de avaliação: '+({funcional:'Funcional',combinada:'Combinada (Preensão + Funcional)',muscular:'Muscular',observacional:'Observacional',completa:'Completa'}[/** @type {'funcional'|'combinada'|'muscular'|'observacional'|'completa'} */(s.modelo)]||'Avaliação'),''];
+  if(temForcaInferiorExperimental(s))linhas.push('Ressalva: '+AVISO_EXPERIMENTAL);
   for(const t of (s.modelo==='muscular'||s.modelo==='observacional'?[]:TESTES)){
     const v=s.resultados[t.id];
     if(executivo&&(v===null||v===undefined))continue;
@@ -3861,7 +3886,7 @@ function gerarPdf(linhas,grafico,perfil){
   const periodo=linhas[0]==='Relatório de evolução e estatística';
   const nome=linhas.find(l=>l.startsWith('Avaliado: '))?.slice(10)||'';
   const profissional=linhas.find(l=>l.startsWith('Profissional: '))?.slice(14)||'';
-  const identificacao=linhas.filter(l=>/^(Data: |Estado: |Nascimento: |Tipo de avaliação: |Indicador: |Período: )/.test(l));
+  const identificacao=linhas.filter(l=>/^(Data: |Estado: |Nascimento: |Tipo de avaliação: |Ressalva: |Indicador: |Período: )/.test(l));
   const tipo=linhas.find(l=>l.startsWith('Tipo de avaliação: '))?.slice(19).toLowerCase()||'física';
   const titulo=sessao?('Relatório de avaliação '+tipo+(linhas[0].endsWith('executivo')?' — Executivo':' — Técnico')):periodo?'Relatório de evolução e estatística':'Relatório EvoluForce';
   if(identificacao.length)secoes.push({titulo:'Identificação da avaliação',linhas:identificacao});
@@ -3880,7 +3905,7 @@ function gerarPdf(linhas,grafico,perfil){
     if(resultados.length)secoes.push({titulo:'Histórico de resultados',linhas:[],tabela:{cabecalho:['Data','Resultado'],pesos:[.45,.55],linhas:resultados}});
   }else if(sessao){
     for(const l of linhas.slice(1)){
-      if(!l||/^(Avaliado: |Data: |Nascimento: |Tipo de avaliação: |Profissional: |Estado: |Identificação do avaliado: |Sessão: )/.test(l)) continue;
+      if(!l||/^(Avaliado: |Data: |Nascimento: |Tipo de avaliação: |Ressalva: |Profissional: |Estado: |Identificação do avaliado: |Sessão: )/.test(l)) continue;
       const teste=TESTES.find(t=>l.startsWith(t.nome+': '));
       if(teste){if(secao!=='Resultados funcionais'){fechar();secao='Resultados funcionais';}tabela.push([teste.nome,l.slice(teste.nome.length+2)]);continue;}
       if(l.startsWith('Protocolo: ')&&tabela.length){tabela[tabela.length-1][0]+='\n'+l;continue;}
@@ -3906,6 +3931,7 @@ module.exports={linhasRelatorio,relatorioPeriodo,gerarPdf,csv};
 'use strict';
 const {dataBr,rotuloPeriodo}=require("nucleo/usabilidade.cjs");
 const {lerSerie,medida,resumoRecente,resumoAcumulado}=require("longitudinal/leitura.cjs");
+const {indicadorExperimental,AVISO_EXPERIMENTAL}=require("sessoes/liberacao.cjs");
 const {gerar}=require("relatorios/render-pdf.cjs");
 const LIMITE_LINHAS_PDF=10000;
 /** @typedef {{id?:string,nome:string,unidade:string,pontos:Parameters<typeof lerSerie>[0],semMedida:number,total:number}} IndicadorPeriodo */
@@ -3923,6 +3949,7 @@ function planoPeriodo(nome,inicio,fim,blocos,executivo,profissional,identidade){
     const r=lerSerie(b.pontos),f=(/** @type {number|null} */ v)=>medida(v,b.unidade);
     const linhas=['n: '+r.geral.n,'Comparação mais recente: '+resumoRecente(r,b.unidade),'Evolução acumulada: '+resumoAcumulado(r,b.unidade),
       'Cobertura: '+b.semMedida+' de '+b.total+' avaliações vigentes sem este indicador.'];
+    if(indicadorExperimental(b.id))linhas.unshift(AVISO_EXPERIMENTAL);
     if(b.pontos.length&&!r.geral.comparavel)linhas.push('Métodos incompatíveis no período: sem gráfico e sem agregação conjunta.');
     if(r.geral.comparavel){
       linhas.push('Mediana: '+f(r.geral.mediana));
@@ -4436,6 +4463,17 @@ function motivoBloqueioConclusao(modelo,incluiSuspensao){
 function avisoCientificoConclusao(modelo,incluiSuspensao){
   return modelo==='completa'||incluiSuspensao?'Força inferior: leitura experimental do visor. Instrumento e método não validados; sem classificação normativa.':'';
 }
-module.exports={motivoBloqueioConclusao,avisoCientificoConclusao};
+/** Identifica a presença de força inferior no registro sem mudar seu estado administrativo.
+ * Não confunde uma avaliação funcional ou de preensão com o teste experimental.
+ * @param {{muscular?:{tipo:string}[]}|null|undefined} dados */
+function temForcaInferiorExperimental(dados){return Boolean(dados?.muscular?.some(t=>t.tipo==='suspensao'));}
+
+/** Indica se a série longitudinal pertence à família de leituras não validadas.
+ * @param {string|undefined} id */
+function indicadorExperimental(id){return /^suspensao-(direito|esquerdo|bilateral)-(pico|media)-v1$/.test(id||'');}
+
+const ROTULO_EXPERIMENTAL='Força inferior experimental';
+const AVISO_EXPERIMENTAL='Força inferior experimental: leitura do visor. Instrumento e método não validados; sem classificação normativa.';
+module.exports={motivoBloqueioConclusao,avisoCientificoConclusao,temForcaInferiorExperimental,indicadorExperimental,ROTULO_EXPERIMENTAL,AVISO_EXPERIMENTAL};
 
 }};const cache={};function req(id){if(cache[id])return cache[id].exports;const m={exports:{}};cache[id]=m;mods[id](m,m.exports,req);return m.exports;}req("interface/app.cjs");})();

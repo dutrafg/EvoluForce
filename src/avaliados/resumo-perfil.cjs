@@ -13,7 +13,11 @@ function resumirPerfil(sessoes,avaliadoId){
     .sort((a,b)=>b.dados.data.localeCompare(a.dados.data)||a.id.localeCompare(b.id));
   const rascunhos=historico.filter(s=>s.dados.estado==='rascunho');
   const concluidas=sessoesAtivas(historico);
-  return {historico,rascunhos,ultima:concluidas[0]||null};
+  const ultima=concluidas[0]||null;
+  // UUID não representa hora da coleta. Preserva a data mais recente sem
+  // afirmar qual foi a última das sessões concluídas no mesmo dia.
+  const naUltimaData=ultima?concluidas.filter(s=>s.dados.data===ultima.dados.data):[];
+  return {historico,rascunhos,ultima,naUltimaData};
 }
 
 /** Mantém o nome apresentado dos tipos de avaliação em uma única tabela. @param {string} tipo */

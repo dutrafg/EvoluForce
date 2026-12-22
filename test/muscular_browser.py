@@ -141,6 +141,31 @@ with sync_playwright() as p:
     texto=subprocess.check_output(["pdftotext","-layout",str(dl.value.path()),"-"]).decode()
     assert all(t in texto for t in ["Completa","120,5 kg","41,0 kg","12 repetições","não validados","Concluída"]),texto
     ok("Completa: três componentes, rascunho reaberto, conclusão persistida e PDF com aviso")
+    # R78: status administrativo não pode ocultar a ressalva científica.
+    perfil=page.locator('.perfil-resumo')
+    expect(perfil).to_contain_text("Última avaliação concluída")
+    expect(perfil).to_contain_text("Instrumento e método não validados")
+    historico=page.locator(".linha-registro").filter(has=page.get_by_text("Completa",exact=True))
+    expect(historico).to_contain_text("Concluída")
+    expect(historico).to_contain_text("Força inferior experimental")
+    # O PDF foi baixado antes da navegação: preserva estado, valor e ressalva.
+    assert "Ressalva:" in texto and "Instrumento e método não validados" in texto
+    page.locator(".menu-superior").get_by_role("button",name="Início",exact=True).click()
+    expect(page.get_by_text("2 com força inferior experimental",exact=True)).to_be_visible()
+    expect(page.get_by_text("Força inferior experimental",exact=True).first).to_be_visible()
+    page.locator(".menu-superior").get_by_role("button",name="Resultados",exact=True).click()
+    page.locator("select[name=protocolo]").select_option("suspensao-direito-pico-v1")
+    for aba in ["Evolução","Estatística","Qualidade dos dados"]:
+        page.get_by_role("button",name=aba,exact=True).click()
+        expect(page.get_by_text("Instrumento e método não validados",exact=False)).to_be_visible()
+    page.get_by_role("button",name="Evolução",exact=True).click()
+    with page.expect_download() as dl:
+        page.get_by_role("button",name="PDF do período").click()
+    periodo=subprocess.check_output(["pdftotext","-layout",str(dl.value.path()),"-"]).decode()
+    assert "Instrumento e método não validados" in periodo
+    page.locator("select[name=protocolo]").select_option("preensao-direita-pico-v1")
+    expect(page.locator(".aviso-experimental")).to_have_count(0)
+    ok("R78: ressalva no perfil, histórico, dashboard, três abas e PDF de período; preensão não recebe ressalva indevida")
     assert not erros,erros
     ok("Sem exceções JavaScript")
     context.close()

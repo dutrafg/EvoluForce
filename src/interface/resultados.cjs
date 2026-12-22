@@ -4,6 +4,7 @@ const {estadoApp,profissional,profissionalPdf,hoje,prefixoPreferencias}=require(
 const {vazio,el,seletor,campo,botao,card,avisar,mensagem}=require('./componentes.cjs');
 const {seletorPesquisa}=require('./selecao.cjs');
 const {TESTES}=require('../funcional/protocolos.cjs');
+const {indicadorExperimental,AVISO_EXPERIMENTAL}=require('../sessoes/liberacao.cjs');
 const {INDICADORES}=require('../muscular/preensao.cjs');
 
 const {dataBr,periodoDias,rotuloPeriodo}=require('../nucleo/usabilidade.cjs');
@@ -119,19 +120,20 @@ function resultados(){
     if(consultada!==p.id){consultada=p.id;sessoes=estadoApp.repositorio.listarSessoes(p.id);}
     const pontos=serie(sessoes,p.id,t.id,a,b||'9999-12-31'),r=lerSerie(pontos),c=cobertura(sessoes,pontos,p.id,a,b);
     const contexto=vazio(p.dados.nome+' · ID '+p.id.slice(-8)+' · '+t.nome+' · '+rotuloPeriodo(a,b));
+    const avisoExperimental=indicadorExperimental(t.id)?el('p',{class:'aviso-experimental'},AVISO_EXPERIMENTAL):null;
     const n=vazio('Observações (n): '+r.geral.n);
     const coberturaResumo=vazio(c.semMedida+' de '+c.total+' avaliações vigentes sem medição deste indicador no período.');
     const limite=pontos.length&&!r.geral.comparavel?vazio('Métodos ou equipamentos incompatíveis no período. Sem gráfico nem agregação para a série inteira.'):null;
     const f=(/** @type {number|null} */ v)=>medida(v,t.unidade);
     if(aba==='estatistica'){
-      saida.replaceChildren(card('Estatística',contexto,n,metricas([['Mediana',f(r.geral.mediana)],['Média',f(r.geral.media)],['Amplitude',f(r.d.amplitude)],['Desvio-padrão amostral',f(r.d.desvio)],['Mínimo',f(r.geral.min)],['Máximo',f(r.geral.max)],['1º quartil (Q1)',f(r.d.q1)],['3º quartil (Q3)',f(r.d.q3)]]),coberturaResumo,limite,
+      saida.replaceChildren(card('Estatística',contexto,avisoExperimental,n,metricas([['Mediana',f(r.geral.mediana)],['Média',f(r.geral.media)],['Amplitude',f(r.d.amplitude)],['Desvio-padrão amostral',f(r.d.desvio)],['Mínimo',f(r.geral.min)],['Máximo',f(r.geral.max)],['1º quartil (Q1)',f(r.d.q1)],['3º quartil (Q3)',f(r.d.q3)]]),coberturaResumo,limite,
         el('details',{class:'detalhe-resultados'},el('summary',{},'Como os números são calculados'),vazio('Quartis por interpolação linear. Desvio-padrão exige duas ou mais medições compatíveis. Ausência não vale zero e não é classificação clínica.'))));return;
     }
     if(aba==='qualidade'){
-      saida.replaceChildren(card('Qualidade dos dados',contexto,metricas([['Avaliações vigentes',c.total],['Com medição',c.comMedida],['Sem medição',c.semMedida],['Rascunhos',c.rascunhos],['Conjuntos de métodos',r.d.origens]]),n,coberturaResumo,limite,
+      saida.replaceChildren(card('Qualidade dos dados',contexto,avisoExperimental,metricas([['Avaliações vigentes',c.total],['Com medição',c.comMedida],['Sem medição',c.semMedida],['Rascunhos',c.rascunhos],['Conjuntos de métodos',r.d.origens]]),n,coberturaResumo,limite,
         vazio('Rascunhos, registros anulados e revisões substituídas não compõem a série. Uma avaliação sem o indicador pode simplesmente não ter aplicado esse teste.')));return;
     }
-    saida.replaceChildren(card('Evolução',contexto,el('div',{class:'resumo-resultados'},el('h3',{},'Comparação mais recente'),el('p',{},resumoRecente(r,t.unidade)),el('h3',{},'Evolução acumulada'),el('p',{},resumoAcumulado(r,t.unidade)),n),limite,
+    saida.replaceChildren(card('Evolução',contexto,avisoExperimental,el('div',{class:'resumo-resultados'},el('h3',{},'Comparação mais recente'),el('p',{},resumoRecente(r,t.unidade)),el('h3',{},'Evolução acumulada'),el('p',{},resumoAcumulado(r,t.unidade)),n),limite,
       pontos.length===1?card('Última medição',el('p',{class:'num'},medida(pontos[0].valor,t.unidade)),vazio('Faça uma segunda avaliação para ver a evolução.')):r.geral.comparavel&&pontos.length>1?el('figure',{class:'figura-resultados'},grafico(pontos,t.unidade),el('figcaption',{class:'muted'},'Histórico em '+t.unidade+'. Datas repetidas são exibidas sem linha.')):null,
       pontos.length?tabelaSerie(pontos,t.nome,t.unidade):vazio('Nenhum resultado disponível.'),
       pontos.length?el('div',{class:'linha'},botao('PDF do período',async()=>{try{const doc=planoPeriodo(p.dados.nome,a,b,[{...t,pontos,...c}],false,profissional(),{id:p.id,nascimento:p.dados.nascimento});await baixar(exportarPeriodo(doc,profissionalPdf()),'application/pdf','evolucao-periodo.pdf');}catch(e){avisar(mensagem(e),true);}},'primario')):null));

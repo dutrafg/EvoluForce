@@ -13,6 +13,7 @@ const {INDICADORES}=require('../muscular/preensao.cjs');
 const {baixar,limparDownloads}=require('./arquivos.cjs');
 const {gerarPdf,linhasRelatorio}=require('../relatorios/pdf.cjs');
 const {planoPeriodo,exportarPeriodo}=require('../relatorios/periodo.cjs');
+const {temForcaInferiorExperimental,ROTULO_EXPERIMENTAL}=require('../sessoes/liberacao.cjs');
 const {cobertura}=require('../longitudinal/leitura.cjs');
 
 /** Central de PDF: seleção explícita de pessoa, formato, sessão ou período.
@@ -78,7 +79,7 @@ function relatorios(){
     const id=ler('pdf-pessoa');estadoApp.pessoaId=id||null;
     registros=id?estadoApp.repositorio.listarSessoes(id):[];
     sessoes=sessoesAtivas(registros).sort((a,b)=>b.dados.data.localeCompare(a.dados.data)||a.id.localeCompare(b.id));
-    pesquisaSessao.atualizar(sessoes.map(s=>[s.id,dataBr(s.dados.data)+' · '+(modelos[/** @type {keyof typeof modelos} */(s.dados.modelo)]||s.dados.modelo)+' · '+s.id.slice(-8)]));
+    pesquisaSessao.atualizar(sessoes.map(s=>[s.id,dataBr(s.dados.data)+' · '+(modelos[/** @type {keyof typeof modelos} */(s.dados.modelo)]||s.dados.modelo)+(temForcaInferiorExperimental(s.dados)?' · '+ROTULO_EXPERIMENTAL:'')+' · '+s.id.slice(-8)]));
     atualizar();
   }
   pessoa.addEventListener('change',trocarPessoa);filtros.addEventListener('change',atualizar);trocarPessoa();
