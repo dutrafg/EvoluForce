@@ -52,19 +52,19 @@ with sync_playwright() as p:
         n=len(dialogos);page.get_by_role('button',name='Voltar ao perfil').click()
         expect(page.get_by_role('heading',name='Perfil do avaliado',exact=True)).to_be_visible()
         assert len(dialogos)==n,dialogos[n:]
-        id_curto=page.locator('.perfil-destaque').inner_text().split('ID ')[1].split()[0]
+        id_curto=page.locator('.perfil-destaque').text_content().split('ID ')[1][:8]
         page.get_by_role('button',name='Retomar rascunho').click()
         expect(campo).to_have_value('150')
         page.get_by_role('button',name='Concluir avaliação').click()
         dlg.get_by_role('button',name='Confirmar valores').click()
-        dlg.get_by_role('button',name='Concluir avaliação').click()
+        dlg.get_by_role('button',name='Confirmar e concluir').click()
         expect(page.get_by_text('Avaliação concluída e salva.')).to_be_visible()
         page.get_by_role('button',name='Salvar como avaliado').click()
         page.get_by_label('Nome',exact=True).fill('Pessoa fictícia R60')
         page.get_by_label('Nascimento').fill('1980-01-01')
         page.get_by_role('button',name='Salvar cadastro').click()
         expect(page.get_by_text('Cadastro salvo.')).to_be_visible()
-        assert id_curto in page.locator('.perfil-destaque').inner_text()
+        assert id_curto in page.locator('.perfil-destaque').text_content()
         with page.expect_download() as dl:page.get_by_role('button',name='PDF',exact=True).click()
         texto=subprocess.check_output(['pdftotext','-layout',str(dl.value.path()),'-']).decode()
         assert 'Pessoa fictícia R60' in texto and '150 repetições' in texto and 'Concluída' in texto and id_curto in texto and 'valor confirmado' in texto
@@ -96,7 +96,7 @@ with sync_playwright() as p:
         esquerda.get_by_label('Tentativa 2 — esquerdo (kg no visor)').fill('')
         campo.fill('12')
         page.get_by_role('button',name='Concluir avaliação').click()
-        dlg.get_by_role('button',name='Concluir avaliação').click()
+        dlg.get_by_role('button',name='Confirmar e concluir').click()
         expect(page.get_by_text('Avaliação concluída e salva.')).to_be_visible()
         expect(page.get_by_text('Combinada (Preensão + Funcional)',exact=False).first).to_be_visible()
         nav('Início');page.get_by_role('button',name='Ferramentas').click()

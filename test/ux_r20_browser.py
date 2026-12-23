@@ -64,7 +64,7 @@ with sync_playwright() as p:
     assert page.locator('.diag-item').count()==0
     with page.expect_download() as dl:exportar.click()
     dados=json.loads(pathlib.Path(dl.value.path()).read_text())
-    assert len(dados['resultados'])==85 and dados['contagem']['FAIL']==0
+    assert len(dados['resultados'])==86 and dados['contagem']['FAIL']==0
     assert not erros,erros
     print('PASS R20: seleção, cadastro, etapas, zero, erro de medida, estatística, período, busca, ferramentas, diagnóstico compacto e 320px',flush=True)
     browser.close()

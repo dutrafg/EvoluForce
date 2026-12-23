@@ -256,7 +256,7 @@ class Repositorio {
           for(const [id,uuid] of Object.entries(anterior.dados.testeIds||{}))exigir(m.dados.testeIds?.[id]===uuid,'IDENTIDADE','Identidade de teste não pode ser alterada.');
           for(const teste of anterior.dados.muscular??[]){
             const atual=(m.dados.muscular??[]).find((/** @type {any} */ t)=>t.id===teste.id);
-            exigir(atual&&atual.lado===teste.lado&&atual.protocolo===teste.protocolo,'IDENTIDADE','Teste muscular não pode ser removido nem trocar de lado.');
+            exigir(atual&&atual.lado===teste.lado&&atual.tipo===teste.tipo&&(anterior.dados.estado==='rascunho'||atual.protocolo===teste.protocolo),'IDENTIDADE','Teste muscular não pode ser removido nem trocar de lado.');
             for(const tentativa of teste.tentativas)exigir(atual.tentativas.some((/** @type {any} */ a)=>a.id===tentativa.id),'IDENTIDADE','Tentativa existente não pode ser removida.');
           }
           exigir((anterior.dados.estado==='rascunho'&&(['rascunho','concluida'].includes(m.dados.estado)||(m.dados.estado==='descartada'&&iguais({...m.dados,estado:'rascunho'},anterior.dados))))||(anterior.dados.estado==='concluida'&&m.dados.estado==='anulada'&&iguais({...m.dados,estado:'concluida'},anterior.dados)),'RETENCAO','Avaliação concluída é imutável, salvo anulação.');
@@ -266,6 +266,12 @@ class Repositorio {
         candidato.set(item.id,item);
         segmentos.push({id:item.id,envelope:await cofre.cifrar(chave,item,'registro:'+item.id)});
       }
+      // O arquivamento conserva rascunhos e histórico, mas impede novas gravações de coleta.
+      // Confere o estado final do lote para não depender da ordem das alterações.
+      for(const m of mudancas)if(m.tipo==='sessao'&&['rascunho','concluida'].includes(m.dados?.estado)){
+        const p=candidato.get(m.dados.avaliadoId);
+        exigir(p&&p.tipo==='avaliado'&&!p.excluido&&!p.dados.arquivado,'VINCULO','Reative o avaliado antes de salvar ou concluir a avaliação.');
+      }
       validarRegistros([...candidato.values()]);
       // Comparador explícito evita alocação de strings intermediárias ao ordenar lotes extensos.
       /** @type {any} */ const meta={...this.meta,revisao,manifesto:await cofre.cifrar(chave,{ids:[...candidato.keys()].sort(),revisoes:[...candidato.values()].map(x=>[x.id,x.rev]).sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0)},'manifesto:'+revisao)};
@@ -273,6 +279,12 @@ class Repositorio {
       this.itens=candidato;this.meta=meta;
       await this.snapshotAutomatico().catch(()=>{this.avisoBackup='Não foi possível criar o snapshot automático. Exporte uma cópia externa.';});
     }finally{this.ocupado=false;}
+  }
+  /** Atualiza o mapa autenticado sem recarregar a página ou perder o formulário em edição.
+   * Não altera as revisões capturadas pelo formulário: uma edição concorrente do mesmo registro continua bloqueada. */
+  async atualizarLeitura(){
+    const chave=this.chaveAtiva();exigir(!this.ocupado,'OCUPADO','Aguarde a operação atual.');this.ocupado=true;
+    try{const {meta,registros}=await this.io.ler(this.db);const itens=await decodificar(chave,registros,meta);this.itens=itens;this.meta=meta;}finally{this.ocupado=false;}
   }
   /** Cria uma cópia local cifrada diária, sem comprometer a gravação principal. */
   async snapshotAutomatico(){

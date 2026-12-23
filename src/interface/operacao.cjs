@@ -9,11 +9,12 @@ const {lerEventos}=require('../nucleo/eventos.cjs');
 function buscaGlobal(){
   const repo=estadoApp.repositorio,pessoas=repo.listar('avaliado'),nomes=new Map(pessoas.map(p=>[p.id,p.dados.nome])),input=el('input',{type:'search',placeholder:'Nome, data, equipamento ou módulo',autocomplete:'off'}),lista=el('div',{class:'pilha'});
   const ir=require('./shell.cjs').ir;
+  const sufixo=require('../nucleo/usabilidade.cjs').sufixoHomonimos(pessoas);
   /** @type {{nome:string,extra:string,acao:()=>unknown}[]} */
   const indice=[...[
     ['Início','inicio','dashboard'],['Avaliados','avaliados','cadastro'],['Resultados','resultados','estatística evolução'],['Relatórios PDF','relatorios','exportar'],['Agenda','agenda','agendar reavaliação'],['Metas','metas','objetivos'],['Ferramentas','ferramentas','laboratório'],['Ajustes','ajustes','configurações backup diagnóstico equipamentos']
-  ].map(([nome,rota,extra])=>({nome,extra,acao:()=>ir(rota)})),
-  ...pessoas.map(p=>({nome:p.dados.nome,extra:'Avaliado · '+dataBr(p.dados.nascimento)+' · '+p.id.slice(-8),acao:()=>{estadoApp.pessoaId=p.id;ir('perfil');}})),
+  ].map(([nome,rota,extra])=>({nome,extra,acao:()=>ir(rota),modulo:true})),
+  ...pessoas.map(p=>({nome:p.dados.nome,extra:'Avaliado · '+dataBr(p.dados.nascimento)+sufixo(p),acao:()=>{estadoApp.pessoaId=p.id;ir('perfil');}})),
   ...repo.resumoSessoes().map(r=>({nome:nomes.get(r.dados.avaliadoId)||'Avaliado',extra:'Avaliação · '+dataBr(r.dados.data)+' '+r.dados.estado+(r.dados.forcaInferiorExperimental?' · força inferior experimental':''),acao:()=>require('./coleta.cjs').editarSessao(r.id)})),
   ...repo.listar('equipamento').map(r=>({nome:r.dados.nome,extra:'Equipamento · '+r.dados.modelo,acao:()=>require('./ajustes.cjs').verHistoricoEquipamento(r)}))];
   /** Todos os termos precisam coincidir; renderização paginada preserva desempenho. */

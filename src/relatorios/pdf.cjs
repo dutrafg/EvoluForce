@@ -33,8 +33,8 @@ function linhasRelatorio(pessoa,sessao,executivo,profissional='',superada=false)
     linhas.push((t.tipo==='suspensao'?'Força inferior experimental — ':'Preensão palmar — ')+t.lado,'Pico: '+fmt(r.pico)+' | Média: '+fmt(r.media)+' | n: '+r.n,'Equipamento: '+(t.equipamento?t.equipamento.nome+' / '+t.equipamento.modelo+' / '+t.equipamento.edicao:'Não informado (registro manual)'),'Ajuste: '+(t.ajuste||'Não informado')+' | Posição: '+t.posicao,'Protocolo provisório; sem classificação normativa.');
     if(t.protocolo.includes('-manual-'))linhas.push('Registro manual; capacidade e resolução do instrumento não verificadas.');
     if(t.tipo==='suspensao')linhas.push('Movimento: '+t.movimento+' | Grupo muscular: '+t.grupo,'Leitura experimental do visor; método e equipamento não validados.');
-    else linhas.push('Dominância: '+t.dominancia);
-    if(!executivo)for(const [i,a] of t.tentativas.entries())linhas.push('Tentativa '+(i+1)+': '+fmt(a.valor)+(a.interrompida?' (interrompida; excluída do cálculo)':'')+' | Descanso: '+(a.descanso??'Não informado')+' s | Desconforto: '+(a.desconforto||'Não informado'));
+    else linhas.push('Dominância: '+({'direita':'Direita','esquerda':'Esquerda','ambidestra':'Ambidestra','nao-informada':'Não informada'}[String(t.dominancia)]||'Não informada'));
+    if(!executivo)for(const [i,a] of t.tentativas.entries())linhas.push('Tentativa '+(i+1)+': '+fmt(a.valor)+(a.interrompida?' (interrompida; excluída do cálculo)':'')+' | Descanso: '+(a.descanso===null?'Não informado':a.descanso+' s')+' | Desconforto: '+(a.desconforto||'Não informado'));
   }
   if(s.muscular?.some(t=>t.tipo==='preensao'))linhas.push(...linhasBilaterais(compararLados(s.muscular)));
   if(['funcional','combinada','completa'].includes(s.modelo))linhas.push(...(s.sftReferencia?linhasSft(s.resultados,s.sftReferencia):[classificacaoSft().texto]));
@@ -54,8 +54,8 @@ function relatorioPeriodo(pessoa,indicador,pontos,inicio,fim,profissional){
   return {linhas,grafico:a.comparavel?{pontos,unidade:indicador.unidade}:undefined};
 }
 /** Adapta o conteúdo Beta.1 ao estilo aprovado HOM35, sem transportar fórmulas antigas.
- * @param {string[]} linhas @param {{pontos:{data:string,valor:number}[],unidade:string}} [grafico] @param {ReturnType<typeof import('../preferencias/profissional.cjs').perfilPdf>} [perfil] */
-function gerarPdf(linhas,grafico,perfil){
+ * @param {string[]} linhas @param {{pontos:{data:string,valor:number}[],unidade:string}} [grafico] */
+function modeloRelatorio(linhas,grafico){
   /** @type {import('./render-pdf.cjs').SecaoPdf[]} */ const secoes=[];
   const sessao=linhas[0]?.startsWith('EVOLUFORCE 2.0 | Relatório ');
   const periodo=linhas[0]==='Relatório de evolução e estatística';
@@ -93,9 +93,35 @@ function gerarPdf(linhas,grafico,perfil){
     const rastreio=linhas.filter(l=>/^(Identificação do avaliado: |Sessão: )/.test(l));
     if(rastreio.length)secoes.push({titulo:'Rastreabilidade',linhas:rastreio});
   }else secoes.push({titulo:'Informações',linhas});
-  return gerar({titulo,subtitulo:nome||'EvoluForce 2.0',compacto:true,rodape:'EvoluForce',secoes},perfil||{nome:profissional,cref:'',estabelecimento:'EVOLUFORCE',contato:'',cor:'#17568c',logo:''});
+  return {titulo,subtitulo:nome||'EvoluForce 2.0',compacto:true,rodape:'EvoluForce',secoes,profissional};
+}
+/** Renderiza o mesmo modelo de seções usado na visualização, com rastreabilidade no PDF.
+ * @param {string[]} linhas @param {{pontos:{data:string,valor:number}[],unidade:string}} [grafico] @param {ReturnType<typeof import('../preferencias/profissional.cjs').perfilPdf>} [perfil] */
+function gerarPdf(linhas,grafico,perfil){
+  const {profissional,...modelo}=modeloRelatorio(linhas,grafico);
+  return gerar(modelo,perfil||{nome:profissional,cref:'',estabelecimento:'EVOLUFORCE',contato:'',cor:'#17568c',logo:''});
 }
 /** CSV com escape de aspas e proteção contra fórmulas em planilhas.
  * @param {string[]} linhas */
 function csv(linhas){return '\ufeff'+linhas.map(l=>'"'+(/^[=+\-@\t\r]/.test(l)?"'"+l:l).replaceAll('"','""')+'"').join('\r\n');}
-module.exports={linhasRelatorio,relatorioPeriodo,gerarPdf,csv};
+/** CSV tabular: números permanecem numéricos; textos externos são protegidos contra fórmulas.
+ * @param {{id?:string,dados:{nome:string}}} pessoa @param {{id:string,dados:ReturnType<typeof import('../sessoes/contrato.cjs').sessao>}} registro @param {string} [estado] */
+function csvSessao(pessoa,registro,estado=registro.dados.estado){
+  const s=registro.dados;exigir(!pessoa.id||pessoa.id===s.avaliadoId,'VINCULO','O avaliado não corresponde à sessão.');
+  /** @type {(string|number|null)[][]} */ const linhas=[['Avaliado','ID da avaliação','Data','Tipo','Teste','Lado','Tentativa','Valor','Unidade','Estado','Equipamento','Interrompida','Observações']];
+  /** @param {string} teste @param {string} lado @param {number|null} tentativa @param {number|null} valor @param {string} unidade @param {string} eq @param {string} interrupcao */
+  function linha(teste,lado,tentativa,valor,unidade,eq,interrupcao){linhas.push([pessoa.dados.nome,registro.id,s.data,s.modelo,teste,lado,tentativa,valor,unidade,estado,eq,interrupcao,s.observacoes]);}
+  for(const t of TESTES){const v=s.resultados[t.id];if(typeof v==='number')linha(t.nome,'',null,v,t.unidade,s.equipamento?.nome||'Não informado','');}
+  for(const t of s.muscular??[]){for(const [i,a] of t.tentativas.entries())if(a.valor!==null)linha(t.tipo==='preensao'?'Preensão palmar':'Força inferior experimental',t.lado,i+1,a.valor,'kg (visor)',t.equipamento?.nome||'Não informado',a.interrompida?'Sim':'Não');}
+  if(linhas.length===1)linha('Observação','',null,null,'','','');
+  // Ponto e vírgula e decimal com vírgula são adequados a planilhas PT-BR.
+  return '\ufeff'+linhas.map(l=>l.map(v=>typeof v==='number'?String(v).replace('.',','):'"'+String(v??'').replace(/^(?=\s*[=+\-@]|[\t\r\n])/,"'").replaceAll('"','""')+'"').join(';')).join('\r\n');
+}
+/** Exporta o histórico individual em tabela, incluindo situação de cada registro.
+ * @param {{id?:string,dados:{nome:string}}} pessoa @param {{id:string,dados:ReturnType<typeof import('../sessoes/contrato.cjs').sessao>}[]} registros */
+function csvHistorico(pessoa,registros){
+  if(!registros.length)return '';
+  const superadas=require('../longitudinal/motor.cjs').superadas(registros.map(r=>({...r,excluido:false})));
+  return registros.map((r,i)=>{const c=csvSessao(pessoa,r,superadas.has(r.id)?'superada':r.dados.estado);return i?c.slice(c.indexOf('\r\n')+2):c;}).join('\r\n');
+}
+module.exports={linhasRelatorio,relatorioPeriodo,modeloRelatorio,gerarPdf,csv,csvSessao,csvHistorico};

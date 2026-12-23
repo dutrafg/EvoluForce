@@ -63,7 +63,7 @@ function formulario(acao,titulo,...campos){
 
 /** Mensagem de estado anunciada a tecnologias assistivas.
  * @param {string} s @param {boolean} [erro] */
-function avisar(s,erro=false){const n=document.getElementById('status');if(n){delete n.dataset.avisoArquivo;n.className='alerta'+(erro?' erro':'');n.textContent=s+(estadoApp.repositorio?.avisoBackup?' '+estadoApp.repositorio.avisoBackup:'');n.hidden=false;}}
+function avisar(s,erro=false){const n=document.getElementById('status');if(n){delete n.dataset.avisoArquivo;n.className='alerta'+(erro?' erro':'');n.textContent=s+(estadoApp.repositorio?.avisoBackup?' '+estadoApp.repositorio.avisoBackup:'');n.hidden=false;if(erro&&s.startsWith('Outra aba alterou os dados'))n.append(el('div',{class:'linha'},botao('Atualizar dados sem apagar formulário',async()=>{try{await estadoApp.repositorio.atualizarLeitura();avisar('Dados atualizados. Confira o formulário e tente salvar novamente. Se o mesmo registro mudou em outra aba, abra a versão atual antes de editar.');}catch(e){avisar(mensagem(e),true);}})));}}
 
 /** Informa estado vazio sem criar indicadores decorativos.
  * @param {string} s */

@@ -180,3 +180,37 @@ test('SFT: cada valor ambíguo permanece sem classe ou pontos nos cinco anos da 
   assert.equal(r.classe,null);assert.equal(r.pontos,null);assert.ok(r.motivo.startsWith(e.tipo));
  }
 });
+
+test('R80: permite trocar o instrumento de um rascunho, congela arquivado e preserva histórico',async()=>{
+  const r=new Repositorio(null,adaptador());await r.desbloquear('senha-ficticia-123');
+  const p=sinteticos(1)[0];await r.restaurar([p]);
+  const {equipamento}=require('../src/equipamentos/contrato.cjs');
+  const {PROTOCOLO,MANUAL_PRE}=require('../src/muscular/preensao.cjs');
+  const eqId=novoId(),eq=equipamento({tipo:'dinamometro',nome:'Fictício',modelo:'EH101',edicao:'A'});
+  await r.salvar([{id:eqId,tipo:'equipamento',rev:0,dados:eq}]);
+  const id=novoId(),tid=novoId(),aid=novoId(),t={id:tid,tipo:'preensao',protocolo:PROTOCOLO,unidade:'kg',lado:'direito',dominancia:'direita',ajuste:'A',posicao:'Sentada',equipamentoId:eqId,equipamento:{...eq,rev:1},tentativas:[{id:aid,valor:35,interrompida:false}]};
+  const dados=sessao({avaliadoId:p.id,data:'2025-01-01',modelo:'muscular',estado:'rascunho',muscular:[t]});
+  await r.salvar([{id,tipo:'sessao',rev:0,dados}]);
+  const manual=sessao({...dados,muscular:[{...t,protocolo:MANUAL_PRE,equipamentoId:null,equipamento:null,ajuste:''}]});
+  await r.salvar([{...r.obter(id),dados:manual}]);assert.equal(r.obter(id).dados.muscular[0].tentativas[0].id,aid);
+  await r.salvar([{...r.obter(p.id),dados:{...p.dados,arquivado:true}}]);
+  await assert.rejects(r.salvar([{...r.obter(id),dados:sessao({...manual,estado:'concluida'})}]),/Reative/);
+  assert.equal(r.obter(id).dados.estado,'rascunho');
+  await r.salvar([{...r.obter(p.id),dados:{...p.dados,arquivado:false}}]);
+  await r.salvar([{...r.obter(id),dados:sessao({...manual,estado:'concluida'})}]);
+  await assert.rejects(r.salvar([{...r.obter(id),dados:sessao({...dados,estado:'concluida'})}]));
+});
+test('R84: releitura autenticada não sobrescreve revisão concorrente',async()=>{
+  const io=adaptador(),a=new Repositorio(null,io),b=new Repositorio(null,io);
+  await a.desbloquear('senha-ficticia-123');await b.desbloquear('senha-ficticia-123');
+  const p=sinteticos(1)[0];await a.salvar([{...p,rev:0}]);await b.atualizarLeitura();
+  const antigo=b.obter(p.id);await a.salvar([{...a.obter(p.id),dados:{...p.dados,nome:'Alterado'}}]);await b.atualizarLeitura();
+  assert.equal(b.obter(p.id).dados.nome,'Alterado');await assert.rejects(b.salvar([{...antigo,dados:{...antigo.dados,nome:'Conflitante'}}]));
+});
+test('R82: CSV tabular protege texto e mantém medidas negativas numéricas',()=>{
+  const {csvSessao,modeloRelatorio,linhasRelatorio}=require('../src/relatorios/pdf.cjs');
+  const id=novoId(),f='sft-alcance-sentado-v1',p={id,dados:{nome:'=1+1',nascimento:'1980-01-01'}};
+  const r={id:novoId(),dados:sessao({avaliadoId:id,data:'2025-01-01',modelo:'funcional',estado:'concluida',resultados:{[f]:-5},testeIds:{[f]:novoId()},observacoes:' @formula'})};
+  const csv=csvSessao(p,r);assert.match(csv,/Data.*Teste.*Valor/);assert.match(csv,/"'=1\+1"/);assert.match(csv,/;-5;/);assert.match(csv,/"'@formula"/);
+  assert.ok(modeloRelatorio(linhasRelatorio(p,r,false)).secoes.some(s=>s.titulo==='Resultados funcionais'));
+});

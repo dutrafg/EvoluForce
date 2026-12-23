@@ -38,7 +38,7 @@ with sync_playwright() as p:
         print(nome,dados['contagem'],flush=True)
         for x in dados['resultados']:
             if x['estado']=='FAIL': print('FAIL',x,flush=True)
-        assert dados['revisao']=='beta.2-r79' and dados['contagem']['FAIL']==0
+        assert dados['revisao']=='beta.2-r90' and dados['contagem']['FAIL']==0
         assert len({x['id'] for x in dados['resultados']})==len(dados['resultados'])
         assert sum(dados['contagem'].values())==len(dados['resultados'])
         assert dados['cancelado']==nome.startswith('Cancelado')

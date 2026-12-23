@@ -21,4 +21,11 @@ function dispersao(pontos){
 }
  /** Rótulo de intervalo civil sem termos de implementação. @param {string} inicio @param {string} fim */
 function rotuloPeriodo(inicio,fim){return inicio&&fim?dataBr(inicio)+' a '+dataBr(fim):inicio?'Desde '+dataBr(inicio):fim?'Até '+dataBr(fim):'Todo o histórico';}
-module.exports={rotuloPeriodo,normalizarBusca,dataBr,periodoDias,dispersao};
+/** Mostra código curto apenas para nomes repetidos; o UUID continua sendo a chave real.
+ * @param {{id:string,dados:{nome:string}}[]} pessoas */
+function sufixoHomonimos(pessoas){
+  const contagem=new Map();for(const p of pessoas){const nome=normalizarBusca(p.dados.nome);contagem.set(nome,(contagem.get(nome)||0)+1);}
+  /** @param {{id:string,dados:{nome:string}}} p */
+  return p=>(contagem.get(normalizarBusca(p.dados.nome))||0)>1?' · ID '+p.id.slice(-8):'';
+}
+module.exports={sufixoHomonimos,rotuloPeriodo,normalizarBusca,dataBr,periodoDias,dispersao};

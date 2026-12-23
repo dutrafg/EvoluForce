@@ -15,11 +15,12 @@ const {somarDias}=require('../planejamento/contrato.cjs');
 
 /** Início operacional com rascunhos reais. */
 function inicio(){
-  const pessoas=estadoApp.repositorio.listar('avaliado'),sessoes=estadoApp.repositorio.resumoSessoes(),rascunhos=sessoes.filter(s=>s.dados.estado==='rascunho').sort((a,b)=>b.dados.data.localeCompare(a.dados.data)||a.id.localeCompare(b.id));
+  const pessoas=estadoApp.repositorio.listar('avaliado'),sessoes=estadoApp.repositorio.resumoSessoes(),ativos=new Set(pessoas.filter(p=>!p.dados.arquivado).map(p=>p.id)),rascunhos=sessoes.filter(s=>s.dados.estado==='rascunho'&&ativos.has(s.dados.avaliadoId)).sort((a,b)=>b.dados.data.localeCompare(a.dados.data)||a.id.localeCompare(b.id));
   const porId=new Map(pessoas.map(p=>[p.id,p])),achados=el('div',{class:'pilha'}),busca=el('input',{type:'search',placeholder:'Nome do avaliado',autocomplete:'off'});
+  const sufixo=require('../nucleo/usabilidade.cjs').sufixoHomonimos(pessoas);
   const nomes=new Map(pessoas.map(p=>[p.id,normalizarBusca(p.dados.nome)]));
   // Busca local por nome e identificação explícita de homônimos; não grava o termo.
-  busca.addEventListener('input',()=>{const termo=normalizarBusca(busca.value);achados.replaceChildren();if(!termo)return;const lista=pessoas.filter(p=>nomes.get(p.id)?.includes(termo)).sort((a,b)=>a.dados.nome.localeCompare(b.dados.nome,'pt-BR'));achados.append(lista.length?paginado(lista,p=>el('div',{class:'linha linha-registro'},el('div',{class:'pilha texto-registro'},el('strong',{},p.dados.nome),vazio(dataBr(p.dados.nascimento)+' · '+p.id.slice(-8))),selo(p.dados.arquivado?'arquivado':'ativo'),botao('Abrir perfil',()=>{estadoApp.pessoaId=p.id;ir('perfil');})),8):vazio('Nenhum avaliado encontrado.'));});
+  busca.addEventListener('input',()=>{const termo=normalizarBusca(busca.value);achados.replaceChildren();if(!termo)return;const lista=pessoas.filter(p=>nomes.get(p.id)?.includes(termo)).sort((a,b)=>a.dados.nome.localeCompare(b.dados.nome,'pt-BR'));achados.append(lista.length?paginado(lista,p=>el('div',{class:'linha linha-registro'},el('div',{class:'pilha texto-registro'},el('strong',{},p.dados.nome),vazio(dataBr(p.dados.nascimento)+sufixo(p))),selo(p.dados.arquivado?'arquivado':'ativo'),botao('Abrir perfil',()=>{estadoApp.pessoaId=p.id;ir('perfil');})),8):vazio('Nenhum avaliado encontrado.'));});
   const recentes=sessoesAtivas(sessoes).sort((a,b)=>b.dados.data.localeCompare(a.dados.data)||a.id.localeCompare(b.id)).slice(0,8);
   const temPerfil=!!estadoApp.repositorio.listar('preferencias')[0]?.dados.profissional,temEquip=estadoApp.repositorio.listar('equipamento').length>0;
   let dispensado=false;try{dispensado=localStorage.getItem(prefixoPreferencias+'dispensar-inicio')==='sim';}catch{}
@@ -39,7 +40,7 @@ function inicio(){
     contagemExperimental.hidden=!n;
   }
   periodo.addEventListener('change',atualizarContagem);atualizarContagem();
-  return el('div',{class:'pilha dashboard-inicio'},primeiros,lembrete,card('Buscar avaliado',el('label',{class:'campo'},'Buscar pelo nome',busca),achados),(pessoas.length||sessoes.length)?el('div',{class:'grade indicadores-inicio'},
+  return el('div',{class:'pilha dashboard-inicio'},primeiros,lembrete,pessoas.length?card('Buscar avaliado',el('label',{class:'campo'},'Buscar pelo nome',busca),achados):null,(pessoas.length||sessoes.length)?el('div',{class:'grade indicadores-inicio'},
     card('Avaliados ativos',el('p',{class:'num'},pessoas.filter(p=>!p.dados.arquivado).length)),
     card('Rascunhos',el('p',{class:'num'},rascunhos.length)),
     card('Avaliações concluídas',numero,contagemExperimental,el('label',{class:'campo largo'},'Período',periodo))):null,

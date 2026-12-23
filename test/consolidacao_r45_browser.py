@@ -22,7 +22,7 @@ with sync_playwright() as p:
     page.get_by_label('Nome',exact=True).fill('Homônimo Fictício');page.get_by_label('Nascimento').fill('1980-01-01')
     page.get_by_role('button',name='Salvar cadastro').click()
     expect(page.get_by_text('Cadastro salvo.')).to_be_visible()
-    id_curto=page.locator('.perfil-destaque').inner_text().split('ID ')[1].split()[0]
+    id_curto=page.locator('.perfil-destaque').text_content().split('ID ')[1][:8]
     for i,(dia,valor) in enumerate([('2025-01-01','10'),('2025-02-01','12'),('2025-03-01','15')]):
         page.get_by_role('button',name='Nova avaliação',exact=True).click()
         data=page.get_by_label('Data da avaliação')

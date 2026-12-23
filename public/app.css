@@ -229,3 +229,15 @@ dialog.modal-caixa::backdrop{background:rgba(13,28,23,.58)}
 
 /* R78: ressalva experimental visível e legível em temas claro e escuro. */
 .aviso-experimental{display:block;color:var(--texto);border-inline-start:3px solid var(--alerta);padding:var(--s1) var(--s2);background:var(--fundo);font-size:var(--fs);font-weight:600;overflow-wrap:anywhere}
+
+/* R85/R86 — alvos de toque e cabeçalho compacto em telas pequenas. */
+.teste-escolha,.check-pdf{min-height:44px;align-items:center;cursor:pointer}
+.teste-escolha input,.check-pdf input{width:24px;height:24px;flex:none}
+@media(max-width:480px){
+  .topo-app{gap:4px;padding:4px 8px}
+  .menu-superior .nav-item{min-height:44px}
+  .cabecalho{gap:6px}
+  .acoes-cabecalho .botao{flex:0 1 auto;white-space:nowrap;min-height:44px}
+  .calendario{gap:0}
+  .calendario-dia{min-height:44px;padding:2px}
+}

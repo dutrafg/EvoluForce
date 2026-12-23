@@ -108,3 +108,24 @@ Base: main R78 (commit 526da90111e4443551fa6ec50db6b135b3ccac20).
 - Ajuste da empunhadura não é obrigatório sem instrumento; posição, contexto inferior e tentativa válida continuam exigidos.
 - Diagnóstico: D-R79-01/02. Teste de navegador: `CHROMIUM_PATH=/caminho/chromium python test/equipamento_r79_browser.py`.
 - A distribuição HTML é separada da PWA publicada.
+
+### beta.2-r90 — consolidação da auditoria R78 e regressões R79
+
+Base oficial: main `6ad9db4d50b86b9c6ff541f38ccdf091710d78ad`.
+- R80: avaliação manual sem cadastrar instrumento, troca de instrumento em rascunho
+  ou revisão sem perder os UUIDs de teste e tentativa; arquivamento congela rascunhos
+  e reativação permite retomar. Edição concluída cria uma revisão auditável.
+- R81–R84: validação local, CSV tabular e individual, visualização de relatório por
+  seções, agenda e metas, releitura autenticada sem descartar o formulário em
+  conflito entre abas. A edição concorrente do mesmo registro continua recusada.
+- R85–R87: melhorias de rótulos, alvos de toque, cabeçalhos, gráficos e ajustes.
+  IDs técnicos permanecem disponíveis em detalhes e rastreabilidade; senhas de
+  backups independentes não são compartilhadas; mantém-se a opção Todos os ajustes.
+- R88–R90: três verificações adicionais no diagnóstico (CSV, troca de
+  instrumento/arquivamento e releitura concorrente), teste Chromium da edição,
+  TypeScript estrito, lint, testes de contrato e build determinístico.
+- Medidas sem instrumento identificado permanecem brutas e sem classificação
+  normativa. Posição e contexto da força inferior continuam exigidos; isso não
+  constitui validação científica. A edição de avaliação concluída exige motivo.
+- A homologação física em Android/Windows e dos instrumentos, bem como
+  validações independentes e legais, continuam fora dos testes automatizados.

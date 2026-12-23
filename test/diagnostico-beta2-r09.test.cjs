@@ -13,7 +13,7 @@ for(const [id,nome,,fn,natureza] of [...rapidos,...completos,...ux.rapidos,...ux
   test(id+' '+nome,async()=>assert.equal(await fn(),true));
 }
 test('R20: modos preservam IDs históricos, resultados completos e contagens',async()=>{
- for(const [modo,total] of [['rapido',85],['completo',156],['auditoria',164]]){
+ for(const [modo,total] of [['rapido',86],['completo',159],['auditoria',167]]){
   const inicio=new Date().toISOString(),r=await executar(modo),json=relatorioDiagnostico(modo,inicio,false,r);
   assert.equal(r.length,total);assert.equal(new Set(r.map(x=>x.id)).size,total);
   assert.equal(contar(r).FAIL,0);assert.equal(Object.values(json.contagem).reduce((a,b)=>a+b,0),total);
@@ -23,5 +23,5 @@ test('R20: modos preservam IDs históricos, resultados completos e contagens',as
 });
 test('R20: cancelamento não converte bloqueios nem testes pendentes em PASS',async()=>{
  const r=await executar('auditoria',()=>true),c=contar(r);
- assert.equal(c.PASS,0);assert.equal(c.BLOQUEADO,7);assert.equal(c.NAO_EXECUTADO,157);assert.ok(r.every(x=>x.evidencia));
+ assert.equal(c.PASS,0);assert.equal(c.BLOQUEADO,7);assert.equal(c.NAO_EXECUTADO,160);assert.ok(r.every(x=>x.evidencia));
 });

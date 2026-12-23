@@ -31,15 +31,15 @@ function grafico(pontos,unidade){
   const y=(/** @type {number} */ v)=>max===min?110:190-(v-min)/(max-min)*140;
   const fmt=(/** @type {number} */ v)=>v.toLocaleString('pt-BR',{maximumFractionDigits:2});
   desenhar('line',{x1:74,y1:190,x2:558,y2:190,stroke:'currentColor','stroke-opacity':.3});
-  desenhar('text',{x:74,y:18,fill:'currentColor','font-size':19},unidade);
+  desenhar('text',{x:74,y:18,fill:'currentColor','font-size':15},unidade);
   // Escala explícita e linhas guias, sem sugerir melhoria clínica.
   const marcas=min===max?[min]:[min,min+(max-min)/2,max];
-  for(const v of marcas){desenhar('line',{x1:74,x2:558,y1:y(v),y2:y(v),stroke:'currentColor','stroke-opacity':.18,'stroke-dasharray':'4 4'});desenhar('text',{x:68,y:y(v)+4,fill:'currentColor','font-size':19,'text-anchor':'end'},fmt(v));}
+  for(const v of marcas){desenhar('line',{x1:74,x2:558,y1:y(v),y2:y(v),stroke:'currentColor','stroke-opacity':.18,'stroke-dasharray':'4 4'});desenhar('text',{x:68,y:y(v)+4,fill:'currentColor','font-size':15,'text-anchor':'end'},fmt(v));}
   if(new Set(datas).size===datas.length&&pontos.length>1)desenhar('polyline',{points:indices.map(i=>x(i)+','+y(pontos[i].valor)).join(' '),fill:'none',stroke:'currentColor','stroke-width':2});
   for(const i of indices){const p=pontos[i],no=desenhar('circle',{cx:x(i),cy:y(p.valor),r:pontos.length>1200?2:4,fill:'currentColor'});const titulo=document.createElementNS(ns,'title');titulo.textContent=p.data+' · '+fmt(p.valor)+' '+unidade;no.append(titulo);}
   if(indices.length<pontos.length)desenhar('text',{x:558,y:20,fill:'currentColor','font-size':16,'text-anchor':'end'},'Amostra visual: '+indices.length+' / '+pontos.length);
-  desenhar('text',{x:74,y:215,fill:'currentColor','font-size':19},dataBr(pontos[0].data));
-  if(primeira!==ultima)desenhar('text',{x:558,y:215,fill:'currentColor','font-size':19,'text-anchor':'end'},dataBr(pontos[pontos.length-1].data));
+  desenhar('text',{x:74,y:215,fill:'currentColor','font-size':15},dataBr(pontos[0].data));
+  if(primeira!==ultima)desenhar('text',{x:558,y:215,fill:'currentColor','font-size':15,'text-anchor':'end'},dataBr(pontos[pontos.length-1].data));
   return svg;
 }
 
@@ -77,7 +77,8 @@ function resultados(){
   if(!pessoas.length)return exemploResultados();
   const indicadores=[...TESTES,...INDICADORES];
   const inicio=campo('inicio','Início','','date'),fim=campo('fim','Fim','','date');
-  const filtros=el('div',{class:'formgrade'},seletorPesquisa('pessoa','Avaliado',pessoas.some(p=>p.id===estadoApp.pessoaId)?String(estadoApp.pessoaId):'',pessoas.map(p=>[p.id,p.dados.nome+' · '+dataBr(p.dados.nascimento)+' · '+p.id.slice(-8)]),'Selecione o avaliado').elemento,
+  const sufixo=require('../nucleo/usabilidade.cjs').sufixoHomonimos(pessoas);
+  const filtros=el('div',{class:'formgrade'},seletorPesquisa('pessoa','Avaliado',pessoas.some(p=>p.id===estadoApp.pessoaId)?String(estadoApp.pessoaId):'',pessoas.map(p=>[p.id,p.dados.nome+' · '+dataBr(p.dados.nascimento)+sufixo(p)]),'Selecione o avaliado').elemento,
     seletor('protocolo','Indicador',indicadores[0].id,indicadores.map(t=>[t.id,t.nome])),inicio,fim);
   const saida=el('div',{class:'pilha'});
   // Preferências guardam somente IDs de indicadores, nunca pessoas ou medições.
@@ -119,7 +120,7 @@ function resultados(){
     estadoApp.pessoaId=p.id;
     if(consultada!==p.id){consultada=p.id;sessoes=estadoApp.repositorio.listarSessoes(p.id);}
     const pontos=serie(sessoes,p.id,t.id,a,b||'9999-12-31'),r=lerSerie(pontos),c=cobertura(sessoes,pontos,p.id,a,b);
-    const contexto=vazio(p.dados.nome+' · ID '+p.id.slice(-8)+' · '+t.nome+' · '+rotuloPeriodo(a,b));
+    const contexto=vazio(p.dados.nome+sufixo(p)+' · '+t.nome+' · '+rotuloPeriodo(a,b));
     const avisoExperimental=indicadorExperimental(t.id)?el('p',{class:'aviso-experimental'},AVISO_EXPERIMENTAL):null;
     const n=vazio('Observações (n): '+r.geral.n);
     const coberturaResumo=vazio(c.semMedida+' de '+c.total+' avaliações vigentes sem medição deste indicador no período.');
@@ -133,7 +134,7 @@ function resultados(){
       saida.replaceChildren(card('Qualidade dos dados',contexto,avisoExperimental,metricas([['Avaliações vigentes',c.total],['Com medição',c.comMedida],['Sem medição',c.semMedida],['Rascunhos',c.rascunhos],['Conjuntos de métodos',r.d.origens]]),n,coberturaResumo,limite,
         vazio('Rascunhos, registros anulados e revisões substituídas não compõem a série. Uma avaliação sem o indicador pode simplesmente não ter aplicado esse teste.')));return;
     }
-    saida.replaceChildren(card('Evolução',contexto,avisoExperimental,el('div',{class:'resumo-resultados'},el('h3',{},'Comparação mais recente'),el('p',{},resumoRecente(r,t.unidade)),el('h3',{},'Evolução acumulada'),el('p',{},resumoAcumulado(r,t.unidade)),n),limite,
+    saida.replaceChildren(card('Evolução',contexto,avisoExperimental,el('div',{class:'resumo-resultados'},el('h3',{},'Comparação mais recente'),el('p',{},resumoRecente(r,t.unidade)),r.geral.n>2?el('h3',{},'Evolução acumulada'):null,r.geral.n>2?el('p',{},resumoAcumulado(r,t.unidade)):null,n),limite,
       pontos.length===1?card('Última medição',el('p',{class:'num'},medida(pontos[0].valor,t.unidade)),vazio('Faça uma segunda avaliação para ver a evolução.')):r.geral.comparavel&&pontos.length>1?el('figure',{class:'figura-resultados'},grafico(pontos,t.unidade),el('figcaption',{class:'muted'},'Histórico em '+t.unidade+'. Datas repetidas são exibidas sem linha.')):null,
       pontos.length?tabelaSerie(pontos,t.nome,t.unidade):vazio('Nenhum resultado disponível.'),
       pontos.length?el('div',{class:'linha'},botao('PDF do período',async()=>{try{const doc=planoPeriodo(p.dados.nome,a,b,[{...t,pontos,...c}],false,profissional(),{id:p.id,nascimento:p.dados.nascimento});await baixar(exportarPeriodo(doc,profissionalPdf()),'application/pdf','evolucao-periodo.pdf');}catch(e){avisar(mensagem(e),true);}},'primario')):null));

@@ -23,7 +23,8 @@ function relatorios(){
   let registros=estadoApp.repositorio.listarSessoes(''),sessoes=sessoesAtivas(registros);
   if(!pessoas.length)return require('./resultados.cjs').exemploResultados();
   const indicadores=[...TESTES,...INDICADORES],modelos={funcional:'Funcional',combinada:'Combinada (Preensão + Funcional)',muscular:'Muscular',completa:'Completa',observacional:'Observacional'};
-  const pessoa=seletorPesquisa('pdf-pessoa','Avaliado',pessoas.some(p=>p.id===estadoApp.pessoaId)?String(estadoApp.pessoaId):'',pessoas.map(p=>[p.id,p.dados.nome+' · '+dataBr(p.dados.nascimento)+' · '+p.id.slice(-8)]),'Selecione o avaliado').elemento;
+  const sufixo=require('../nucleo/usabilidade.cjs').sufixoHomonimos(pessoas);
+  const pessoa=seletorPesquisa('pdf-pessoa','Avaliado',pessoas.some(p=>p.id===estadoApp.pessoaId)?String(estadoApp.pessoaId):'',pessoas.map(p=>[p.id,p.dados.nome+' · '+dataBr(p.dados.nascimento)+sufixo(p)]),'Selecione o avaliado').elemento;
   const tipo=seletor('pdf-tipo','Tipo de relatório','completo',[['completo','Avaliação individual (técnico)'],['executivo','Avaliação individual (executivo)'],['periodo','Evolução e estatística por período']]);
   const pesquisaSessao=seletorPesquisa('pdf-sessao','Avaliação','',[],'Selecione uma avaliação'),seletorSessao=pesquisaSessao.elemento;
   const indicador=seletor('pdf-indicador','Indicador principal','',[['','Selecione um indicador'],...indicadores.map(t=>[t.id,t.nome])]);

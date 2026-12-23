@@ -68,7 +68,7 @@ async function gravar(db,esperada,meta,registros,substituir=false,preservado=nul
   const m=tx.objectStore('meta'), r=tx.objectStore('registros');
   try {
     const anterior=await pedido(m.get('cofre'));
-    exigir((anterior?.revisao??null)===esperada,'CONFLITO','Outra aba alterou os dados. Reabra o cofre antes de continuar.');
+    exigir((anterior?.revisao??null)===esperada,'CONFLITO','Outra aba alterou os dados. Atualize a leitura antes de continuar.');
     if(preservado){
       const snapshots=tx.objectStore('snapshots'),chaves=await pedido(snapshots.getAllKeys());
       snapshots.add(preservado);

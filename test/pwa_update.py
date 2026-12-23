@@ -50,7 +50,7 @@ with tempfile.TemporaryDirectory() as d:
         expect(page.get_by_role("heading",name="Início",exact=True)).to_be_visible()
         page.get_by_role("button",name="Avaliados",exact=True).click()
         expect(page.get_by_text("Persistência atualização",exact=True)).to_be_visible()
-        if base: expect(page.locator(".versao-app")).to_have_text("beta.2-r79")
+        if base: expect(page.locator(".versao-app")).to_have_text("beta.2-r90")
         print(json.dumps({"estado":"PASS","nome":"atualização aguardou ação explícita e preservou cadastro"},ensure_ascii=False))
         browser.close()
     servidor.shutdown()
