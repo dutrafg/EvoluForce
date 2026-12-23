@@ -140,7 +140,7 @@ with sync_playwright() as p:
         page.locator(".linha-registro").filter(has=page.get_by_text("Completa",exact=True)).get_by_role("button",name="PDF",exact=True).click()
     import subprocess
     texto=subprocess.check_output(["pdftotext","-layout",str(dl.value.path()),"-"]).decode()
-    assert all(t in texto for t in ["Completa","120,5 kg","41,0 kg","12 repetições","não validados","Concluída"]),texto
+    assert all(t in texto for t in ["Completa","120,5 kg","41,0 kg","12 repetições","Força inferior","Concluída"]),texto
     ok("Completa: três componentes, rascunho reaberto, conclusão persistida e PDF com aviso")
     # R78: status administrativo não pode ocultar a ressalva científica.
     perfil=page.locator('.perfil-resumo')
@@ -150,7 +150,7 @@ with sync_playwright() as p:
     expect(historico).to_contain_text("Concluída")
     expect(historico).to_contain_text("Força inferior experimental")
     # O PDF foi baixado antes da navegação: preserva estado, valor e ressalva.
-    assert "Ressalva:" in texto and "Instrumento e método não validados" in texto
+    assert "Ressalva:" not in texto and "Instrumento e método não validados" not in texto
     page.locator(".menu-superior").get_by_role("button",name="Início",exact=True).click()
     expect(page.get_by_text("2 com força inferior experimental",exact=True)).to_be_visible()
     expect(page.get_by_text("Força inferior experimental",exact=True).first).to_be_visible()
@@ -163,7 +163,7 @@ with sync_playwright() as p:
     with page.expect_download() as dl:
         page.get_by_role("button",name="PDF do período").click()
     periodo=subprocess.check_output(["pdftotext","-layout",str(dl.value.path()),"-"]).decode()
-    assert "Instrumento e método não validados" in periodo
+    assert "Instrumento e método não validados" not in periodo and "sem interpretação diagnóstica" in periodo
     page.locator("select[name=protocolo]").select_option("preensao-direita-pico-v1")
     expect(page.locator(".aviso-experimental")).to_have_count(0)
     ok("R78: ressalva no perfil, histórico, dashboard, três abas e PDF de período; preensão não recebe ressalva indevida")

@@ -3,43 +3,44 @@
 const {dataBr,rotuloPeriodo}=require('../nucleo/usabilidade.cjs');
 const {conferir,atipicos}=require('../funcional/conferencia.cjs');
 const {hojeCivil}=require('../nucleo/data-coleta.cjs');
-const {TESTES,classificacaoSft}=require('../funcional/protocolos.cjs');
+const {TESTES}=require('../funcional/protocolos.cjs');
 const {vo2Cooper}=require('../cientifico/motor.cjs');
 const {idadeEm,exigir}=require('../nucleo/contratos.cjs');
 const {resumo}=require('../muscular/preensao.cjs');
-const {compararLados,linhasBilaterais}=require('../muscular/bilateral.cjs');
-const {linhasSft}=require('../funcional/sft-normas.cjs');
 const {analisar}=require('../longitudinal/motor.cjs');
-const {temForcaInferiorExperimental,AVISO_EXPERIMENTAL}=require('../sessoes/liberacao.cjs');
 const {gerar}=require('./render-pdf.cjs');
+const {testesDoModelo,rotuloModelo}=require('../sessoes/modelos.cjs');
+const {classificarResultado,FONTE_SFT,FONTE_COOPER}=require('../funcional/classificacao.cjs');
 /** Compõe conteúdo do relatório diretamente da sessão e pessoa.
  * @param {{id?:string,dados:ReturnType<typeof import("../avaliados/cadastro.cjs").cadastro>}} pessoa @param {{id:string,dados:ReturnType<typeof import("../sessoes/contrato.cjs").sessao>}} sessao @param {boolean} executivo @param {string} profissional @param {boolean} [superada] */
 function linhasRelatorio(pessoa,sessao,executivo,profissional='',superada=false){
   const s=sessao.dados,p=pessoa.dados;
   // Impede a composição de um PDF com identificação de outra pessoa.
   exigir(pessoa.id===undefined||pessoa.id===s.avaliadoId,'VINCULO','O avaliado não corresponde à sessão.');
-  const linhas=['EVOLUFORCE 2.0 | Relatório '+(executivo?'executivo':'completo'),'', 'Avaliado: '+p.nome,'Data: '+dataBr(s.data)+' | Idade: '+(p.nascimento?idadeEm(p.nascimento,s.data)+' anos':'Não informada'),'Profissional: '+(profissional||'Não informado'),'Estado: '+(superada?'superada — registro histórico, não vigente':s.data>hojeCivil()?'data futura — registro legado, fora da evolução':({concluida:'Concluída',rascunho:'Rascunho',anulada:'Anulada',descartada:'Descartada'}[/** @type {'concluida'|'rascunho'|'anulada'|'descartada'} */(s.estado)]||s.estado)),'Identificação do avaliado: '+s.avaliadoId,'Nascimento: '+dataBr(p.nascimento),'Tipo de avaliação: '+({funcional:'Funcional',combinada:'Combinada (Preensão + Funcional)',muscular:'Muscular',observacional:'Observacional',completa:'Completa'}[/** @type {'funcional'|'combinada'|'muscular'|'observacional'|'completa'} */(s.modelo)]||'Avaliação'),''];
-  if(temForcaInferiorExperimental(s))linhas.push('Ressalva: '+AVISO_EXPERIMENTAL);
-  for(const t of (s.modelo==='muscular'||s.modelo==='observacional'?[]:TESTES)){
+  const idadeCadastro=p.nascimento&&p.nascimento<=s.data?idadeEm(p.nascimento,s.data):null,idade=s.classificacaoReferencia?s.classificacaoReferencia.idade:idadeCadastro,categoria=s.classificacaoReferencia?s.classificacaoReferencia.categoria:p.categoria;
+  const linhas=['EVOLUFORCE 2.0 | Relatório '+(executivo?'executivo':'completo'),'', 'Avaliado: '+p.nome,'Data: '+dataBr(s.data)+' | Idade: '+(idade===null?'Não informada':idade+' anos'),'Avaliador: '+(profissional||'Não informado'),'Estado: '+(superada?'superada — registro histórico, não vigente':s.data>hojeCivil()?'data futura — registro legado, fora da evolução':({concluida:'Concluída',rascunho:'Rascunho',anulada:'Anulada',descartada:'Descartada'}[/** @type {'concluida'|'rascunho'|'anulada'|'descartada'} */(s.estado)]||s.estado)),'Identificação do avaliado: '+s.avaliadoId,'Nascimento: '+dataBr(p.nascimento),'Tipo de avaliação: '+(rotuloModelo(s.modelo)),''];
+  for(const t of testesDoModelo(s.modelo)){
     const v=s.resultados[t.id];
     if(executivo&&(v===null||v===undefined))continue;
-    linhas.push(t.nome+': '+(v===null||v===undefined?'Não informado':v.toLocaleString('pt-BR',{maximumFractionDigits:20})+' '+t.unidade));
+    const classe=v==null||conferir(t.id,v)?null:classificarResultado(t.id,v,idade,categoria);
+    linhas.push(t.nome+': '+(v===null||v===undefined?'Não informado':v.toLocaleString('pt-BR',{maximumFractionDigits:20})+' '+t.unidade)+' | Classificação: '+(classe||'Não disponível'));
     if(!executivo&&conferir(t.id,v))linhas.push('Conferência de digitação: '+(s.atipicosConfirmados?.includes(t.id)?'valor confirmado.':'valor atípico não confirmado no registro.'));
   }
+  if(testesDoModelo(s.modelo).some(t=>t.id.startsWith('sft-')&&s.resultados[t.id]!=null))linhas.push(FONTE_SFT,'Referência SFT pressupõe execução padronizada (flexão de antebraço: 5 lb mulheres, 8 lb homens; caminhada em percurso padrão).');
+  if(s.resultados['cooper-12min-v1']!=null)linhas.push(FONTE_COOPER);
+  if(!s.classificacaoReferencia&&testesDoModelo(s.modelo).some(t=>s.resultados[t.id]!=null))linhas.push('Registro anterior: referência calculada com a idade na data e categoria do cadastro disponível.');
   const estimativa=vo2Cooper(s.resultados['cooper-12min-v1']??null);
   if(estimativa&&!conferir('cooper-12min-v1',s.resultados['cooper-12min-v1']))linhas.push('VO2máx estimado: '+estimativa.valor.toFixed(2).replace('.',',')+' '+estimativa.unidade,'Estimativa indireta, dependente do protocolo.');
   for(const t of s.muscular??[]){
     const r=resumo(t),fmt=(/** @type {number|null} */ v)=>v===null?'Não informado':v.toFixed(1).replace('.',',')+' kg (visor)';
-    linhas.push((t.tipo==='suspensao'?'Força inferior experimental — ':'Preensão palmar — ')+t.lado,'Pico: '+fmt(r.pico)+' | Média: '+fmt(r.media)+' | n: '+r.n,'Equipamento: '+(t.equipamento?t.equipamento.nome+' / '+t.equipamento.modelo+' / '+t.equipamento.edicao:'Não informado (registro manual)'),'Ajuste: '+(t.ajuste||'Não informado')+' | Posição: '+t.posicao,'Protocolo provisório; sem classificação normativa.');
-    if(t.protocolo.includes('-manual-'))linhas.push('Registro manual; capacidade e resolução do instrumento não verificadas.');
-    if(t.tipo==='suspensao')linhas.push('Movimento: '+t.movimento+' | Grupo muscular: '+t.grupo,'Leitura experimental do visor; método e equipamento não validados.');
+    linhas.push((t.tipo==='suspensao'?'Força inferior — ':'Preensão palmar — ')+t.lado,'Pico: '+fmt(r.pico)+' | Média: '+fmt(r.media)+' | n: '+r.n,'Equipamento: '+(t.equipamento?t.equipamento.nome+' / '+t.equipamento.modelo+' / '+t.equipamento.edicao:'Não informado'),(t.tipo==='suspensao'?'Ajuste do aparelho: ':'Ajuste: ')+(t.ajuste||'Não informado')+' | Posição: '+t.posicao);
+    if(t.tipo==='suspensao')linhas.push('Movimento: '+t.movimento+' | Grupo muscular: '+t.grupo);
     else linhas.push('Dominância: '+({'direita':'Direita','esquerda':'Esquerda','ambidestra':'Ambidestra','nao-informada':'Não informada'}[String(t.dominancia)]||'Não informada'));
     if(!executivo)for(const [i,a] of t.tentativas.entries())linhas.push('Tentativa '+(i+1)+': '+fmt(a.valor)+(a.interrompida?' (interrompida; excluída do cálculo)':'')+' | Descanso: '+(a.descanso===null?'Não informado':a.descanso+' s')+' | Desconforto: '+(a.desconforto||'Não informado'));
   }
-  if(s.muscular?.some(t=>t.tipo==='preensao'))linhas.push(...linhasBilaterais(compararLados(s.muscular)));
-  if(['funcional','combinada','completa'].includes(s.modelo))linhas.push(...(s.sftReferencia?linhasSft(s.resultados,s.sftReferencia):[classificacaoSft().texto]));
   if(atipicos(s.resultados).length)linhas.push('Atenção: há medidas fora da faixa de conferência de digitação; não se trata de classificação clínica.');
   linhas.push('','Observações: '+(s.observacoes||'Não informado'),'Parecer: '+(s.parecer||'Não informado'));
+  if(s.muscular?.length)linhas.push('Medidas de força apresentadas como resultados registrados, sem interpretação diagnóstica.');
   if(s.revisaoDe)linhas.push('Revisão de: '+s.revisaoDe,'Motivo da revisão: '+s.motivoRevisao);
   if(!executivo){if(s.equipamento)linhas.push('Equipamento: '+s.equipamento.nome,'Edição do equipamento: '+s.equipamento.edicao);linhas.push('Sessão: '+sessao.id);}
   return linhas;
@@ -50,7 +51,7 @@ function linhasRelatorio(pessoa,sessao,executivo,profissional='',superada=false)
  * @param {string} inicio @param {string} fim @param {string} profissional */
 function relatorioPeriodo(pessoa,indicador,pontos,inicio,fim,profissional){
   const a=analisar(pontos),fmt=(/** @type {number|null} */ v)=>v===null?'Não disponível':v.toLocaleString('pt-BR',{maximumFractionDigits:2});
-  const linhas=['Relatório de evolução e estatística','Avaliado: '+pessoa.dados.nome,'Profissional: '+(profissional||'Não informado'),'Indicador: '+indicador.nome+' ('+indicador.unidade+')','Período: '+rotuloPeriodo(inicio,fim),'n: '+a.n,'Diferença: '+fmt(a.diferenca)+' | Percentual: '+fmt(a.percentual)+(a.percentual===null?'':'%'),'Média: '+fmt(a.media)+' | Mediana: '+fmt(a.mediana)+' | Mínimo: '+fmt(a.min)+' | Máximo: '+fmt(a.max),...(a.comparavel?[]:['Métodos incompatíveis; agregação bloqueada.']),...pontos.map(p=>p.data+' | '+fmt(p.valor)+' '+indicador.unidade)];
+  const linhas=['Relatório de evolução e estatística','Avaliado: '+pessoa.dados.nome,'Avaliador: '+(profissional||'Não informado'),'Indicador: '+indicador.nome.replace(/ experimental/gi,'')+' ('+indicador.unidade+')','Período: '+rotuloPeriodo(inicio,fim),'n: '+a.n,'Diferença: '+fmt(a.diferenca)+' | Percentual: '+fmt(a.percentual)+(a.percentual===null?'':'%'),'Média: '+fmt(a.media)+' | Mediana: '+fmt(a.mediana)+' | Mínimo: '+fmt(a.min)+' | Máximo: '+fmt(a.max),...(a.comparavel?[]:['Métodos incompatíveis; agregação bloqueada.']),...pontos.map(p=>p.data+' | '+fmt(p.valor)+' '+indicador.unidade)];
   return {linhas,grafico:a.comparavel?{pontos,unidade:indicador.unidade}:undefined};
 }
 /** Adapta o conteúdo Beta.1 ao estilo aprovado HOM35, sem transportar fórmulas antigas.
@@ -60,8 +61,8 @@ function modeloRelatorio(linhas,grafico){
   const sessao=linhas[0]?.startsWith('EVOLUFORCE 2.0 | Relatório ');
   const periodo=linhas[0]==='Relatório de evolução e estatística';
   const nome=linhas.find(l=>l.startsWith('Avaliado: '))?.slice(10)||'';
-  const profissional=linhas.find(l=>l.startsWith('Profissional: '))?.slice(14)||'';
-  const identificacao=linhas.filter(l=>/^(Data: |Estado: |Nascimento: |Tipo de avaliação: |Ressalva: |Indicador: |Período: )/.test(l));
+  const profissional=linhas.find(l=>l.startsWith('Avaliador: '))?.slice(11)||linhas.find(l=>l.startsWith('Profissional: '))?.slice(14)||'';
+  const identificacao=linhas.filter(l=>/^(Data: |Estado: |Nascimento: |Tipo de avaliação: |Indicador: |Período: )/.test(l));
   const tipo=linhas.find(l=>l.startsWith('Tipo de avaliação: '))?.slice(19).toLowerCase()||'física';
   const titulo=sessao?('Relatório de avaliação '+tipo+(linhas[0].endsWith('executivo')?' — Executivo':' — Técnico')):periodo?'Relatório de evolução e estatística':'Relatório EvoluForce';
   if(identificacao.length)secoes.push({titulo:'Identificação da avaliação',linhas:identificacao});
@@ -70,7 +71,7 @@ function modeloRelatorio(linhas,grafico){
   let secao='Resultados da avaliação';
   /** Finaliza somente seções com conteúdo, ordenando resultados como no HOM35. */
   function fechar(){
-    if(grupo.length||tabela.length)secoes.push({titulo:secao,linhas:grupo,...(tabela.length?{tabela:{cabecalho:['Teste / Informação','Resultado'],pesos:[.65,.35],linhas:tabela}}:{})});
+    if(grupo.length||tabela.length)secoes.push({titulo:secao,linhas:grupo,...(tabela.length?{tabela:{cabecalho:['Teste / Informação','Resultado','Classificação'],pesos:[.49,.23,.28],linhas:tabela}}:{})});
     grupo=[];tabela=[];
   }
   if(periodo){
@@ -80,11 +81,11 @@ function modeloRelatorio(linhas,grafico){
     if(resultados.length)secoes.push({titulo:'Histórico de resultados',linhas:[],tabela:{cabecalho:['Data','Resultado'],pesos:[.45,.55],linhas:resultados}});
   }else if(sessao){
     for(const l of linhas.slice(1)){
-      if(!l||/^(Avaliado: |Data: |Nascimento: |Tipo de avaliação: |Ressalva: |Profissional: |Estado: |Identificação do avaliado: |Sessão: )/.test(l)) continue;
+      if(!l||/^(Avaliado: |Data: |Nascimento: |Tipo de avaliação: |Avaliador: |Profissional: |Estado: |Identificação do avaliado: |Sessão: )/.test(l)) continue;
       const teste=TESTES.find(t=>l.startsWith(t.nome+': '));
-      if(teste){if(secao!=='Resultados funcionais'){fechar();secao='Resultados funcionais';}tabela.push([teste.nome,l.slice(teste.nome.length+2)]);continue;}
+      if(teste){if(secao!=='Resultados funcionais'){fechar();secao='Resultados funcionais';}{const [valor,classe]=l.slice(teste.nome.length+2).split(' | Classificação: ');tabela.push([teste.nome,valor,classe||'Não disponível']);};continue;}
       if(l.startsWith('Protocolo: ')&&tabela.length){tabela[tabela.length-1][0]+='\n'+l;continue;}
-      if(/^(Preensão palmar — |Força inferior experimental — )/.test(l)){fechar();secao=l;continue;}
+      if(/^(Preensão palmar — |Força inferior — )/.test(l)){fechar();secao=l;continue;}
       if(l.startsWith('Observações: ')){fechar();secao='Observações e parecer';}
       if(l.startsWith('Revisão de: ')){fechar();secao='Histórico da edição';}
       grupo.push(l);
@@ -112,7 +113,7 @@ function csvSessao(pessoa,registro,estado=registro.dados.estado){
   /** @param {string} teste @param {string} lado @param {number|null} tentativa @param {number|null} valor @param {string} unidade @param {string} eq @param {string} interrupcao */
   function linha(teste,lado,tentativa,valor,unidade,eq,interrupcao){linhas.push([pessoa.dados.nome,registro.id,s.data,s.modelo,teste,lado,tentativa,valor,unidade,estado,eq,interrupcao,s.observacoes]);}
   for(const t of TESTES){const v=s.resultados[t.id];if(typeof v==='number')linha(t.nome,'',null,v,t.unidade,s.equipamento?.nome||'Não informado','');}
-  for(const t of s.muscular??[]){for(const [i,a] of t.tentativas.entries())if(a.valor!==null)linha(t.tipo==='preensao'?'Preensão palmar':'Força inferior experimental',t.lado,i+1,a.valor,'kg (visor)',t.equipamento?.nome||'Não informado',a.interrompida?'Sim':'Não');}
+  for(const t of s.muscular??[]){for(const [i,a] of t.tentativas.entries())if(a.valor!==null)linha(t.tipo==='preensao'?'Preensão palmar':'Força inferior',t.lado,i+1,a.valor,'kg (visor)',t.equipamento?.nome||'Não informado',a.interrompida?'Sim':'Não');}
   if(linhas.length===1)linha('Observação','',null,null,'','','');
   // Ponto e vírgula e decimal com vírgula são adequados a planilhas PT-BR.
   return '\ufeff'+linhas.map(l=>l.map(v=>typeof v==='number'?String(v).replace('.',','):'"'+String(v??'').replace(/^(?=\s*[=+\-@]|[\t\r\n])/,"'").replaceAll('"','""')+'"').join(';')).join('\r\n');

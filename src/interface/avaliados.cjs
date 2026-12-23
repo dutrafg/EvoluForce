@@ -8,6 +8,7 @@ const {ir,area,renderizar}=require('./shell.cjs');
 const {normalizarBusca,dataBr}=require('../nucleo/usabilidade.cjs');
 const {cadastro}=require('../avaliados/cadastro.cjs');
 const {resumirPerfil,rotuloModelo}=require('../avaliados/resumo-perfil.cjs');
+const {MODELOS}=require('../sessoes/modelos.cjs');
 
 const {superadas,sessoesAtivas}=require('../longitudinal/motor.cjs');
 const {temForcaInferiorExperimental,ROTULO_EXPERIMENTAL,AVISO_EXPERIMENTAL}=require('../sessoes/liberacao.cjs');
@@ -103,14 +104,14 @@ function perfil(){
       el('div',{},el('dt',{},'Última avaliação concluída'),el('dd',{},ultima?dataBr(ultima.dados.data)+' · '+(naUltimaData.length===1?rotuloModelo(ultima.dados.modelo):naUltimaData.length+' avaliações nesta data'):'Ainda não realizada'),naUltimaData.some(s=>temForcaInferiorExperimental(s.dados))?el('small',{class:'aviso-experimental'},naUltimaData.length===1?AVISO_EXPERIMENTAL:'Há registro de força inferior nesta data. '+AVISO_EXPERIMENTAL):null),
       el('div',{},el('dt',{},'Rascunho em andamento'),el('dd',{},rascunho?dataBr(rascunho.dados.data)+' · '+rotuloModelo(rascunho.dados.modelo):'Nenhum rascunho'),rascunhos.length>1?el('small',{class:'muted'},rascunhos.length+' rascunhos no histórico'):null)),
     ultimasMedidas.length&&ultima?el('details',{},el('summary',{},'Medições da última avaliação'),...ultimasMedidas.map(t=>vazio(t.nome+': '+ultima.dados.resultados[t.id]+' '+t.unidade))):null,
-    el('div',{class:'linha perfil-acoes'},primeiraAcao,p.dados.provisorio?botao('Salvar como avaliado',()=>editarPessoa(p),'primario'):null,rascunho&&!p.dados.arquivado?botao('Nova avaliação',abrirNova):null,!p.dados.arquivado?botao('Agendar reavaliação',()=>ir('agenda')):null,botao('Metas individuais',()=>ir('metas')),botao('Ver evolução',()=>{estadoApp.pessoaId=p.id;ir('resultados');}),botao('Gerar relatórios PDF',()=>{estadoApp.pessoaId=p.id;ir('relatorios');})),
+    el('div',{class:'linha perfil-acoes'},primeiraAcao,p.dados.provisorio?botao('Salvar como avaliado',()=>editarPessoa(p),'primario'):null,rascunho&&!p.dados.arquivado?botao('Nova avaliação',abrirNova):null,!p.dados.arquivado?botao('Agendar reavaliação',()=>ir('agenda')):null,botao('Metas individuais',()=>ir('metas')),ultima&&naUltimaData.length===1&&!p.dados.arquivado&&!sessoes.some(x=>x.dados.revisaoDe===ultima.id&&x.dados.estado!=='descartada')?botao('Editar última avaliação',()=>editarSessao(ultima.id,true)):null,botao('Ver evolução',()=>{estadoApp.pessoaId=p.id;ir('resultados');}),botao('Gerar relatórios PDF',()=>{estadoApp.pessoaId=p.id;ir('relatorios');})),
     el('details',{class:'acoes-perfil'},el('summary',{},'Dados e gerenciamento do cadastro'),
       el('p',{},p.dados.observacoes||'Sem informações complementares.'),vazio('ID '+p.id.slice(-8)),
       el('div',{class:'linha'},botao('Editar cadastro',()=>editarPessoa(p)),botao('Trocar avaliado',()=>ir('avaliados')),
         botao(p.dados.arquivado?'Reativar':'Arquivar',async()=>{if(!p.dados.arquivado&&!await confirmarAcao(rascunho?'Arquivar este avaliado? Os rascunhos serão preservados e poderão ser editados após reativação.':'Arquivar este avaliado? O histórico será preservado.',{titulo:'Arquivar avaliado',confirmarTexto:'Arquivar'}))return;try{await estadoApp.repositorio.salvar([{...p,dados:{...p.dados,arquivado:!p.dados.arquivado}}]);renderizar();avisar(p.dados.arquivado?'Cadastro reativado.':'Cadastro arquivado.');}catch(e){avisar(mensagem(e),true);}}),
         p.dados.arquivado&&!sessoes.length&&!temPlanejamento&&botao('Excluir cadastro',async()=>{if(!(await confirmarAcao('Excluir cadastro arquivado sem avaliações? O identificador será reservado.',{titulo:'Excluir cadastro',confirmarTexto:'Excluir',perigo:true})))return;try{await estadoApp.repositorio.salvar([{id:p.id,tipo:'avaliado',rev:p.rev,dados:null,excluido:true}]);estadoApp.pessoaId=null;ir('avaliados');avisar('Cadastro excluído; identidade reservada.');}catch(e){avisar(mensagem(e),true);}},'perigo'))));
   painelPerfil.classList.add('perfil-destaque');
-  const filtroModelo=seletor('historico-modelo','Tipo','todos',[['todos','Todos os tipos'],['funcional','Funcional'],['combinada','Combinada'],['muscular','Muscular'],['completa','Completa'],['observacional','Observacional']]);
+  const filtroModelo=seletor('historico-modelo','Tipo','todos',[['todos','Todos os tipos'],...MODELOS.map(m=>[...m])]);
   const filtroEstado=seletor('historico-estado','Situação','todos',[['todos','Todas'],['rascunho','Rascunhos'],['concluida','Concluídas vigentes'],['superada','Superadas'],['data-futura','Data futura (legado)'],['anulada','Anuladas'],['descartada','Descartadas']]);
   const listaHistorico=el('div',{class:'pilha'});
   /** Classifica registros legados sem apagá-los nem incluí-los na evolução. @param {typeof sessoes[number]} s */
@@ -121,6 +122,7 @@ function perfil(){
     listaHistorico.replaceChildren(filtradas.length?paginado(filtradas,s=>el('div',{class:'linha linha-registro'},
       el('strong',{},dataBr(s.dados.data)),el('span',{class:'tag'},rotuloModelo(s.dados.modelo)),selo(situacao(s)),temForcaInferiorExperimental(s.dados)?el('span',{class:'aviso-experimental'},ROTULO_EXPERIMENTAL):null,situacao(s)==='data-futura'?vazio('Data futura: fora da evolução até correção ou chegada da data.'):null,
       s.dados.estado==='rascunho'&&p.dados.arquivado?vazio('Rascunho preservado — reative para editar.'):botao(s.dados.estado==='rascunho'?'Retomar':'Visualizar',()=>editarSessao(s.id)),
+      !p.dados.arquivado&&situacao(s)==='concluida'&&!sessoes.some(x=>x.dados.revisaoDe===s.id&&x.dados.estado!=='descartada')?botao('Editar dados',()=>editarSessao(s.id,true)):null,
       s.dados.estado==='concluida'&&botao(situacao(s)!=='concluida'?'PDF histórico':'PDF',()=>baixar(gerarPdf(linhasRelatorio(p,s,false,profissional(),anteriores.has(s.id)),undefined,profissionalPdf()),'application/pdf','avaliacao.pdf'))),20):vazio('Nenhuma avaliação para os filtros selecionados.'));
   }
   filtroModelo.addEventListener('change',renderHistorico);filtroEstado.addEventListener('change',renderHistorico);renderHistorico();

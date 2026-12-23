@@ -89,7 +89,7 @@ with sync_playwright() as p:
     with page.expect_download() as dl:
         page.get_by_role("button",name="PDF",exact=True).click()
     pdf=pathlib.Path(dl.value.path()).read_bytes()
-    assert b"42,5 kg" in pdf and b"41,3 kg" in pdf and b"12,5 kg" in pdf
+    assert b"42,5 kg" in pdf and b"41,3 kg" in pdf and b"Diferen\xe7a absoluta" not in pdf and b"12,5 kg" not in pdf
     ok("PDF contém pico e média de preensão")
     page.get_by_role("button",name="Nova avaliação").first.click()
     page.locator("select[name=modelo]").select_option("muscular")

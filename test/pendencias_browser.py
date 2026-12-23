@@ -86,9 +86,9 @@ with sync_playwright() as p:
     with page.expect_download() as dl:
         page.get_by_role("button",name="PDF",exact=True).click()
     pdf=pathlib.Path(dl.value.path()).read_bytes()
-    assert b"Classifica" in pdf and b"experimental: Fraco" in pdf
-    assert b"Sem classifica" in pdf
-    ok("PDF experimental preserva ressalvas e bloqueios")
+    assert b"Classifica" in pdf and b"experimental: Fraco" not in pdf
+    assert b"Na faixa de refer" in pdf
+    ok("PDF usa classificação referencial publicada, sem a simulação histórica")
     # Verificação de elegibilidade automatizada do Chromium, não instalação física.
     page.evaluate("async()=>{await navigator.serviceWorker.ready;return true;}");page.reload();assert page.evaluate("Boolean(navigator.serviceWorker.controller)")
     cdp=context.new_cdp_session(page)

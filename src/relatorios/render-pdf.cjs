@@ -132,7 +132,7 @@ function gerar(dados,profissional){
     }
     const largura=profissional.logo?455:515;
     for(const l of limitarCabecalho(quebrarRel(profissional.estabelecimento||'EVOLUFORCE',largura,11),3)){escrever(l,36,y,11,true);y-=15;}
-    for(const l of limitarCabecalho(quebrarRel([profissional.nome,profissional.cref,profissional.contato].filter(Boolean).join(' · '),largura,9),12)){if(l){escrever(l,36,y,9);y-=12;}}
+    for(const l of limitarCabecalho(quebrarRel([profissional.nome?'Avaliador: '+profissional.nome:'',profissional.cref,profissional.contato].filter(Boolean).join(' · '),largura,9),12)){if(l){escrever(l,36,y,9);y-=12;}}
     y=Math.min(y-8,profissional.logo?730:765);
     for(const l of limitarCabecalho(quebrarRel(dados.titulo,515,16),3)){escrever(l,36,y,16,true);y-=21;}
     const identificacao=limitarCabecalho(quebrarRel(dados.subtitulo,499,10),8),h=identificacao.length*14+12;

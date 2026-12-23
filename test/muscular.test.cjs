@@ -35,10 +35,10 @@ test('Conclusão de preensão e de registro experimental de força inferior; com
  assert.equal(sessao({...b,estado:'rascunho',muscular:[exemplo(true)]}).muscular[0].perfil200,true);
  assert.equal('muscular' in sessao({...b,modelo:'funcional',estado:'rascunho'}),false);
 });
-test('Relatório identifica medida e caráter experimental',()=>{
+test('Relatório identifica medida sem rótulos técnicos repetitivos',()=>{
  const b={avaliadoId:novoId(),data:'2025-01-01',modelo:'muscular',estado:'rascunho',resultados:{},muscular:[exemplo(true)]};
  const l=linhasRelatorio({dados:{nome:'Teste',nascimento:'1990-01-01'}},{id:novoId(),dados:sessao(b)},false).join('\n');
- assert.match(l,/Força inferior experimental/);assert.match(l,/não validados/);assert.match(l,/kg \(visor\)/);assert.match(l,/interrompida/);
+ assert.match(l,/Força inferior —/);assert.doesNotMatch(l,/Força inferior experimental|não validados|Ressalva:/);assert.match(l,/kg \(visor\)/);assert.match(l,/interrompida/);
 });
 test('Evolução exclui rascunho, separa lados e impede comparação de contextos',()=>{
  const id=novoId(),g=exemplo(),i=exemplo(true),dados={avaliadoId:id,estado:'concluida',data:'2025-01-01',muscular:[g]};
@@ -73,7 +73,7 @@ test('R77: completa conclui somente com os três componentes; suspensao sem cont
  assert.equal(r.estado,'concluida');
  for(const v of [{muscular:[g]},{muscular:[i]},{resultados:{}},{muscular:[g,{...i,grupo:''}]},{muscular:[g,{...i,tentativas:i.tentativas.map(t=>({...t,interrompida:true}))}]}])assert.throws(()=>sessao({...base,...v}),{codigo:'PENDENCIA'});
  const linhas=linhasRelatorio({dados:{nome:'Fictício',nascimento:'1980-01-01'}},{id:novoId(),dados:r},false).join('\n');
- assert.match(linhas,/Concluída/);assert.match(linhas,/não validados/);assert.match(linhas,/12 repetições/);
+ assert.match(linhas,/Concluída/);assert.doesNotMatch(linhas,/não validados|Ressalva:/);assert.match(linhas,/12 repetições/);
 });
 
 // R79: equipamento opcional, sem adulterar o protocolo específico do EH101.
@@ -96,7 +96,7 @@ test('R79: avaliação completa sem instrumentos persiste, exporta e não mistur
  assert.equal(dadosDoAvaliado([p,s],p.id).length,2);
  assert.equal(s.dados.muscular[0].equipamentoId,null);
  assert.deepEqual(sessao(JSON.parse(JSON.stringify(s.dados))),s.dados);
- assert.match(linhasRelatorio(p,s,false).join('\n'),/Não informado \(registro manual\)/);
+ assert.match(linhasRelatorio(p,s,false).join('\n'),/Equipamento: Não informado/);assert.doesNotMatch(linhasRelatorio(p,s,false).join('\n'),/registro manual|Protocolo provisório/i);
  assert.equal(compararLados([g,{...g,id:novoId(),lado:'esquerdo'}]).comparavel,false);
  const outro={...s,id:novoId(),dados:{...s.dados,data:'2025-02-01',muscular:[{...g,id:novoId()}]}};
  assert.equal(analisar(serie([s,outro],p.id,'preensao-direita-pico-v1')).comparavel,false);

@@ -1,12 +1,13 @@
 // @ts-check
 'use strict';
 const {temForcaInferiorExperimental}=require('../sessoes/liberacao.cjs');
-const {exigir,idValido,novoId,copiar,objetoDados}=require('../nucleo/contratos.cjs');
+const {exigir,idValido,novoId,copiar,objetoDados,idadeEm}=require('../nucleo/contratos.cjs');
 const {validarDataColeta}=require('../nucleo/data-coleta.cjs');
 const cofre=require('../seguranca/cofre.cjs');
 const idb=require('./indexeddb.cjs');
 const {cadastro}=require('../avaliados/cadastro.cjs');
 const {sessao}=require('../sessoes/contrato.cjs');
+const {idadeCompativel,modeloEtario}=require('../sessoes/modelos.cjs');
 const {equipamento}=require('../equipamentos/contrato.cjs');
 
 const {validarProfissional}=require('../preferencias/profissional.cjs');
@@ -271,6 +272,7 @@ class Repositorio {
       for(const m of mudancas)if(m.tipo==='sessao'&&['rascunho','concluida'].includes(m.dados?.estado)){
         const p=candidato.get(m.dados.avaliadoId);
         exigir(p&&p.tipo==='avaliado'&&!p.excluido&&!p.dados.arquivado,'VINCULO','Reative o avaliado antes de salvar ou concluir a avaliação.');
+        if(p.dados.nascimento&&modeloEtario(m.dados.modelo))exigir(idadeCompativel(m.dados.modelo,idadeEm(p.dados.nascimento,m.dados.data)),'MODELO','Tipo de avaliação incompatível com a idade.');
       }
       validarRegistros([...candidato.values()]);
       // Comparador explícito evita alocação de strings intermediárias ao ordenar lotes extensos.

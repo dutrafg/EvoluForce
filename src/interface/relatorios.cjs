@@ -8,6 +8,7 @@ const {card,vazio,botao,seletor,campo,el,avisar,mensagem}=require('./componentes
 const {seletorPesquisa}=require('./selecao.cjs');
 const {ir}=require('./shell.cjs');
 const {TESTES}=require('../funcional/protocolos.cjs');
+const {rotuloModelo}=require('../sessoes/modelos.cjs');
 const {INDICADORES}=require('../muscular/preensao.cjs');
 
 const {baixar,limparDownloads}=require('./arquivos.cjs');
@@ -22,7 +23,7 @@ function relatorios(){
   const pessoas=estadoApp.repositorio.listar('avaliado').sort((a,b)=>a.dados.nome.localeCompare(b.dados.nome,'pt-BR')||a.id.localeCompare(b.id));
   let registros=estadoApp.repositorio.listarSessoes(''),sessoes=sessoesAtivas(registros);
   if(!pessoas.length)return require('./resultados.cjs').exemploResultados();
-  const indicadores=[...TESTES,...INDICADORES],modelos={funcional:'Funcional',combinada:'Combinada (Preensão + Funcional)',muscular:'Muscular',completa:'Completa',observacional:'Observacional'};
+  const indicadores=[...TESTES,...INDICADORES];
   const sufixo=require('../nucleo/usabilidade.cjs').sufixoHomonimos(pessoas);
   const pessoa=seletorPesquisa('pdf-pessoa','Avaliado',pessoas.some(p=>p.id===estadoApp.pessoaId)?String(estadoApp.pessoaId):'',pessoas.map(p=>[p.id,p.dados.nome+' · '+dataBr(p.dados.nascimento)+sufixo(p)]),'Selecione o avaliado').elemento;
   const tipo=seletor('pdf-tipo','Tipo de relatório','completo',[['completo','Avaliação individual (técnico)'],['executivo','Avaliação individual (executivo)'],['periodo','Evolução e estatística por período']]);
@@ -80,7 +81,7 @@ function relatorios(){
     const id=ler('pdf-pessoa');estadoApp.pessoaId=id||null;
     registros=id?estadoApp.repositorio.listarSessoes(id):[];
     sessoes=sessoesAtivas(registros).sort((a,b)=>b.dados.data.localeCompare(a.dados.data)||a.id.localeCompare(b.id));
-    pesquisaSessao.atualizar(sessoes.map(s=>[s.id,dataBr(s.dados.data)+' · '+(modelos[/** @type {keyof typeof modelos} */(s.dados.modelo)]||s.dados.modelo)+(temForcaInferiorExperimental(s.dados)?' · '+ROTULO_EXPERIMENTAL:'')+' · '+s.id.slice(-8)]));
+    pesquisaSessao.atualizar(sessoes.map(s=>[s.id,dataBr(s.dados.data)+' · '+rotuloModelo(s.dados.modelo)+(temForcaInferiorExperimental(s.dados)?' · '+ROTULO_EXPERIMENTAL:'')+' · '+s.id.slice(-8)]));
     atualizar();
   }
   pessoa.addEventListener('change',trocarPessoa);filtros.addEventListener('change',atualizar);trocarPessoa();

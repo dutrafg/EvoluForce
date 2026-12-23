@@ -20,6 +20,7 @@ const consolidacao=require('./regressoes-r30.cjs');
 const r45=require('./regressoes-r45.cjs');
 const r60=require('./regressoes-r60.cjs');
 const r75=require('./regressoes-r75.cjs');
+const r91=require('./regressoes-r91.cjs');
 const {sandbox,SENHA}=require('./sandbox.cjs');
 const {VERSAO,REVISAO}=require('../nucleo/versao.cjs');
  /** Cria medidas inteiramente fictícias para o diagnóstico, nunca a partir de um avaliado.
@@ -111,7 +112,7 @@ async function executar(modo,cancelar=()=>false,progresso=()=>{}){
     ['Entrada direta: chave local e reabertura',()=>sandbox(async(a,abrir)=>{const [p]=sinteticos(1);await a.restaurar([p]);const b=await abrir();return b.obter(p.id)?.id===p.id&&!b.chaveAtiva().extractable;},true),'Armazenamento','NATIVO','D-R21-01'],
     ['Migração autenticada de entrada legada',()=>sandbox(async(a)=>{const [p]=sinteticos(1);await a.restaurar([p]);a.bloquear();if(await a.abrirLocal()!=='senha-legada')return false;let recusada=false;try{await a.abrirLocal('senha-incorreta-sintetica');}catch{recusada=true;}if(!recusada)return false;await a.abrirLocal(SENHA);a.bloquear();await a.abrirLocal();return a.obter(p.id)?.id===p.id&&(await a.verificarIntegridade()).estado==='PASS';}),'Armazenamento','NATIVO','D-R21-02']);
   for(const [id,nome,modulo,verificar,natureza] of [...consolidacao.rapidos,...(modo==='rapido'?[]:consolidacao.completos)])testes.push([nome,verificar,modulo,natureza||'SINTETICO',id]);
-  for(const [id,nome,modulo,verificar,natureza] of [...r45.rapidos,...(modo==='rapido'?[]:r45.completos),...r60.rapidos,...(modo==='rapido'?[]:r60.completos),...r75.rapidos,...(modo==='rapido'?[]:r75.completos)])testes.push([nome,verificar,modulo,natureza||'SINTETICO',id]);
+  for(const [id,nome,modulo,verificar,natureza] of [...r45.rapidos,...(modo==='rapido'?[]:r45.completos),...r60.rapidos,...(modo==='rapido'?[]:r60.completos),...r75.rapidos,...(modo==='rapido'?[]:r75.completos),...r91.rapidos])testes.push([nome,verificar,modulo,natureza||'SINTETICO',id]);
   /** @type {ResultadoDiagnostico[]} */ const resultados=[];
   for(const [nome,verificar,modulo,natureza,id] of testes){
     /** @type {ResultadoDiagnostico} */ const r={id:id||'D'+String(resultados.length+1).padStart(3,'0'),nome,modulo:modulo||moduloBase(nome),objetivo:'Verificar '+nome.toLowerCase()+'.',natureza:natureza||'SINTETICO',estado:'NAO_EXECUTADO',ms:0};

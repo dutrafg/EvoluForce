@@ -9,7 +9,7 @@ function motivoBloqueioConclusao(modelo,incluiSuspensao){
 /** Aviso de interpretação: concluir o registro não certifica o instrumento ou o método.
  * @param {string} modelo @param {boolean} incluiSuspensao */
 function avisoCientificoConclusao(modelo,incluiSuspensao){
-  return modelo==='completa'||incluiSuspensao?'Força inferior: leitura experimental do visor. Instrumento e método não validados; sem classificação normativa.':'';
+  return modelo==='completa'||modelo==='adulto-18-59'||modelo==='senior-60-mais'||incluiSuspensao?'Força inferior: leitura experimental do visor. Instrumento e método não validados; sem classificação normativa.':'';
 }
 /** Identifica a presença de força inferior no registro sem mudar seu estado administrativo.
  * Não confunde uma avaliação funcional ou de preensão com o teste experimental.

@@ -22,7 +22,7 @@ test('R78: PDF executivo e técnico rotulam leitura experimental sem contaminar 
   const blocos=[{...comum,id:'suspensao-direito-pico-v1',nome:'Inferior',unidade:'kg (visor)'},{...comum,id:'sft-cadeira-30s-v1',nome:'Cadeira',unidade:'repetições'}];
   for(const executivo of [true,false]){
     const doc=planoPeriodo('Fictício','','',blocos,executivo,'');
-    assert.ok(doc.secoes[1].linhas.includes(AVISO_EXPERIMENTAL));
+    assert.ok(doc.secoes[1].linhas.includes('Medidas registradas pelo visor, sem interpretação diagnóstica.'));
     assert.ok(!doc.secoes[2].linhas.includes(AVISO_EXPERIMENTAL));
   }
 });

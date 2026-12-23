@@ -82,7 +82,7 @@ with sync_playwright() as p:
     expect(page.get_by_text("Avaliação concluída e salva.")).to_be_visible()
     with page.expect_download() as dl:
         page.locator(".linha-registro").filter(has_text="01/02/2025").get_by_role("button",name="PDF",exact=True).click()
-    assert b"registro manual" in pathlib.Path(dl.value.path()).read_bytes()
+    assert b"registro manual" not in pathlib.Path(dl.value.path()).read_bytes() and b"Equipamento: N" in pathlib.Path(dl.value.path()).read_bytes()
     ok("Registro manual reaberto do IndexedDB, concluído e exportado")
     assert not erros,erros
     ok("Sem exceções JavaScript")

@@ -1,6 +1,6 @@
 /* Cache exclusivo da nova geração. A ativação exige recarregar conscientemente. */
 'use strict';
-const CACHE='evoluforce-2-1959055d758f4768';
+const CACHE='evoluforce-2-87b9f73748a71a0f';
 const ARQUIVOS=['./','./index.html','./app.css','./app.js','./manifest.webmanifest','./icone.svg','./icone-192.png','./icone-512.png'];
 self.addEventListener('install',evento=>evento.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ARQUIVOS))));
 self.addEventListener('activate',evento=>evento.waitUntil(caches.keys().then(chaves=>Promise.all(chaves.filter(c=>c.startsWith('evoluforce-2-')&&c!==CACHE).map(c=>caches.delete(c))))));
