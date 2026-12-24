@@ -35,7 +35,9 @@ function card(titulo,...filhos){return el('section',{class:'card'},el('h2',{},ti
 /** Campo de formulário associado ao rótulo nativo.
  * @param {string} nome @param {string} label @param {string} [valor] @param {string} [tipo] @param {boolean} [obrigatorio] */
 function campo(nome,label,valor='',tipo='text',obrigatorio=false){
-  const controle=tipo==='textarea'?el('textarea',{name:nome,required:obrigatorio},valor):el('input',{name:nome,type:tipo,value:valor,required:obrigatorio,autocomplete:tipo==='password'?'current-password':'off'});
+  // O nome acessível não incorpora a mensagem de erro inserida no label:
+  // ela é anunciada separadamente por aria-describedby, sem duplicidade.
+  const controle=tipo==='textarea'?el('textarea',{name:nome,required:obrigatorio,'aria-label':label},valor):el('input',{name:nome,type:tipo,value:valor,required:obrigatorio,'aria-label':label,autocomplete:tipo==='password'?'current-password':'off'});
   return el('label',{class:'campo'},label,controle);
 }
 

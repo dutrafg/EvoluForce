@@ -58,6 +58,7 @@ function testePreensao(t){
   exigir(t.protocolo===protocoloLeitura(inferior,t.equipamento,perfil200) ,'EQUIPAMENTO','Protocolo incompatível com o equipamento informado.');
   if(perfil200)exigir(t.protocolo===SUSPENSAO,'EQUIPAMENTO','O perfil de 200 kg exige uma balança identificada.');
   const snapshot=semEquip?null:{...equipamento(t.equipamento),rev:t.equipamento.rev};
+  exigir(t.naoRealizado===undefined||t.naoRealizado===true,'MEDIDA','Estado do teste muscular inválido.');
   const ajuste=texto(t.ajuste??'',100),posicao=texto(t.posicao??'',200);
   exigir(Array.isArray(t.tentativas)&&t.tentativas.length<=12,'LIMITE','Máximo de 12 tentativas por teste.');
   const ids=new Set([t.id]);
@@ -68,12 +69,12 @@ function testePreensao(t){
     exigir(descanso===null||(Number.isInteger(descanso)&&descanso>=0&&descanso<=3600),'MEDIDA','Descanso deve estar entre 0 e 3600 segundos.');
     return {id:a.id,valor,descanso,desconforto:texto(a.desconforto??'',300),interrompida:a.interrompida};
   });
-  return {id:t.id,tipo:inferior?'suspensao':'preensao',protocolo:t.protocolo,unidade:'kg',lado:t.lado,dominancia:t.dominancia,ajuste,posicao,...(inferior?{perfil200,movimento:texto(t.movimento??'',120),grupo:texto(t.grupo??'',120)}:{}),equipamentoId:t.equipamentoId,equipamento:snapshot,tentativas};
+  return {id:t.id,tipo:inferior?'suspensao':'preensao',protocolo:t.protocolo,unidade:'kg',lado:t.lado,dominancia:t.dominancia,ajuste,posicao,...(inferior?{perfil200,movimento:texto(t.movimento??'',120),grupo:texto(t.grupo??'',120)}:{}),equipamentoId:t.equipamentoId,equipamento:snapshot,tentativas,...(t.naoRealizado===true?{naoRealizado:true}:{})};
 }
 /** Resume somente tentativas válidas; zero é leitura legítima. 
- * @param {{tentativas:{interrompida:boolean,valor:number|null}[]}} t */
+ * @param {{tentativas:{interrompida:boolean,valor:number|null}[],naoRealizado?:boolean}} t */
 function resumo(t){
-  /** @type {number[]} */ const valores=t.tentativas.flatMap(a=>!a.interrompida&&a.valor!==null?[a.valor]:[]);
+  /** @type {number[]} */ const valores=t.naoRealizado?[]:t.tentativas.flatMap(a=>!a.interrompida&&a.valor!==null?[a.valor]:[]);
   return {n:valores.length,pico:valores.length?Math.max(...valores):null,media:valores.length?valores.reduce((a,b)=>a+b,0)/valores.length:null};
 }
 /** Valida o conjunto, incluindo limites e unicidade de testes e tentativas.
@@ -91,4 +92,25 @@ function disponibilidade(eq){
   if(eq.tipo==='suspensao')return suspensao(eq)?'Disponível para registro experimental de força inferior, sem classificação normativa.':'Disponível para força inferior manual, sem capacidade verificada.';
   return 'Disponível como instrumento geral da avaliação, não como dinamômetro ou balança de suspensão.';
 }
-module.exports={MANUAL_PRE,MANUAL_INF,tipoCompativel,protocoloLeitura,leituraProtocolo,disponibilidade,PROTOCOLO,SUSPENSAO,INDICADORES,eh101,suspensao,leitura,testePreensao,resumo,muscular};
+/** Somente protocolos específicos exigem contexto técnico na conclusão.
+ * Leituras manuais continuam descritivas, sem validar equipamento ou método.
+ * @param {string} protocolo */
+function requisitosMusculares(protocolo){
+  return protocolo===PROTOCOLO?['ajuste','posicao']:protocolo===SUSPENSAO?['ajuste','posicao','movimento','grupo']:[];
+}
+/** Pendências de um teste normalizado. Ausência explícita nunca gera medida.
+ * @param {ReturnType<typeof testePreensao>} t */
+function pendenciasMusculares(t){
+  const validas=t.tentativas.filter(a=>!a.interrompida&&a.valor!==null).length;
+  if(t.naoRealizado)return validas?[{campo:'naoRealizado',mensagem:'Há uma leitura válida. Desmarque Não realizado ou corrija a tentativa sem apagar o histórico.'}]:[];
+  const mensagens={ajuste:'Informe o ajuste do aparelho para este protocolo.',posicao:'Informe a posição de coleta para este protocolo.',movimento:'Informe o movimento realizado.',grupo:'Informe o grupo muscular avaliado.'};
+  const campos=requisitosMusculares(t.protocolo).filter(c=>!Reflect.get(t,c)).map(c=>({campo:c,mensagem:Reflect.get(mensagens,c)}));
+  if(!validas)campos.push({campo:'tentativa',mensagem:'Registre ao menos uma tentativa válida ou marque Não realizado se o teste não foi concluído.'});
+  return campos;
+}
+/** A comparação precisa do contexto completo, mesmo quando o registro bruto é permitido.
+ * @param {ReturnType<typeof testePreensao>} t */
+function contextoComparavel(t){
+  return Boolean(!t.naoRealizado&&t.equipamentoId&&t.ajuste&&t.posicao&&(t.tipo!=='suspensao'||('movimento' in t&&t.movimento&&t.grupo)));
+}
+module.exports={requisitosMusculares,pendenciasMusculares,contextoComparavel,MANUAL_PRE,MANUAL_INF,tipoCompativel,protocoloLeitura,leituraProtocolo,disponibilidade,PROTOCOLO,SUSPENSAO,INDICADORES,eh101,suspensao,leitura,testePreensao,resumo,muscular};

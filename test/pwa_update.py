@@ -32,7 +32,7 @@ with tempfile.TemporaryDirectory() as d:
         expect(page.get_by_role("heading",name="Início",exact=True)).to_be_visible()
         page.wait_for_function("navigator.serviceWorker.controller !== null")
         if base:
-            expect(page.locator(".versao-app")).to_have_text("beta.2-r91")
+            expect(page.locator(".versao-app")).to_have_text("beta.2-r92")
             shutil.copytree(root/"dist",dest,dirs_exist_ok=True)
         else:
             sw=dest/"sw.js"
@@ -50,7 +50,7 @@ with tempfile.TemporaryDirectory() as d:
         expect(page.get_by_role("heading",name="Início",exact=True)).to_be_visible()
         page.get_by_role("button",name="Avaliados",exact=True).click()
         expect(page.get_by_text("Persistência atualização",exact=True)).to_be_visible()
-        if base: expect(page.locator(".versao-app")).to_have_text("beta.2-r92")
+        if base: expect(page.locator(".versao-app")).to_have_text("beta.2-r93")
         print(json.dumps({"estado":"PASS","nome":"atualização aguardou ação explícita e preservou cadastro"},ensure_ascii=False))
         browser.close()
     servidor.shutdown()

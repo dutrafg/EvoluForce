@@ -293,6 +293,11 @@ dialog.modal-caixa::backdrop{background:rgba(13,28,23,.58)}
 .coleta-tentativas .tentativa{background:var(--elemento);border-color:var(--separador);align-content:start}
 .coleta-tentativas .tentativa>.linha>.campo{flex:1;min-width:0}
 .coleta-teste-forca{border-color:var(--separador);background:var(--painel)}
+/* R93: estado do teste em controle único, com alvo de toque e quebra legível. */
+.coleta-nao-realizado.linha{display:flex;flex-wrap:nowrap;align-items:center;gap:10px;min-height:44px;padding:6px 0;cursor:pointer}
+.coleta-nao-realizado input[type=checkbox]{flex:0 0 22px;width:22px;height:22px;margin:0}
+.coleta-status-teste{line-height:1.4}
+
 .coleta-contexto{border-color:var(--separador);border-radius:var(--r);box-shadow:var(--sombra)}
 .coleta-resumo .linha{gap:8px}
 .coleta-acoes-etapa{justify-content:space-between}

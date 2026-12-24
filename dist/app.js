@@ -1304,7 +1304,7 @@ const rapidos=/** @type {[string,string,string,()=>boolean,string?][]} */([
  ['D-R75-12','EH101: aliases explícitos e modelo divergente recusado','Equipamentos',()=>eh101({tipo:'dinamometro',modelo:'Camry EH-101'})&&eh101({tipo:'dinamometro',modelo:'',nome:'Camry EH101'})&&!eh101({tipo:'dinamometro',modelo:'EH102',nome:'Camry EH101'})],
  ['D-R75-13','Balança sem modelo sinalizada ao usuário','Equipamentos',()=>!suspensao({tipo:'suspensao',modelo:''})&&disponibilidade({tipo:'suspensao',modelo:''}).includes('força inferior manual')&&suspensao({tipo:'suspensao',modelo:'SINTÉTICO'})],
  ['D-R79-01','Fitmetria e outros dinamômetros disponíveis para registro manual','Equipamentos',()=>{const eq={tipo:'dinamometro',nome:'Fictício Fitmetria',modelo:'Fitmetria',edicao:'A',rev:1};return tipoCompativel(eq,false)&&!eh101(eq)&&!tipoCompativel(eq,true)&&testePreensao({id:novoId(),tipo:'preensao',protocolo:MANUAL_PRE,unidade:'kg',lado:'direito',dominancia:'nao-informada',equipamentoId:novoId(),equipamento:eq,tentativas:[]}).equipamento?.modelo==='Fitmetria';}],
- ['D-R79-02','Registro manual sem instrumento: identidade nula, zero e decimal','Avaliação muscular',()=>{const t=testePreensao({id:novoId(),tipo:'suspensao',protocolo:MANUAL_INF,unidade:'kg',lado:'direito',dominancia:'nao-informada',equipamentoId:null,equipamento:null,perfil200:false,tentativas:[{id:novoId(),valor:0,interrompida:false}]});return t.equipamentoId===null&&t.equipamento===null&&t.tentativas[0].valor===0&&leituraProtocolo('100,5',MANUAL_PRE)===100.5&&rejeita(()=>leituraProtocolo(-1,MANUAL_INF));}],
+ ['D-R79-02','Registro manual sem instrumento: identidade nula, zero e decimal','Avaliação muscular',()=>{const t=testePreensao({id:novoId(),tipo:'suspensao',protocolo:MANUAL_INF,unidade:'kg',lado:'direito',dominancia:'nao-informada',equipamentoId:null,equipamento:null,perfil200:false,tentativas:[{id:novoId(),valor:0,interrompida:false}]});const ausente=testePreensao({...t,id:novoId(),naoRealizado:true,tentativas:[]}),d=sessao({avaliadoId:novoId(),data:'2024-02-29',modelo:'muscular',estado:'concluida',muscular:[t,ausente]});return t.equipamentoId===null&&t.equipamento===null&&t.tentativas[0].valor===0&&d.muscular?.[1].naoRealizado===true&&rejeita(()=>sessao({...d,muscular:[ausente]}))&&leituraProtocolo('100,5',MANUAL_PRE)===100.5&&rejeita(()=>leituraProtocolo(-1,MANUAL_INF));}],
  ['D-R82-01','CSV tabular escapa fórmulas e preserva números negativos','Relatórios',()=>{const {p}=amostra(),f='sft-alcance-sentado-v1',s=sessao({avaliadoId:p.id,data:'2024-02-29',modelo:'funcional',estado:'concluida',resultados:{[f]:-5},testeIds:{[f]:novoId()}});const c=require("relatorios/pdf.cjs").csvSessao({id:p.id,dados:{nome:'=1+1'}},{id:novoId(),dados:s});return c.includes('Valor')&&c.includes("'=1+1")&&c.includes(';-5;');}],
  ['D-R75-08','Log técnico remove texto e campos pessoais','Segurança',()=>{const r=validarEventos([{codigo:'ERRO_INTERFACE',data:'2025-01-01T00:00:00.000Z',nome:'fictício'},{codigo:'nome pessoal',data:'2025-01-01T00:00:00.000Z'}]);return r.length===1&&Object.keys(r[0]).length===2;}]
 ]);
@@ -2041,7 +2041,7 @@ function perfil(){
     const modelo=filtroModelo.querySelector('select')?.value,estado=filtroEstado.querySelector('select')?.value;
     const filtradas=sessoes.filter(s=>(modelo==='todos'||s.dados.modelo===modelo)&&(estado==='todos'||situacao(s)===estado));
     listaHistorico.replaceChildren(filtradas.length?paginado(filtradas,s=>el('div',{class:'linha linha-registro'},
-      el('strong',{},dataBr(s.dados.data)),el('span',{class:'tag'},rotuloModelo(s.dados.modelo)),selo(situacao(s)),temForcaInferiorExperimental(s.dados)?el('span',{class:'aviso-experimental'},ROTULO_EXPERIMENTAL):null,situacao(s)==='data-futura'?vazio('Data futura: fora da evolução até correção ou chegada da data.'):null,
+      el('strong',{},dataBr(s.dados.data)),el('span',{class:'tag'},rotuloModelo(s.dados.modelo)),selo(situacao(s)),s.dados.muscular?.some((/** @type {{naoRealizado?:boolean}} */ t)=>t.naoRealizado)?el('span',{class:'tag'},'Muscular parcial'):null,temForcaInferiorExperimental(s.dados)?el('span',{class:'aviso-experimental'},ROTULO_EXPERIMENTAL):null,situacao(s)==='data-futura'?vazio('Data futura: fora da evolução até correção ou chegada da data.'):null,
       s.dados.estado==='rascunho'&&p.dados.arquivado?vazio('Rascunho preservado — reative para editar.'):botao(s.dados.estado==='rascunho'?'Retomar':'Visualizar',()=>editarSessao(s.id)),
       !p.dados.arquivado&&situacao(s)==='concluida'&&!sessoes.some(x=>x.dados.revisaoDe===s.id&&x.dados.estado!=='descartada')?botao('Editar dados',()=>editarSessao(s.id,true)):null,
       s.dados.estado==='concluida'&&botao(situacao(s)!=='concluida'?'PDF histórico':'PDF',()=>baixar(gerarPdf(linhasRelatorio(p,s,false,profissional(),anteriores.has(s.id)),undefined,profissionalPdf()),'application/pdf','avaliacao.pdf'))),20):vazio('Nenhuma avaliação para os filtros selecionados.'));
@@ -2091,10 +2091,10 @@ const {Cronometro}=require("funcional/cronometro.cjs");
 const {el,botao,avisar,mensagem,seletor,campo,card,erroCampo,confirmarAcao}=require("interface/componentes.cjs");
 const {equipamento:criarEquipamento}=require("equipamentos/contrato.cjs");
 
-const {disponibilidade,eh101,suspensao,tipoCompativel,protocoloLeitura,leituraProtocolo,testePreensao,SUSPENSAO}=require("muscular/preensao.cjs");
+const {disponibilidade,eh101,suspensao,tipoCompativel,protocoloLeitura,leituraProtocolo,testePreensao,SUSPENSAO,requisitosMusculares,pendenciasMusculares}=require("muscular/preensao.cjs");
 
 const {dataBr}=require("nucleo/usabilidade.cjs");
-const {novoId,idadeEm}=require("nucleo/contratos.cjs");
+const {novoId,idadeEm,decimal}=require("nucleo/contratos.cjs");
 
 const {estadoApp,hoje,profissional,profissionalPdf}=require("interface/contexto.cjs");
 
@@ -2145,9 +2145,9 @@ function painelPreensao(form,equipamentos,iniciais){
   function instrumentoAtual(t,chave,perfil){
     const inferior=t.original.tipo==='suspensao';
     const eq=elegiveis.find(e=>e.id===chave);
-    const snapshot=chave===SEM?null:chave&&chave===t.original.equipamentoId?t.original.equipamento:eq?{...eq.dados,rev:eq.rev}:null;
+    const snapshot=!chave||chave===SEM?null:chave&&chave===t.original.equipamentoId?t.original.equipamento:eq?{...eq.dados,rev:eq.rev}:null;
     const protocolo=protocoloLeitura(inferior,snapshot,perfil);
-    return {snapshot,protocolo,perfil200:protocolo===SUSPENSAO,equipamentoId:chave===SEM?null:chave};
+    return {snapshot,protocolo,perfil200:protocolo===SUSPENSAO,equipamentoId:!chave||chave===SEM?null:chave};
   }
   const simetriaBox=el('div',{class:'simetria-box',hidden:true,'aria-live':'polite'});
   /** @type {{id:string, lado:string,original:any, bloco:HTMLElement|null, tentativas:{id:string,original:any,wrap:HTMLElement,badge:HTMLElement}[]}[]} */ const testes=[];
@@ -2167,7 +2167,15 @@ function painelPreensao(form,equipamentos,iniciais){
         a.wrap.classList.remove('tentativa-melhor');a.badge.hidden=true;
         try{const num=leituraProtocolo(String(inp?.value||''),instrumento.protocolo);if(inp)erroCampo(inp,'');if(num!==null&&!inter?.checked&&num>melhorVal){melhorVal=num;melhorItem=a;}}catch(e){if(inp)erroCampo(inp,mensagem(e));}
       }
-      if(melhorItem){melhorItem.wrap.classList.add('tentativa-melhor');melhorItem.badge.hidden=false;}
+      const ignorado=Boolean(/** @type {HTMLInputElement|null} */(t.bloco?.querySelector('input[name$="-naoRealizado"]'))?.checked);
+      if(melhorItem&&!ignorado){melhorItem.wrap.classList.add('tentativa-melhor');melhorItem.badge.hidden=false;}
+      const status=t.bloco?.querySelector('.coleta-status-teste');
+      for(const nome of ['ajuste','posicao','movimento','grupo']){
+        const campo=t.bloco?.querySelector('input[name$="-'+nome+'"]');
+        if(campo)campo.setAttribute('aria-required',String(!ignorado&&Boolean(melhorItem)&&requisitosMusculares(instrumento.protocolo).includes(nome)));
+      }
+      const teveTentativa=t.tentativas.some(a=>{const inp=/** @type {HTMLInputElement|null} */(a.wrap.querySelector('input[name$="-valor"]')),inter=/** @type {HTMLInputElement|null} */(a.wrap.querySelector('input[name$="-interrompida"]'));return Boolean(inp?.value.trim()||inter?.checked);});
+      if(status)status.textContent=ignorado?'Não realizado — sem resultado de força.':melhorItem?'Leitura registrada. '+(requisitosMusculares(instrumento.protocolo).length?'Complete o contexto específico do protocolo.':'Contexto opcional; resultado descritivo.'):teveTentativa?'Tentativa sem leitura válida. Corrija a leitura ou marque Não realizado em caso de interrupção.':'Sem tentativa informada; será identificado como não realizado ao concluir.';
     }
     simetriaBox.hidden=true;
     try{
@@ -2208,13 +2216,13 @@ function painelPreensao(form,equipamentos,iniciais){
         const geral=form.querySelector('select[name=equipamentoId]');geral?.append(el('option',{value:salvo.id},salvo.dados.nome));
         // Não vincula o instrumento geral automaticamente: a coleta pode utilizar vários aparelhos.
         eh101Painel.hidden=true;
-        avisar('Camry EH101 cadastrado e selecionado para a preensão.');
+        avisar('Camry EH101 cadastrado e disponível para a preensão.');
         mudou();
       }
     }catch(e){avisar(mensagem(e),true);}
     finally{estadoApp.executando=false;}
   },'primario compacto');
-  eh101Painel.append(el('strong',{},'Nenhum dinamômetro Camry EH101 cadastrado'),el('small',{class:'muted'},'Cadastre rapidamente sem sair da coleta ou gerencie em Ajustes → Equipamentos.'),el('div',{class:'linha'},eh101Edicao,btnSalvarEh101));
+  eh101Painel.append(el('strong',{},'Nenhum dinamômetro Camry EH101 cadastrado'),el('small',{class:'muted'},'Opcional: cadastre sem sair da coleta ou continue sem equipamento.'),el('div',{class:'linha'},eh101Edicao,btnSalvarEh101));
 
   /** Corrige um cadastro existente ou cadastra balança sem sair da avaliação.
    * Usa o mesmo UUID para corrigir e preserva as edições históricas.
@@ -2266,7 +2274,8 @@ function painelPreensao(form,equipamentos,iniciais){
     const elegiveisTipo=elegiveis.filter(e=>tipoCompativel(e.dados,inferior));
     const opcoes=/** @type {string[][]} */([[SEM,'Ignorar equipamento / registro manual'],...elegiveisTipo.map(e=>[e.id,e.dados.nome+' · '+e.dados.edicao])]);
     if(inicial.equipamentoId&&!opcoes.some(o=>o[0]===inicial.equipamentoId))opcoes.push([inicial.equipamentoId,inicial.equipamento.nome+' (histórico)']);
-    const eqPadrao=inicial.equipamentoId===null?SEM:inicial.equipamentoId||(elegiveisTipo.length===1?elegiveisTipo[0].id:SEM);
+    // Um cadastro existente nunca vincula automaticamente uma nova medição.
+    const eqPadrao=inicial.equipamentoId||SEM;
     const eq=seletor(prefixo+'eq','Equipamento '+numero,eqPadrao,opcoes);
     const semEquip=el('small',{class:'muted aviso-equipamento',hidden:elegiveisTipo.length>0},inferior?'Nenhuma balança cadastrada. Você pode ignorar o equipamento e registrar os dados.':'Nenhum dinamômetro cadastrado. Você pode ignorar o equipamento e registrar os dados.');
     /** @param {any} a */
@@ -2282,7 +2291,9 @@ function painelPreensao(form,equipamentos,iniciais){
     }
     for(const a of inicial.tentativas??[])tentativa(a);
     if(!t.tentativas.length)for(let i=0;i<3;i++)tentativa({});
-    const bloco=card((inferior?'Força inferior experimental ':'Preensão ')+lado+' · teste '+numero,el('div',{class:'formgrade'},eq,semEquip,seletor(prefixo+'dominancia','Dominância',inicial.dominancia||'nao-informada',[['nao-informada','Não informada'],['direita','Direita'],['esquerda','Esquerda'],['ambidestra','Ambidestra']]),inferior?el('label',{class:'linha'},el('input',{type:'checkbox',name:prefixo+'perfil200',checked:inicial.perfil200===true}),'Indicação declarada: 200 kg / 0,1 kg'):null,inferior?campo(prefixo+'movimento','Movimento',inicial.movimento||''):null,inferior?campo(prefixo+'grupo','Grupo muscular',inicial.grupo||''):null,campo(prefixo+'ajuste',inferior?'Configuração registrada':'Ajuste da empunhadura',inicial.ajuste||''),campo(prefixo+'posicao','Posição de coleta',inicial.posicao||'')),linhas,el('div',{class:'linha'},botao('Adicionar tentativa',()=>{tentativa({});mudou();}),!inicial.id?botao('Remover teste novo',()=>{if(t.original.id){avisar('Teste já salvo. Preserve seu histórico.',true);return;}testes.splice(testes.indexOf(t),1);bloco.remove();mudou();},'perigo'):null));
+    const optAusencia=el('label',{class:'linha coleta-nao-realizado'},el('input',{type:'checkbox',name:prefixo+'naoRealizado',checked:inicial.naoRealizado===true,'aria-label':'Não realizado — registrar ausência do teste'}),'Não realizado — registrar ausência do teste');
+    const status=el('small',{class:'muted coleta-status-teste'});
+    const bloco=card((inferior?'Força inferior experimental ':'Preensão ')+lado+' · teste '+numero,optAusencia,status,el('div',{class:'formgrade'},eq,semEquip,seletor(prefixo+'dominancia','Dominância',inicial.dominancia||'nao-informada',[['nao-informada','Não informada'],['direita','Direita'],['esquerda','Esquerda'],['ambidestra','Ambidestra']]),inferior?el('label',{class:'linha'},el('input',{type:'checkbox',name:prefixo+'perfil200',checked:inicial.perfil200===true}),'Indicação declarada: 200 kg / 0,1 kg'):null,inferior?campo(prefixo+'movimento','Movimento',inicial.movimento||''):null,inferior?campo(prefixo+'grupo','Grupo muscular',inicial.grupo||''):null,campo(prefixo+'ajuste',inferior?'Configuração registrada':'Ajuste da empunhadura',inicial.ajuste||''),campo(prefixo+'posicao','Posição de coleta',inicial.posicao||'')),linhas,el('div',{class:'linha'},botao('Adicionar tentativa',()=>{tentativa({});mudou();}),!inicial.id?botao('Remover teste novo',()=>{if(t.original.id){avisar('Teste já salvo. Preserve seu histórico.',true);return;}testes.splice(testes.indexOf(t),1);bloco.remove();mudou();},'perigo'):null));
     bloco.classList.add('coleta-teste-forca');bloco.dataset.testeId=id;t.bloco=bloco;lista.append(bloco);
   }
   for(const t of iniciais)adicionar(t);
@@ -2299,21 +2310,21 @@ function painelPreensao(form,equipamentos,iniciais){
     lista);
   atualizarIndicadores();
 
-  /** Coleta valores canônicos e mantém a identidade de cada tentativa já persistida.
-   * @param {Record<string,FormDataEntryValue>} v */
-  function coletar(v){
-    return testes.map(t=>{
-      const inferior=t.original.tipo==='suspensao';
-      const prefixo='g-'+t.id+'-',eqId=String(v[prefixo+'eq']||'');
-      const instrumento=instrumentoAtual(t,eqId,v[prefixo+'perfil200']!==undefined);
-      const tentativas=t.tentativas.flatMap(a=>{
-        const chave=prefixo+a.id+'-',valor=String(v[chave+'valor']??''),descanso=String(v[chave+'descanso']??''),desconforto=String(v[chave+'desconforto']??''),interrompida=v[chave+'interrompida']!==undefined;
-        if(!a.original.id&&!valor&&!descanso&&!desconforto&&!interrompida)return [];
-        return [{id:a.id,valor:leituraProtocolo(valor,instrumento.protocolo),descanso,desconforto,interrompida}];
-      });
-      return testePreensao({id:t.id,tipo:inferior?'suspensao':'preensao',protocolo:instrumento.protocolo,unidade:'kg',lado:t.lado,perfil200:instrumento.perfil200,movimento:v[prefixo+'movimento'],grupo:v[prefixo+'grupo'],dominancia:v[prefixo+'dominancia'],ajuste:String(v[prefixo+'ajuste']??''),posicao:String(v[prefixo+'posicao']??''),equipamentoId:instrumento.equipamentoId,equipamento:instrumento.snapshot,tentativas});
+  /** Coleta um teste e mantém IDs, inclusive nas ausências e revisões.
+   * @param {typeof testes[number]} t @param {Record<string,FormDataEntryValue>} v @param {boolean} finalizar */
+  function coletarUm(t,v,finalizar){
+    const inferior=t.original.tipo==='suspensao',prefixo='g-'+t.id+'-',eqId=String(v[prefixo+'eq']||SEM);
+    const instrumento=instrumentoAtual(t,eqId,v[prefixo+'perfil200']!==undefined);
+    const tentativas=t.tentativas.flatMap(a=>{
+      const chave=prefixo+a.id+'-',valor=String(v[chave+'valor']??''),descanso=String(v[chave+'descanso']??''),desconforto=String(v[chave+'desconforto']??''),interrompida=v[chave+'interrompida']!==undefined;
+      if(!a.original.id&&!valor&&!descanso&&!desconforto&&!interrompida)return [];
+      return [{id:a.id,valor:leituraProtocolo(valor,instrumento.protocolo),descanso,desconforto,interrompida}];
     });
+    const naoRealizado=v[prefixo+'naoRealizado']!==undefined||(finalizar&&tentativas.every(a=>a.valor===null&&!a.interrompida));
+    return testePreensao({id:t.id,tipo:inferior?'suspensao':'preensao',protocolo:instrumento.protocolo,unidade:'kg',lado:t.lado,perfil200:instrumento.perfil200,movimento:v[prefixo+'movimento'],grupo:v[prefixo+'grupo'],dominancia:v[prefixo+'dominancia'],ajuste:String(v[prefixo+'ajuste']??''),posicao:String(v[prefixo+'posicao']??''),equipamentoId:instrumento.equipamentoId,equipamento:instrumento.snapshot,tentativas,...(naoRealizado?{naoRealizado:true}:{})});
   }
+  /** @param {Record<string,FormDataEntryValue>} v @param {boolean} [finalizar] */
+  function coletar(v,finalizar=false){return testes.map(t=>coletarUm(t,v,finalizar));}
     /** Marca somente IDs efetivamente persistidos; não substitui valores atuais do formulário.
    * @param {any[]} salvos */
   function confirmar(salvos){
@@ -2325,22 +2336,51 @@ function painelPreensao(form,equipamentos,iniciais){
       for(const a of t.tentativas){const gravada=salvo.tentativas.find((/** @type {any} */ x)=>x.id===a.id);if(gravada)a.original=gravada;}
     }
   }
-  /** Destaca a primeira pendência de contexto; rascunhos continuam livres para edição. */
+  /** Valida cada campo separadamente usando a mesma regra de conclusão do domínio.
+   * Campos incompletos não invalidam um rascunho. */
   function validarConclusao(){
     atualizarIndicadores();
+    const v=Object.fromEntries(new FormData(form));
+    /** @type {HTMLInputElement[]} */ const invalidos=[];
+    /** @param {HTMLInputElement|null} inp @param {string} msg */
+    function marcar(inp,msg){if(!inp)return;erroCampo(inp,msg);if(msg)invalidos.push(inp);}
     for(const t of testes){
-      const sel=t.bloco?.querySelector('select[name$="-eq"]');
-      const vinculado=sel instanceof HTMLSelectElement&&sel.value!==SEM;
-      for(const [nome,obrigatorio,rotulo] of [['ajuste',vinculado,'Informe o ajuste do instrumento.'],['posicao',true,'Informe a posição da coleta.'],['movimento',t.original.tipo==='suspensao','Informe o movimento.'],['grupo',t.original.tipo==='suspensao','Informe o grupo muscular.']]){
-        const input=t.bloco?.querySelector('input[name$="-'+nome+'"]');
-        if(input instanceof HTMLInputElement)erroCampo(input,!input.value.trim()&&obrigatorio?String(rotulo):'');
+      const prefixo='g-'+t.id+'-',sel=/** @type {HTMLSelectElement|null} */(t.bloco?.querySelector('select[name$="-eq"]'));
+      const instrumento=instrumentoAtual(t,sel?.value||SEM,v[prefixo+'perfil200']!==undefined);
+      const antes=invalidos.length;
+      for(const [nome,limite] of [['ajuste',100],['posicao',200],['movimento',120],['grupo',120]]){
+        const inp=/** @type {HTMLInputElement|null} */(t.bloco?.querySelector('input[name$="-'+nome+'"]'));
+        if(inp)marcar(inp,inp.value.trim().length>Number(limite)?'Use até '+limite+' caracteres.':'');
       }
-      const validas=t.tentativas.filter(a=>{const v=a.wrap.querySelector('input[name$="-valor"]'),i=a.wrap.querySelector('input[name$="-interrompida"]');return v instanceof HTMLInputElement&&v.value.trim()&&v.getAttribute('aria-invalid')!=='true'&&!(i instanceof HTMLInputElement&&i.checked);});
-      const primeira=t.tentativas[0]?.wrap.querySelector('input[name$="-valor"]');
-      if(!validas.length&&primeira instanceof HTMLInputElement&&primeira.getAttribute('aria-invalid')!=='true')erroCampo(primeira,'Registre ao menos uma tentativa válida.');
+      const ausente=/** @type {HTMLInputElement|null} */(t.bloco?.querySelector('input[name$="-naoRealizado"]'));marcar(ausente,'');
+      for(const a of t.tentativas){
+        const inp=/** @type {HTMLInputElement|null} */(a.wrap.querySelector('input[name$="-valor"]'));
+        try{leituraProtocolo(inp?.value||'',instrumento.protocolo);marcar(inp,'');}catch(e){marcar(inp,mensagem(e));}
+        const descanso=/** @type {HTMLInputElement|null} */(a.wrap.querySelector('input[name$="-descanso"]'));
+        let msg='';try{const n=decimal(descanso?.value||'');if(n!==null&&(!Number.isInteger(n)||n<0||n>3600))msg='Informe descanso entre 0 e 3600 segundos (inteiro).';}catch{msg='Informe descanso em segundos (inteiro de 0 a 3600).';}marcar(descanso,msg);
+        const desconforto=/** @type {HTMLInputElement|null} */(a.wrap.querySelector('input[name$="-desconforto"]'));marcar(desconforto,desconforto&&desconforto.value.trim().length>300?'Use até 300 caracteres.':'');
+      }
+      if(invalidos.length!==antes){
+        // Uma leitura malformada não oculta as demais pendências do protocolo.
+        if(!ausente?.checked&&t.tentativas.some(a=>String(v[prefixo+a.id+'-valor']??'').trim()||v[prefixo+a.id+'-interrompida']!==undefined)){
+          for(const nome of requisitosMusculares(instrumento.protocolo)){
+            const inp=/** @type {HTMLInputElement|null} */(t.bloco?.querySelector('input[name$="-'+nome+'"]'));
+            if(inp&&!inp.value.trim())marcar(inp,({ajuste:'Informe o ajuste do aparelho para este protocolo.',posicao:'Informe a posição de coleta para este protocolo.',movimento:'Informe o movimento realizado.',grupo:'Informe o grupo muscular avaliado.'})[/** @type {'ajuste'|'posicao'|'movimento'|'grupo'} */(nome)]);
+          }
+        }
+        continue;
+      }
+      const teste=coletarUm(t,v,true);
+      for(const p of pendenciasMusculares(teste)){
+        const inp=p.campo==='tentativa'?/** @type {HTMLInputElement|null} */(t.tentativas[0]?.wrap.querySelector('input[name$="-valor"]')):/** @type {HTMLInputElement|null} */(t.bloco?.querySelector('input[name$="-'+p.campo+'"]'));
+        marcar(inp,p.mensagem);
+      }
     }
+    // A ordem dos controles no formulário determina o primeiro campo a receber foco.
+    return [...form.querySelectorAll('input[aria-invalid="true"]')].filter(x=>invalidos.includes(/** @type {HTMLInputElement} */(x)));
   }
   return {painel,coletar,confirmar,atualizarIndicadores,validarConclusao,quantidade:()=>testes.length,contemSuspensao:()=>testes.some(t=>t.original.tipo==='suspensao')};
+
 }
 
 /** Coleta e revisão. A força é registrada como indicação do visor, sem classificação.
@@ -2362,7 +2402,7 @@ function editarSessao(id,corrigir=false,guiado=false){
   }
   const equipamentos=estadoApp.repositorio.listar('equipamento');
   const f=el('form',{class:'pilha coleta-form'});
-  let registroAtual=registro,alteracoes=0;const autosave=criarAutosave();
+  let registroAtual=registro,alteracoes=0,tentouConcluir=false;const autosave=criarAutosave();
   const sessaoId=registro?.id||estadoApp.repositorio.gerarId(),testeIds={...Object.fromEntries(TESTES.map(t=>[t.id,novoId()])),...d.testeIds};
   const estadoSalvamento=el('p',{class:'estado-salvamento',role:'status','aria-atomic':'true'},registro?'Rascunho salvo.':'Salvamento automático após dados válidos.');
   const progresso=el('progress',{max:1,value:0,'aria-label':'Preenchimento dos testes funcionais',hidden:true});
@@ -2410,7 +2450,7 @@ function editarSessao(id,corrigir=false,guiado=false){
       if(check instanceof HTMLInputElement&&input instanceof HTMLInputElement){check.disabled=etario;check.closest('label')?.toggleAttribute('hidden',!permitidos.has(t.id)&&!preenchido);if(etario)check.checked=permitidos.has(t.id)||preenchido;input.closest('.campo-historico')?.toggleAttribute('hidden',!preenchido&&(!permitidos.has(t.id)||!check.checked));}
     }
     const exper=funcionalCard.querySelector('input[name=sftExperimental]');if(exper instanceof HTMLInputElement)exper.closest('details')?.toggleAttribute('hidden',etario);
-    forcaCard.hidden=!temMuscular(String(v.modelo))&&!preensao.quantidade();funcionalCard.hidden=!selecionados.length&&!TESTES.some(t=>v[t.id]);resumo.replaceChildren(el('p',{},'Pessoa: '+pessoa.dados.nome+' · Data: '+dataBr(String(v.data||''))),el('p',{},'Testes preenchidos: '+selecionados.filter(t=>v[t.id]!==''&&v[t.id]!==undefined).length+' de '+selecionados.length));
+    forcaCard.hidden=!temMuscular(String(v.modelo))&&!preensao.quantidade();funcionalCard.hidden=!selecionados.length&&!TESTES.some(t=>v[t.id]);resumo.replaceChildren(el('p',{},'Pessoa: '+pessoa.dados.nome+' · Data: '+dataBr(String(v.data||''))),...(selecionados.length?[el('p',{},'Testes funcionais preenchidos: '+selecionados.filter(t=>v[t.id]!==''&&v[t.id]!==undefined).length+' de '+selecionados.length)]:[]));
     let idade=null;try{if(pessoa.dados.nascimento&&v.data)idade=idadeEm(pessoa.dados.nascimento,String(v.data));}catch{}
     if(idade!==null)resumo.append(el('p',{class:'muted'},'Bateria sugerida: '+rotuloModelo(modeloSugerido(idade))));
     for(const t of TESTES){const no=funcionalidades.querySelector('[data-classificacao="'+t.id+'"]');if(!no)continue;let classe=null;try{const val=resultado(t.id,v[t.id]);if(val!==null&&!conferir(t.id,val))classe=classificarResultado(t.id,val,idade,pessoa.dados.categoria);}catch{}no.textContent=classe?'Classificação de referência: '+classe:'';}
@@ -2422,7 +2462,7 @@ function editarSessao(id,corrigir=false,guiado=false){
     for(const t of TESTES){const campo=funcionalidades.querySelector('[name="'+t.id+'"]');if(campo instanceof HTMLInputElement){const msg=erros.includes(t)?t.inteiro?'Use um número inteiro, zero ou maior.':t.positivo?'Informe um número maior que zero.':t.negativo?'Informe um número válido em centímetros.':'Informe um número válido, zero ou maior.':'';erroCampo(campo,msg);}}
     for(const t of TESTES){const no=funcionalidades.querySelector('[data-conferencia="'+t.id+'"]');if(no){let aviso=false;try{aviso=conferir(t.id,resultado(t.id,v[t.id]));}catch{}no.toggleAttribute('hidden',!aviso);no.textContent=aviso?'Confira a digitação: valor fora da faixa de conferência (não normativa).':'';}}
     for(const t of erros)resumo.append(el('p',{class:'alerta erro'},'Medida inválida: '+t.nome));
-    try{const testes=preensao.coletar(v);for(const t of testes){const r=resumoPreensao(t);resumo.append(el('p',{},(t.tipo==='suspensao'?'Força inferior experimental ':'Preensão ')+t.lado+': '+(r.pico===null?'Sem leitura válida':r.pico.toFixed(1)+' kg (visor)')+' · n='+r.n));}if(testes.some(t=>t.tipo==='preensao'))resumo.append(el('section',{class:'pilha'},...linhasBilaterais(compararLados(testes)).map(x=>el('p',{},x))));}catch(e){if(temMuscular(String(v.modelo)))resumo.append(el('p',{class:'alerta'},mensagem(e)));}
+    try{const testes=preensao.coletar(v,true);for(const t of testes){const r=resumoPreensao(t);resumo.append(el('p',{},(t.tipo==='suspensao'?'Força inferior experimental ':'Preensão ')+t.lado+': '+(t.naoRealizado?'Não realizado':r.pico===null?'Sem leitura válida':r.pico.toFixed(1)+' kg (visor)')+' · n='+r.n));}if(testes.some(t=>t.tipo==='preensao'))resumo.append(el('section',{class:'pilha'},...linhasBilaterais(compararLados(testes)).map(x=>el('p',{},x))));}catch{if(temMuscular(String(v.modelo)))resumo.append(el('p',{class:'muted'},'Confira as leituras nos campos destacados.'));}
     try{const ref=referenciaSft(v);if(ref)resumo.append(el('section',{class:'pilha'},...linhasSft(Object.fromEntries(TESTES.map(t=>[t.id,resultado(t.id,v[t.id])])),ref).map(x=>el('p',{},x))));}catch{}
     try{const estimativa=vo2Cooper(resultado('cooper-12min-v1',v['cooper-12min-v1']));if(estimativa&&!conferir('cooper-12min-v1',resultado('cooper-12min-v1',v['cooper-12min-v1'])))resumo.append(el('p',{},'VO₂máx estimado: '+estimativa.valor.toFixed(2)+' '+estimativa.unidade));}catch{}
     // A orientação usa o mesmo contrato da gravação, sem gravar ou gerar outro registro.
@@ -2434,10 +2474,11 @@ function editarSessao(id,corrigir=false,guiado=false){
     else if(!idadeCompativel(String(v.modelo),idade))instrucao='Tipo de avaliação incompatível com a idade na data informada.';
     else if(erros.length)instrucao='Revise a medida destacada: '+erros[0].nome+'.';
     else if(bloqueio)instrucao='Você pode salvar o rascunho. A conclusão está indisponível.';
-    else if(d.revisaoDe&&!String(v.motivoRevisao||'').trim())instrucao='Informe o motivo da edição antes de salvar.';
+    else if(d.revisaoDe&&!String(v.motivoRevisao||'').trim())instrucao='Informe o motivo da edição antes de concluir.';
     else try{dadosAtuais(true);instrucao='Dados mínimos preenchidos. Confira a revisão antes de concluir.';}
-    catch(e){instrucao=mensagem(e);}
+    catch(e){instrucao=mensagem(e);if(temMuscular(String(v.modelo))){try{if(preensao.coletar(v,true).some(t=>pendenciasMusculares(t).length))instrucao='Confira os campos obrigatórios do protocolo antes de concluir.';}catch{instrucao='Confira as leituras e detalhes das tentativas.';}}}
     if(dataInput instanceof HTMLInputElement)erroCampo(dataInput,!data?'Informe a data da avaliação.':data>hoje()?'A data da avaliação não pode ser posterior a hoje.':data<pessoa.dados.nascimento?'Data anterior ao nascimento.':'');
+    if(tentouConcluir&&temMuscular(String(v.modelo)))preensao.validarConclusao();
     if(proximoPasso.textContent!==instrucao)proximoPasso.textContent=instrucao;proximoPasso.hidden=guiado&&passo!==2&&!erros.length;
   }
   const dadosCard=card('Dados',controles,el('p',{class:'muted'},'18–59: Cooper, preensão palmar e força inferior. 60+: seis testes SFT, preensão palmar e força inferior. Equipamento opcional; os modelos anteriores seguem disponíveis.')),obsCard=card('Observações',d.revisaoDe?campo('motivoRevisao','Motivo da revisão',d.motivoRevisao||'','textarea'):null,campo('observacoes','Contexto e condições',d.observacoes||'','textarea'),campo('parecer','Parecer profissional',d.parecer||'','textarea'));
@@ -2484,7 +2525,7 @@ function editarSessao(id,corrigir=false,guiado=false){
   /** Gera o contrato canônico usando IDs estáveis entre salvamentos.
    * @param {boolean} finalizar */
   function dadosAtuais(finalizar){
-    const v=Object.fromEntries(new FormData(f)),eq=equipamentos.find(x=>x.id===v.equipamentoId),muscular=preensao.coletar(v);
+    const v=Object.fromEntries(new FormData(f)),eq=equipamentos.find(x=>x.id===v.equipamentoId),muscular=preensao.coletar(v,finalizar);
     const anterior=registroAtual?.dados||d;
     const data=String(v.data||'');const idade=pessoa.dados.nascimento?idadeEm(pessoa.dados.nascimento,data):null;
     if(!idadeCompativel(String(v.modelo),idade))throw Error('O tipo selecionado não corresponde à idade na data da avaliação.');
@@ -2496,6 +2537,14 @@ function editarSessao(id,corrigir=false,guiado=false){
   }
   /** Agenda somente um commit após a última alteração. */
   function agendar(){autosave.agendar(()=>{if(f.isConnected&&estadoApp.coletaAlterada){if(estadoApp.executando||estadoApp.gravandoColeta||estadoApp.confirmando){agendar();return;}void gravar(false,true);}});}
+  /** Revela a etapa e detalhes antes de focar o campo inválido.
+   * @param {Element|undefined|null} invalido */
+  function focar(invalido){
+    if(!(invalido instanceof HTMLElement))return;
+    if(guiado){const i=paginas.findIndex(p=>p.contains(invalido));if(i>=0){passo=i;mostrarPasso();}}
+    for(let d=invalido.closest('details');d;d=d.parentElement?.closest('details')??null)d.open=true;
+    invalido.scrollIntoView({block:'center'});invalido.focus();
+  }
   /** Salva por transação; edição durante o commit permanece pendente.
    * @param {boolean} finalizar @param {boolean} automatico */
   async function gravar(finalizar,automatico){
@@ -2504,15 +2553,30 @@ function editarSessao(id,corrigir=false,guiado=false){
     if(finalizar&&bloqueio){avisar(bloqueio,true);return;}
     autosave.cancelar();
     const versao=alteracoes;
-    if(finalizar)preensao.validarConclusao();
+    if(finalizar){
+      tentouConcluir=true;
+      const invalidos=preensao.validarConclusao();
+      if(invalidos.length){
+        proximoPasso.textContent='Revise os campos destacados para concluir. Você pode salvar o rascunho.';
+        proximoPasso.hidden=false;focar(invalidos[0]);if(estadoApp.coletaAlterada)agendar();return;
+      }
+    }
     const motivo=f.querySelector('textarea[name=motivoRevisao]');
-    if(motivo instanceof HTMLTextAreaElement&&(!motivo.value.trim()||motivo.value.trim().length>600)){if(!automatico){erroCampo(motivo,!motivo.value.trim()?'Informe o motivo da edição.':'Use até 600 caracteres no motivo.');if(guiado){passo=2;mostrarPasso();}motivo.focus();}return;}
+    if(motivo instanceof HTMLTextAreaElement&&((finalizar&&!motivo.value.trim())||motivo.value.trim().length>600)){if(!automatico){erroCampo(motivo,!motivo.value.trim()?'Informe o motivo da edição.':'Use até 600 caracteres no motivo.');if(guiado){passo=2;mostrarPasso();}motivo.focus();}return;}
     /** @type {ReturnType<typeof sessao>} */ let dados;
-    try{dados=dadosAtuais(finalizar);}catch(e){estadoSalvamento.textContent=automatico?'Não salvo: '+mensagem(e):'Alterações não salvas.';if(!automatico){avisar(mensagem(e),true);const invalido=f.querySelector('[aria-invalid="true"]');if(invalido instanceof HTMLElement){if(guiado){const i=paginas.findIndex(p=>p.contains(invalido));if(i>=0){passo=i;mostrarPasso();}}invalido.scrollIntoView({block:'center'});invalido.focus();}}return;}
-    if(!registroAtual&&pendente&&!Object.values(dados.resultados).some(v=>v!==null)&&!dados.muscular?.some(t=>resumoPreensao(t).n>0)&&!dados.observacoes.trim()&&!dados.parecer.trim()){if(!automatico)avisar('Informe uma medida ou observação antes de salvar a avaliação sem cadastro.',true);return;}
+    try{dados=dadosAtuais(finalizar);}catch(e){
+      if(finalizar&&temMuscular(String(new FormData(f).get('modelo')))){
+        proximoPasso.textContent=mensagem(e);proximoPasso.hidden=false;
+        const invalido=f.querySelector('[aria-invalid="true"]');
+        const botoes=[...preensao.painel.querySelectorAll('button')],primeiro=botoes.find(b=>b.textContent==='Adicionar preensão direita'),inferior=botoes.find(b=>b.textContent==='Adicionar força inferior — direito');
+        focar(invalido||(mensagem(e).includes('força inferior')?inferior:primeiro));if(estadoApp.coletaAlterada)agendar();
+      }else{estadoSalvamento.textContent=automatico?(temMuscular(String(new FormData(f).get('modelo')))&&f.querySelector('[aria-invalid="true"]')?'Rascunho não salvo: confira os campos destacados.':'Não salvo: '+mensagem(e)):'Alterações não salvas.';if(!automatico){avisar(mensagem(e),true);focar(f.querySelector('[aria-invalid="true"]'));}}
+      return;
+    }
+    if(!registroAtual&&pendente&&!Object.values(dados.resultados).some(v=>v!==null)&&!dados.muscular?.some(t=>resumoPreensao(t).n>0)&&!( !finalizar&&dados.muscular?.length)&&!dados.observacoes.trim()&&!dados.parecer.trim()){if(!automatico)avisar('Informe uma medida ou observação antes de salvar a avaliação sem cadastro.',true);return;}
     const verificar=atipicos(dados.resultados);
     if(finalizar&&verificar.length&&!(await confirmarAcao('Confira as medidas atípicas (faixas de conferência, não limites fisiológicos): '+verificar.map(id=>{const t=TESTES.find(t=>t.id===id);return (t?.nome||id)+': '+dados.resultados[id]+' '+(t?.unidade||'')+' (conferência '+faixas[id].join(' a ')+')';}).join('; ')+'. Confirmar os valores digitados?',{titulo:'Conferir medidas atípicas',confirmarTexto:'Confirmar valores'}))){if(estadoApp.coletaAlterada)agendar();return;}
-    if(finalizar&&!(await confirmarAcao('Confirmar conclusão desta avaliação?\nTestes funcionais preenchidos: '+Object.values(dados.resultados).filter(v=>v!==null).length+' de '+TESTES.length+'; testes musculares registrados: '+(dados.muscular?.length||0)+'.\nConfira as medidas e o parecer antes de concluir. '+avisoCientificoConclusao(dados.modelo,Boolean(dados.muscular?.some(t=>t.tipo==='suspensao'))),{titulo:'Concluir avaliação',confirmarTexto:'Confirmar e concluir'}))){if(estadoApp.coletaAlterada)agendar();return;}
+    if(finalizar&&!(await confirmarAcao('Confirmar conclusão desta avaliação?\nTestes funcionais preenchidos: '+Object.values(dados.resultados).filter(v=>v!==null).length+' de '+TESTES.length+'; testes musculares realizados: '+(dados.muscular?.filter(t=>!t.naoRealizado).length||0)+'; não realizados: '+(dados.muscular?.filter(t=>t.naoRealizado).length||0)+'.\nConfira as medidas e o parecer antes de concluir. '+avisoCientificoConclusao(dados.modelo,Boolean(dados.muscular?.some(t=>t.tipo==='suspensao'))),{titulo:'Concluir avaliação',confirmarTexto:'Confirmar e concluir'}))){if(estadoApp.coletaAlterada)agendar();return;}
     if(finalizar&&verificar.length)dados=sessao({...dados,atipicosConfirmados:verificar});
     estadoApp.gravandoColeta=true;estadoApp.executando=true;
     const controlesSalvar=[...f.querySelectorAll(automatico?'button':'input,select,textarea,button')].map(c=>/** @type {HTMLInputElement} */(c)),estados=controlesSalvar.map(c=>c.disabled);controlesSalvar.forEach(c=>c.disabled=true);
@@ -2580,7 +2644,9 @@ function card(titulo,...filhos){return el('section',{class:'card'},el('h2',{},ti
 /** Campo de formulário associado ao rótulo nativo.
  * @param {string} nome @param {string} label @param {string} [valor] @param {string} [tipo] @param {boolean} [obrigatorio] */
 function campo(nome,label,valor='',tipo='text',obrigatorio=false){
-  const controle=tipo==='textarea'?el('textarea',{name:nome,required:obrigatorio},valor):el('input',{name:nome,type:tipo,value:valor,required:obrigatorio,autocomplete:tipo==='password'?'current-password':'off'});
+  // O nome acessível não incorpora a mensagem de erro inserida no label:
+  // ela é anunciada separadamente por aria-describedby, sem duplicidade.
+  const controle=tipo==='textarea'?el('textarea',{name:nome,required:obrigatorio,'aria-label':label},valor):el('input',{name:nome,type:tipo,value:valor,required:obrigatorio,'aria-label':label,autocomplete:tipo==='password'?'current-password':'off'});
   return el('label',{class:'campo'},label,controle);
 }
 
@@ -3569,7 +3635,7 @@ module.exports={cobertura,lerSerie,medida,resumoRecente,resumoAcumulado};
 const {TESTES}=require("funcional/protocolos.cjs");
 const {hojeCivil}=require("nucleo/data-coleta.cjs");
 const {media}=require("cientifico/motor.cjs");
-const {INDICADORES,resumo}=require("muscular/preensao.cjs");
+const {INDICADORES,resumo,contextoComparavel}=require("muscular/preensao.cjs");
 /** @typedef {{id:string,excluido:boolean,dados:ReturnType<typeof import('../sessoes/contrato.cjs').sessao>}} RegistroSessao */
  /** @typedef {{id:string,excluido:boolean,dados:{estado:string,data?:string,revisaoDe?:string|null}}} ResumoSessao */
  /** Identifica versões substituídas por revisão concluída ou posteriormente anulada.
@@ -3588,7 +3654,7 @@ function serie(sessoes,avaliadoId,protocolo,inicio='',fim='9999-12-31'){
   if(muscular)return sessoesAtivas(sessoes).filter(r=>r.dados.avaliadoId===avaliadoId&&r.dados.data>=inicio&&r.dados.data<=fim)
     .flatMap(r=>(r.dados.muscular??[]).filter(t=>t.tipo===muscular.tipo&&t.lado===muscular.lado).flatMap(t=>{
       const medidas=resumo(t),valor=muscular.metrica==='pico'?medidas.pico:medidas.media;
-      return valor===null?[]:[{id:t.id,sessaoId:r.id,data:r.dados.data,valor,origem:JSON.stringify([t.protocolo,t.unidade,t.lado,t.equipamentoId??t.id,t.equipamento?.edicao??null,t.equipamento?.rev??null,t.ajuste,t.posicao,t.dominancia,t.movimento??null,t.grupo??null])}];
+      return valor===null?[]:[{id:t.id,sessaoId:r.id,data:r.dados.data,valor,origem:JSON.stringify([t.protocolo,t.unidade,t.lado,contextoComparavel(t)?t.equipamentoId:t.id,t.equipamento?.edicao??null,t.equipamento?.rev??null,t.ajuste,t.posicao,t.dominancia,t.movimento??null,t.grupo??null])}];
     })).sort((a,b)=>a.data.localeCompare(b.data)||a.id.localeCompare(b.id));
   if(!TESTES.some(t=>t.id===protocolo))return [];
   return sessoesAtivas(sessoes).filter(r=>r.dados.avaliadoId===avaliadoId&&r.dados.estado==='concluida'&&r.dados.data>=inicio&&r.dados.data<=fim&&typeof r.dados.resultados[protocolo]==='number')
@@ -3715,6 +3781,7 @@ function testePreensao(t){
   exigir(t.protocolo===protocoloLeitura(inferior,t.equipamento,perfil200) ,'EQUIPAMENTO','Protocolo incompatível com o equipamento informado.');
   if(perfil200)exigir(t.protocolo===SUSPENSAO,'EQUIPAMENTO','O perfil de 200 kg exige uma balança identificada.');
   const snapshot=semEquip?null:{...equipamento(t.equipamento),rev:t.equipamento.rev};
+  exigir(t.naoRealizado===undefined||t.naoRealizado===true,'MEDIDA','Estado do teste muscular inválido.');
   const ajuste=texto(t.ajuste??'',100),posicao=texto(t.posicao??'',200);
   exigir(Array.isArray(t.tentativas)&&t.tentativas.length<=12,'LIMITE','Máximo de 12 tentativas por teste.');
   const ids=new Set([t.id]);
@@ -3725,12 +3792,12 @@ function testePreensao(t){
     exigir(descanso===null||(Number.isInteger(descanso)&&descanso>=0&&descanso<=3600),'MEDIDA','Descanso deve estar entre 0 e 3600 segundos.');
     return {id:a.id,valor,descanso,desconforto:texto(a.desconforto??'',300),interrompida:a.interrompida};
   });
-  return {id:t.id,tipo:inferior?'suspensao':'preensao',protocolo:t.protocolo,unidade:'kg',lado:t.lado,dominancia:t.dominancia,ajuste,posicao,...(inferior?{perfil200,movimento:texto(t.movimento??'',120),grupo:texto(t.grupo??'',120)}:{}),equipamentoId:t.equipamentoId,equipamento:snapshot,tentativas};
+  return {id:t.id,tipo:inferior?'suspensao':'preensao',protocolo:t.protocolo,unidade:'kg',lado:t.lado,dominancia:t.dominancia,ajuste,posicao,...(inferior?{perfil200,movimento:texto(t.movimento??'',120),grupo:texto(t.grupo??'',120)}:{}),equipamentoId:t.equipamentoId,equipamento:snapshot,tentativas,...(t.naoRealizado===true?{naoRealizado:true}:{})};
 }
 /** Resume somente tentativas válidas; zero é leitura legítima. 
- * @param {{tentativas:{interrompida:boolean,valor:number|null}[]}} t */
+ * @param {{tentativas:{interrompida:boolean,valor:number|null}[],naoRealizado?:boolean}} t */
 function resumo(t){
-  /** @type {number[]} */ const valores=t.tentativas.flatMap(a=>!a.interrompida&&a.valor!==null?[a.valor]:[]);
+  /** @type {number[]} */ const valores=t.naoRealizado?[]:t.tentativas.flatMap(a=>!a.interrompida&&a.valor!==null?[a.valor]:[]);
   return {n:valores.length,pico:valores.length?Math.max(...valores):null,media:valores.length?valores.reduce((a,b)=>a+b,0)/valores.length:null};
 }
 /** Valida o conjunto, incluindo limites e unicidade de testes e tentativas.
@@ -3748,7 +3815,28 @@ function disponibilidade(eq){
   if(eq.tipo==='suspensao')return suspensao(eq)?'Disponível para registro experimental de força inferior, sem classificação normativa.':'Disponível para força inferior manual, sem capacidade verificada.';
   return 'Disponível como instrumento geral da avaliação, não como dinamômetro ou balança de suspensão.';
 }
-module.exports={MANUAL_PRE,MANUAL_INF,tipoCompativel,protocoloLeitura,leituraProtocolo,disponibilidade,PROTOCOLO,SUSPENSAO,INDICADORES,eh101,suspensao,leitura,testePreensao,resumo,muscular};
+/** Somente protocolos específicos exigem contexto técnico na conclusão.
+ * Leituras manuais continuam descritivas, sem validar equipamento ou método.
+ * @param {string} protocolo */
+function requisitosMusculares(protocolo){
+  return protocolo===PROTOCOLO?['ajuste','posicao']:protocolo===SUSPENSAO?['ajuste','posicao','movimento','grupo']:[];
+}
+/** Pendências de um teste normalizado. Ausência explícita nunca gera medida.
+ * @param {ReturnType<typeof testePreensao>} t */
+function pendenciasMusculares(t){
+  const validas=t.tentativas.filter(a=>!a.interrompida&&a.valor!==null).length;
+  if(t.naoRealizado)return validas?[{campo:'naoRealizado',mensagem:'Há uma leitura válida. Desmarque Não realizado ou corrija a tentativa sem apagar o histórico.'}]:[];
+  const mensagens={ajuste:'Informe o ajuste do aparelho para este protocolo.',posicao:'Informe a posição de coleta para este protocolo.',movimento:'Informe o movimento realizado.',grupo:'Informe o grupo muscular avaliado.'};
+  const campos=requisitosMusculares(t.protocolo).filter(c=>!Reflect.get(t,c)).map(c=>({campo:c,mensagem:Reflect.get(mensagens,c)}));
+  if(!validas)campos.push({campo:'tentativa',mensagem:'Registre ao menos uma tentativa válida ou marque Não realizado se o teste não foi concluído.'});
+  return campos;
+}
+/** A comparação precisa do contexto completo, mesmo quando o registro bruto é permitido.
+ * @param {ReturnType<typeof testePreensao>} t */
+function contextoComparavel(t){
+  return Boolean(!t.naoRealizado&&t.equipamentoId&&t.ajuste&&t.posicao&&(t.tipo!=='suspensao'||('movimento' in t&&t.movimento&&t.grupo)));
+}
+module.exports={requisitosMusculares,pendenciasMusculares,contextoComparavel,MANUAL_PRE,MANUAL_INF,tipoCompativel,protocoloLeitura,leituraProtocolo,disponibilidade,PROTOCOLO,SUSPENSAO,INDICADORES,eh101,suspensao,leitura,testePreensao,resumo,muscular};
 
 },
 "nucleo/contratos.cjs":function(module,exports,require){
@@ -3923,7 +4011,7 @@ module.exports={sufixoHomonimos,rotuloPeriodo,normalizarBusca,dataBr,periodoDias
 'use strict';
 // Revisão de inspeção independente da versão do esquema do banco e do backup.
 const VERSAO='2.0.0-beta.2';
-const REVISAO='beta.2-r92';
+const REVISAO='beta.2-r93';
 module.exports={VERSAO,REVISAO};
 
 
@@ -4074,11 +4162,12 @@ function linhasRelatorio(pessoa,sessao,executivo,profissional='',superada=false)
   if(estimativa&&!conferir('cooper-12min-v1',s.resultados['cooper-12min-v1']))linhas.push('VO2máx estimado: '+estimativa.valor.toFixed(2).replace('.',',')+' '+estimativa.unidade,'Estimativa indireta, dependente do protocolo.');
   for(const t of s.muscular??[]){
     const r=resumo(t),fmt=(/** @type {number|null} */ v)=>v===null?'Não informado':v.toFixed(1).replace('.',',')+' kg (visor)';
-    linhas.push((t.tipo==='suspensao'?'Força inferior — ':'Preensão palmar — ')+t.lado,'Pico: '+fmt(r.pico)+' | Média: '+fmt(r.media)+' | n: '+r.n,'Equipamento: '+(t.equipamento?t.equipamento.nome+' / '+t.equipamento.modelo+' / '+t.equipamento.edicao:'Não informado'),(t.tipo==='suspensao'?'Ajuste do aparelho: ':'Ajuste: ')+(t.ajuste||'Não informado')+' | Posição: '+t.posicao);
-    if(t.tipo==='suspensao')linhas.push('Movimento: '+t.movimento+' | Grupo muscular: '+t.grupo);
+    linhas.push((t.tipo==='suspensao'?'Força inferior — ':'Preensão palmar — ')+t.lado,t.naoRealizado?'Estado do teste: Não realizado — sem resultado válido.':'Pico: '+fmt(r.pico)+' | Média: '+fmt(r.media)+' | n: '+r.n,'Equipamento: '+(t.equipamento?t.equipamento.nome+' / '+t.equipamento.modelo+' / '+t.equipamento.edicao:'Não informado'),(t.tipo==='suspensao'?'Ajuste do aparelho: ':'Ajuste: ')+(t.ajuste||'Não informado')+' | Posição: '+(t.posicao||'Não informado'));
+    if(t.tipo==='suspensao')linhas.push('Movimento: '+(t.movimento||'Não informado')+' | Grupo muscular: '+(t.grupo||'Não informado'));
     else linhas.push('Dominância: '+({'direita':'Direita','esquerda':'Esquerda','ambidestra':'Ambidestra','nao-informada':'Não informada'}[String(t.dominancia)]||'Não informada'));
     if(!executivo)for(const [i,a] of t.tentativas.entries())linhas.push('Tentativa '+(i+1)+': '+fmt(a.valor)+(a.interrompida?' (interrompida; excluída do cálculo)':'')+' | Descanso: '+(a.descanso===null?'Não informado':a.descanso+' s')+' | Desconforto: '+(a.desconforto||'Não informado'));
   }
+  if(s.muscular?.some(t=>t.naoRealizado))linhas.push('Avaliação muscular parcial: os testes não realizados não entram nos cálculos nem na evolução.');
   if(atipicos(s.resultados).length)linhas.push('Atenção: há medidas fora da faixa de conferência de digitação; não se trata de classificação clínica.');
   linhas.push('','Observações: '+(s.observacoes||'Não informado'),'Parecer: '+(s.parecer||'Não informado'));
   if(s.muscular?.length)linhas.push('Medidas de força apresentadas como resultados registrados, sem interpretação diagnóstica.');
@@ -4154,7 +4243,11 @@ function csvSessao(pessoa,registro,estado=registro.dados.estado){
   /** @param {string} teste @param {string} lado @param {number|null} tentativa @param {number|null} valor @param {string} unidade @param {string} eq @param {string} interrupcao */
   function linha(teste,lado,tentativa,valor,unidade,eq,interrupcao){linhas.push([pessoa.dados.nome,registro.id,s.data,s.modelo,teste,lado,tentativa,valor,unidade,estado,eq,interrupcao,s.observacoes]);}
   for(const t of TESTES){const v=s.resultados[t.id];if(typeof v==='number')linha(t.nome,'',null,v,t.unidade,s.equipamento?.nome||'Não informado','');}
-  for(const t of s.muscular??[]){for(const [i,a] of t.tentativas.entries())if(a.valor!==null)linha(t.tipo==='preensao'?'Preensão palmar':'Força inferior',t.lado,i+1,a.valor,'kg (visor)',t.equipamento?.nome||'Não informado',a.interrompida?'Sim':'Não');}
+  for(const t of s.muscular??[]){
+    const nome=t.tipo==='preensao'?'Preensão palmar':'Força inferior';
+    if(t.naoRealizado)linha(nome+' — Não realizado',t.lado,null,null,'kg (visor)',t.equipamento?.nome||'Não informado','');
+    for(const [i,a] of t.tentativas.entries())if(a.valor!==null)linha(nome+(t.naoRealizado?' — Não realizado':''),t.lado,i+1,a.valor,'kg (visor)',t.equipamento?.nome||'Não informado',a.interrompida?'Sim':'Não');
+  }
   if(linhas.length===1)linha('Observação','',null,null,'','','');
   // Ponto e vírgula e decimal com vírgula são adequados a planilhas PT-BR.
   return '\ufeff'+linhas.map(l=>l.map(v=>typeof v==='number'?String(v).replace('.',','):'"'+String(v??'').replace(/^(?=\s*[=+\-@]|[\t\r\n])/,"'").replaceAll('"','""')+'"').join(';')).join('\r\n');
@@ -4624,7 +4717,7 @@ module.exports={criarAutosave};
 const {exigir,idValido,dataCivil,texto,objetoDados}=require("nucleo/contratos.cjs");
 const {TESTES,resultado}=require("funcional/protocolos.cjs");
 const {equipamento}=require("equipamentos/contrato.cjs");
-const {muscular,resumo}=require("muscular/preensao.cjs");
+const {muscular,resumo,pendenciasMusculares}=require("muscular/preensao.cjs");
 const {atipicos}=require("funcional/conferencia.cjs");
 const {motivoBloqueioConclusao}=require("sessoes/liberacao.cjs");
 const {MODELOS,testesDoModelo,modeloEtario,temMuscular}=require("sessoes/modelos.cjs");
@@ -4657,9 +4750,14 @@ function sessao(entrada){
   const testesMusculares=entrada.muscular===undefined?undefined:muscular(entrada.muscular);
   exigir(temMuscular(entrada.modelo)||!testesMusculares?.length,'MODELO','Este modelo não recebe testes musculares.');
   if(entrada.estado==='concluida'){
-    if(temMuscular(entrada.modelo))exigir(testesMusculares?.length&&testesMusculares.every(t=>(!t.equipamentoId||t.ajuste)&&t.posicao&&resumo(t).n>0&&(t.tipo!=='suspensao'||('movimento' in t&&t.movimento&&t.grupo))),'PENDENCIA','Informe ajuste (quando houver equipamento), posição, contexto inferior quando aplicável e uma tentativa válida em cada teste muscular.');
-    if(entrada.modelo==='combinada')exigir(testesMusculares?.some(t=>t.tipo==='preensao')&&Object.values(valores).some(v=>v!==null),'PENDENCIA','A avaliação combinada exige ao menos um teste de preensão palmar e um teste funcional.');
-    if(entrada.modelo==='completa'||modeloEtario(entrada.modelo))exigir(testesMusculares?.some(t=>t.tipo==='preensao')&&testesMusculares?.some(t=>t.tipo==='suspensao')&&Object.values(valores).some(v=>v!==null),'PENDENCIA','A avaliação completa exige preensão, força inferior e teste funcional.');
+    if(temMuscular(entrada.modelo)){
+      exigir(testesMusculares?.length,'PENDENCIA','Adicione um teste muscular. Registre uma leitura válida ou identifique o teste não realizado.');
+      const pendencias=(testesMusculares??[]).flatMap(t=>pendenciasMusculares(t).map(p=>(t.tipo==='suspensao'?'Força inferior':'Preensão palmar')+' '+t.lado+': '+p.mensagem));
+      exigir(!pendencias.length,'PENDENCIA',pendencias.join(' '));
+      if(entrada.modelo==='muscular')exigir(testesMusculares?.some(t=>resumo(t).n>0),'PENDENCIA','Registre ao menos uma tentativa muscular válida para concluir. Se nenhum teste foi realizado, salve como rascunho.');
+    }
+    if(entrada.modelo==='combinada')exigir(testesMusculares?.some(t=>t.tipo==='preensao')&&Object.values(valores).some(v=>v!==null),'PENDENCIA','Adicione preensão palmar (ou marque Não realizado) e registre ao menos um teste funcional.');
+    if(entrada.modelo==='completa'||modeloEtario(entrada.modelo))exigir(testesMusculares?.some(t=>t.tipo==='preensao')&&testesMusculares?.some(t=>t.tipo==='suspensao')&&Object.values(valores).some(v=>v!==null),'PENDENCIA','Adicione preensão palmar e força inferior (marque Não realizado quando aplicável) e registre ao menos um teste funcional.');
     const bloqueio=motivoBloqueioConclusao(entrada.modelo,Boolean(testesMusculares?.some(t=>t.tipo==='suspensao')));
     exigir(!bloqueio,'MODELO',bloqueio);
     if(entrada.modelo==='funcional') exigir(Object.values(valores).some(v=>v!==null),'PENDENCIA','Registre ao menos um teste funcional.');
@@ -4667,7 +4765,7 @@ function sessao(entrada){
   }
   const permitidos=new Set(testesDoModelo(entrada.modelo).map(t=>t.id));
   exigir(Object.entries(valores).every(([id,v])=>v===null||permitidos.has(id)),'MODELO','Há medidas de outro tipo de avaliação; limpe-as ou mantenha o modelo anterior.');
-  if(entrada.estado==='concluida'&&modeloEtario(entrada.modelo)){exigir(testesMusculares?.some(t=>t.tipo==='preensao')&&testesMusculares?.some(t=>t.tipo==='suspensao'),'PENDENCIA','Registre preensão palmar e força de membros inferiores.');exigir(testesDoModelo(entrada.modelo).every(t=>valores[t.id]!==null&&valores[t.id]!==undefined),'PENDENCIA','Preencha todos os testes funcionais da bateria selecionada.');}
+  if(entrada.estado==='concluida'&&modeloEtario(entrada.modelo)){exigir(testesMusculares?.some(t=>t.tipo==='preensao')&&testesMusculares?.some(t=>t.tipo==='suspensao'),'PENDENCIA','Adicione preensão palmar e força inferior; identifique os testes não realizados.');exigir(testesDoModelo(entrada.modelo).every(t=>valores[t.id]!==null&&valores[t.id]!==undefined),'PENDENCIA','Preencha todos os testes funcionais da bateria selecionada.');}
   let snapshot=null;
   if(entrada.equipamento!==null&&entrada.equipamento!==undefined){
     exigir(equipamentoId&&Number.isSafeInteger(entrada.equipamento.rev)&&entrada.equipamento.rev>=1,'EQUIPAMENTO','Edição de equipamento inválida.');
@@ -4690,7 +4788,7 @@ function sessao(entrada){
     classificacaoReferencia={versao:r.versao,data:r.data,idade:r.idade,categoria:r.categoria};
   }
   const revisao=entrada.revisaoDe===undefined?{}:{
-    revisaoDe:entrada.revisaoDe,motivoRevisao:texto(entrada.motivoRevisao??'',600,true)
+    revisaoDe:entrada.revisaoDe,motivoRevisao:texto(entrada.motivoRevisao??'',600,entrada.estado==='concluida'||entrada.estado==='anulada')
   };
   exigir(entrada.revisaoDe===undefined||idValido(entrada.revisaoDe),'IDENTIDADE','Sessão de origem inválida.');
   // Campos opcionais mantém compatibilidade com backups anteriores; só confirma o conjunto calculado.
@@ -4718,8 +4816,8 @@ function avisoCientificoConclusao(modelo,incluiSuspensao){
 }
 /** Identifica a presença de força inferior no registro sem mudar seu estado administrativo.
  * Não confunde uma avaliação funcional ou de preensão com o teste experimental.
- * @param {{muscular?:{tipo:string}[]}|null|undefined} dados */
-function temForcaInferiorExperimental(dados){return Boolean(dados?.muscular?.some(t=>t.tipo==='suspensao'));}
+ * @param {{muscular?:{tipo:string,naoRealizado?:boolean}[]}|null|undefined} dados */
+function temForcaInferiorExperimental(dados){return Boolean(dados?.muscular?.some(t=>t.tipo==='suspensao'&&!t.naoRealizado));}
 
 /** Indica se a série longitudinal pertence à família de leituras não validadas.
  * @param {string|undefined} id */

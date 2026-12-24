@@ -3,7 +3,7 @@
 const {exigir,idValido,dataCivil,texto,objetoDados}=require('../nucleo/contratos.cjs');
 const {TESTES,resultado}=require('../funcional/protocolos.cjs');
 const {equipamento}=require('../equipamentos/contrato.cjs');
-const {muscular,resumo}=require('../muscular/preensao.cjs');
+const {muscular,resumo,pendenciasMusculares}=require('../muscular/preensao.cjs');
 const {atipicos}=require('../funcional/conferencia.cjs');
 const {motivoBloqueioConclusao}=require('./liberacao.cjs');
 const {MODELOS,testesDoModelo,modeloEtario,temMuscular}=require('./modelos.cjs');
@@ -36,9 +36,14 @@ function sessao(entrada){
   const testesMusculares=entrada.muscular===undefined?undefined:muscular(entrada.muscular);
   exigir(temMuscular(entrada.modelo)||!testesMusculares?.length,'MODELO','Este modelo não recebe testes musculares.');
   if(entrada.estado==='concluida'){
-    if(temMuscular(entrada.modelo))exigir(testesMusculares?.length&&testesMusculares.every(t=>(!t.equipamentoId||t.ajuste)&&t.posicao&&resumo(t).n>0&&(t.tipo!=='suspensao'||('movimento' in t&&t.movimento&&t.grupo))),'PENDENCIA','Informe ajuste (quando houver equipamento), posição, contexto inferior quando aplicável e uma tentativa válida em cada teste muscular.');
-    if(entrada.modelo==='combinada')exigir(testesMusculares?.some(t=>t.tipo==='preensao')&&Object.values(valores).some(v=>v!==null),'PENDENCIA','A avaliação combinada exige ao menos um teste de preensão palmar e um teste funcional.');
-    if(entrada.modelo==='completa'||modeloEtario(entrada.modelo))exigir(testesMusculares?.some(t=>t.tipo==='preensao')&&testesMusculares?.some(t=>t.tipo==='suspensao')&&Object.values(valores).some(v=>v!==null),'PENDENCIA','A avaliação completa exige preensão, força inferior e teste funcional.');
+    if(temMuscular(entrada.modelo)){
+      exigir(testesMusculares?.length,'PENDENCIA','Adicione um teste muscular. Registre uma leitura válida ou identifique o teste não realizado.');
+      const pendencias=(testesMusculares??[]).flatMap(t=>pendenciasMusculares(t).map(p=>(t.tipo==='suspensao'?'Força inferior':'Preensão palmar')+' '+t.lado+': '+p.mensagem));
+      exigir(!pendencias.length,'PENDENCIA',pendencias.join(' '));
+      if(entrada.modelo==='muscular')exigir(testesMusculares?.some(t=>resumo(t).n>0),'PENDENCIA','Registre ao menos uma tentativa muscular válida para concluir. Se nenhum teste foi realizado, salve como rascunho.');
+    }
+    if(entrada.modelo==='combinada')exigir(testesMusculares?.some(t=>t.tipo==='preensao')&&Object.values(valores).some(v=>v!==null),'PENDENCIA','Adicione preensão palmar (ou marque Não realizado) e registre ao menos um teste funcional.');
+    if(entrada.modelo==='completa'||modeloEtario(entrada.modelo))exigir(testesMusculares?.some(t=>t.tipo==='preensao')&&testesMusculares?.some(t=>t.tipo==='suspensao')&&Object.values(valores).some(v=>v!==null),'PENDENCIA','Adicione preensão palmar e força inferior (marque Não realizado quando aplicável) e registre ao menos um teste funcional.');
     const bloqueio=motivoBloqueioConclusao(entrada.modelo,Boolean(testesMusculares?.some(t=>t.tipo==='suspensao')));
     exigir(!bloqueio,'MODELO',bloqueio);
     if(entrada.modelo==='funcional') exigir(Object.values(valores).some(v=>v!==null),'PENDENCIA','Registre ao menos um teste funcional.');
@@ -46,7 +51,7 @@ function sessao(entrada){
   }
   const permitidos=new Set(testesDoModelo(entrada.modelo).map(t=>t.id));
   exigir(Object.entries(valores).every(([id,v])=>v===null||permitidos.has(id)),'MODELO','Há medidas de outro tipo de avaliação; limpe-as ou mantenha o modelo anterior.');
-  if(entrada.estado==='concluida'&&modeloEtario(entrada.modelo)){exigir(testesMusculares?.some(t=>t.tipo==='preensao')&&testesMusculares?.some(t=>t.tipo==='suspensao'),'PENDENCIA','Registre preensão palmar e força de membros inferiores.');exigir(testesDoModelo(entrada.modelo).every(t=>valores[t.id]!==null&&valores[t.id]!==undefined),'PENDENCIA','Preencha todos os testes funcionais da bateria selecionada.');}
+  if(entrada.estado==='concluida'&&modeloEtario(entrada.modelo)){exigir(testesMusculares?.some(t=>t.tipo==='preensao')&&testesMusculares?.some(t=>t.tipo==='suspensao'),'PENDENCIA','Adicione preensão palmar e força inferior; identifique os testes não realizados.');exigir(testesDoModelo(entrada.modelo).every(t=>valores[t.id]!==null&&valores[t.id]!==undefined),'PENDENCIA','Preencha todos os testes funcionais da bateria selecionada.');}
   let snapshot=null;
   if(entrada.equipamento!==null&&entrada.equipamento!==undefined){
     exigir(equipamentoId&&Number.isSafeInteger(entrada.equipamento.rev)&&entrada.equipamento.rev>=1,'EQUIPAMENTO','Edição de equipamento inválida.');
@@ -69,7 +74,7 @@ function sessao(entrada){
     classificacaoReferencia={versao:r.versao,data:r.data,idade:r.idade,categoria:r.categoria};
   }
   const revisao=entrada.revisaoDe===undefined?{}:{
-    revisaoDe:entrada.revisaoDe,motivoRevisao:texto(entrada.motivoRevisao??'',600,true)
+    revisaoDe:entrada.revisaoDe,motivoRevisao:texto(entrada.motivoRevisao??'',600,entrada.estado==='concluida'||entrada.estado==='anulada')
   };
   exigir(entrada.revisaoDe===undefined||idValido(entrada.revisaoDe),'IDENTIDADE','Sessão de origem inválida.');
   // Campos opcionais mantém compatibilidade com backups anteriores; só confirma o conjunto calculado.

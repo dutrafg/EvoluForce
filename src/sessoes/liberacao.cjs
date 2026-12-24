@@ -13,8 +13,8 @@ function avisoCientificoConclusao(modelo,incluiSuspensao){
 }
 /** Identifica a presença de força inferior no registro sem mudar seu estado administrativo.
  * Não confunde uma avaliação funcional ou de preensão com o teste experimental.
- * @param {{muscular?:{tipo:string}[]}|null|undefined} dados */
-function temForcaInferiorExperimental(dados){return Boolean(dados?.muscular?.some(t=>t.tipo==='suspensao'));}
+ * @param {{muscular?:{tipo:string,naoRealizado?:boolean}[]}|null|undefined} dados */
+function temForcaInferiorExperimental(dados){return Boolean(dados?.muscular?.some(t=>t.tipo==='suspensao'&&!t.naoRealizado));}
 
 /** Indica se a série longitudinal pertence à família de leituras não validadas.
  * @param {string|undefined} id */

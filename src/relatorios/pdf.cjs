@@ -34,11 +34,12 @@ function linhasRelatorio(pessoa,sessao,executivo,profissional='',superada=false)
   if(estimativa&&!conferir('cooper-12min-v1',s.resultados['cooper-12min-v1']))linhas.push('VO2máx estimado: '+estimativa.valor.toFixed(2).replace('.',',')+' '+estimativa.unidade,'Estimativa indireta, dependente do protocolo.');
   for(const t of s.muscular??[]){
     const r=resumo(t),fmt=(/** @type {number|null} */ v)=>v===null?'Não informado':v.toFixed(1).replace('.',',')+' kg (visor)';
-    linhas.push((t.tipo==='suspensao'?'Força inferior — ':'Preensão palmar — ')+t.lado,'Pico: '+fmt(r.pico)+' | Média: '+fmt(r.media)+' | n: '+r.n,'Equipamento: '+(t.equipamento?t.equipamento.nome+' / '+t.equipamento.modelo+' / '+t.equipamento.edicao:'Não informado'),(t.tipo==='suspensao'?'Ajuste do aparelho: ':'Ajuste: ')+(t.ajuste||'Não informado')+' | Posição: '+t.posicao);
-    if(t.tipo==='suspensao')linhas.push('Movimento: '+t.movimento+' | Grupo muscular: '+t.grupo);
+    linhas.push((t.tipo==='suspensao'?'Força inferior — ':'Preensão palmar — ')+t.lado,t.naoRealizado?'Estado do teste: Não realizado — sem resultado válido.':'Pico: '+fmt(r.pico)+' | Média: '+fmt(r.media)+' | n: '+r.n,'Equipamento: '+(t.equipamento?t.equipamento.nome+' / '+t.equipamento.modelo+' / '+t.equipamento.edicao:'Não informado'),(t.tipo==='suspensao'?'Ajuste do aparelho: ':'Ajuste: ')+(t.ajuste||'Não informado')+' | Posição: '+(t.posicao||'Não informado'));
+    if(t.tipo==='suspensao')linhas.push('Movimento: '+(t.movimento||'Não informado')+' | Grupo muscular: '+(t.grupo||'Não informado'));
     else linhas.push('Dominância: '+({'direita':'Direita','esquerda':'Esquerda','ambidestra':'Ambidestra','nao-informada':'Não informada'}[String(t.dominancia)]||'Não informada'));
     if(!executivo)for(const [i,a] of t.tentativas.entries())linhas.push('Tentativa '+(i+1)+': '+fmt(a.valor)+(a.interrompida?' (interrompida; excluída do cálculo)':'')+' | Descanso: '+(a.descanso===null?'Não informado':a.descanso+' s')+' | Desconforto: '+(a.desconforto||'Não informado'));
   }
+  if(s.muscular?.some(t=>t.naoRealizado))linhas.push('Avaliação muscular parcial: os testes não realizados não entram nos cálculos nem na evolução.');
   if(atipicos(s.resultados).length)linhas.push('Atenção: há medidas fora da faixa de conferência de digitação; não se trata de classificação clínica.');
   linhas.push('','Observações: '+(s.observacoes||'Não informado'),'Parecer: '+(s.parecer||'Não informado'));
   if(s.muscular?.length)linhas.push('Medidas de força apresentadas como resultados registrados, sem interpretação diagnóstica.');
@@ -114,7 +115,11 @@ function csvSessao(pessoa,registro,estado=registro.dados.estado){
   /** @param {string} teste @param {string} lado @param {number|null} tentativa @param {number|null} valor @param {string} unidade @param {string} eq @param {string} interrupcao */
   function linha(teste,lado,tentativa,valor,unidade,eq,interrupcao){linhas.push([pessoa.dados.nome,registro.id,s.data,s.modelo,teste,lado,tentativa,valor,unidade,estado,eq,interrupcao,s.observacoes]);}
   for(const t of TESTES){const v=s.resultados[t.id];if(typeof v==='number')linha(t.nome,'',null,v,t.unidade,s.equipamento?.nome||'Não informado','');}
-  for(const t of s.muscular??[]){for(const [i,a] of t.tentativas.entries())if(a.valor!==null)linha(t.tipo==='preensao'?'Preensão palmar':'Força inferior',t.lado,i+1,a.valor,'kg (visor)',t.equipamento?.nome||'Não informado',a.interrompida?'Sim':'Não');}
+  for(const t of s.muscular??[]){
+    const nome=t.tipo==='preensao'?'Preensão palmar':'Força inferior';
+    if(t.naoRealizado)linha(nome+' — Não realizado',t.lado,null,null,'kg (visor)',t.equipamento?.nome||'Não informado','');
+    for(const [i,a] of t.tentativas.entries())if(a.valor!==null)linha(nome+(t.naoRealizado?' — Não realizado':''),t.lado,i+1,a.valor,'kg (visor)',t.equipamento?.nome||'Não informado',a.interrompida?'Sim':'Não');
+  }
   if(linhas.length===1)linha('Observação','',null,null,'','','');
   // Ponto e vírgula e decimal com vírgula são adequados a planilhas PT-BR.
   return '\ufeff'+linhas.map(l=>l.map(v=>typeof v==='number'?String(v).replace('.',','):'"'+String(v??'').replace(/^(?=\s*[=+\-@]|[\t\r\n])/,"'").replaceAll('"','""')+'"').join(';')).join('\r\n');

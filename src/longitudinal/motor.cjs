@@ -3,7 +3,7 @@
 const {TESTES}=require('../funcional/protocolos.cjs');
 const {hojeCivil}=require('../nucleo/data-coleta.cjs');
 const {media}=require('../cientifico/motor.cjs');
-const {INDICADORES,resumo}=require('../muscular/preensao.cjs');
+const {INDICADORES,resumo,contextoComparavel}=require('../muscular/preensao.cjs');
 /** @typedef {{id:string,excluido:boolean,dados:ReturnType<typeof import('../sessoes/contrato.cjs').sessao>}} RegistroSessao */
  /** @typedef {{id:string,excluido:boolean,dados:{estado:string,data?:string,revisaoDe?:string|null}}} ResumoSessao */
  /** Identifica versões substituídas por revisão concluída ou posteriormente anulada.
@@ -22,7 +22,7 @@ function serie(sessoes,avaliadoId,protocolo,inicio='',fim='9999-12-31'){
   if(muscular)return sessoesAtivas(sessoes).filter(r=>r.dados.avaliadoId===avaliadoId&&r.dados.data>=inicio&&r.dados.data<=fim)
     .flatMap(r=>(r.dados.muscular??[]).filter(t=>t.tipo===muscular.tipo&&t.lado===muscular.lado).flatMap(t=>{
       const medidas=resumo(t),valor=muscular.metrica==='pico'?medidas.pico:medidas.media;
-      return valor===null?[]:[{id:t.id,sessaoId:r.id,data:r.dados.data,valor,origem:JSON.stringify([t.protocolo,t.unidade,t.lado,t.equipamentoId??t.id,t.equipamento?.edicao??null,t.equipamento?.rev??null,t.ajuste,t.posicao,t.dominancia,t.movimento??null,t.grupo??null])}];
+      return valor===null?[]:[{id:t.id,sessaoId:r.id,data:r.dados.data,valor,origem:JSON.stringify([t.protocolo,t.unidade,t.lado,contextoComparavel(t)?t.equipamentoId:t.id,t.equipamento?.edicao??null,t.equipamento?.rev??null,t.ajuste,t.posicao,t.dominancia,t.movimento??null,t.grupo??null])}];
     })).sort((a,b)=>a.data.localeCompare(b.data)||a.id.localeCompare(b.id));
   if(!TESTES.some(t=>t.id===protocolo))return [];
   return sessoesAtivas(sessoes).filter(r=>r.dados.avaliadoId===avaliadoId&&r.dados.estado==='concluida'&&r.dados.data>=inicio&&r.dados.data<=fim&&typeof r.dados.resultados[protocolo]==='number')
