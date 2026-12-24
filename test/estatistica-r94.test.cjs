@@ -1,0 +1,25 @@
+'use strict';
+const {test}=require('node:test'),a=require('node:assert/strict');
+const m=require('../src/estatistica/motor.cjs'),{novoId}=require('../src/nucleo/contratos.cjs'),{validarRegistros,simularRestauracao}=require('../src/armazenamento/repositorio.cjs'),{cadastro}=require('../src/avaliados/cadastro.cjs'),{dadosDoAvaliado}=require('../src/privacidade/exportacao.cjs'),{pdfTreino}=require('../src/estatistica/relatorio.cjs');
+const pessoa=()=>({id:novoId(),tipo:'avaliado',rev:1,excluido:false,dados:cadastro({nome:'Homônimo fictício',nascimento:'1990-01-01',categoria:'masculina'})});
+const linha=(id,data='2025-01-02',carga=50,mais={})=>({id:novoId(),tipo:'treino',rev:1,excluido:false,dados:m.treino({avaliadoId:id,data,exercicio:'Supino',grupo:'Peito',series:3,repeticoes:10,carga,...mais})});
+test('R94: volume e Epley com valores independentes, limites e zero',()=>{const p=pessoa(),t=linha(p.id).dados;a.equal(t.volume,1500);a.equal(m.epley(t),66.67);a.equal(m.epley(linha(p.id,'2025-01-02',50,{repeticoes:1}).dados),50);a.equal(m.epley(linha(p.id,'2025-01-02',0).dados),null);a.equal(m.epley(linha(p.id,'2025-01-02',50,{repeticoes:13}).dados),null);for(const v of ['',-1,1001,Infinity])a.throws(()=>linha(p.id,'2025-01-02',v));a.throws(()=>linha(p.id,'2025-02-30'));});
+test('R94: variante e acentos, recorde diário, porcentagem, catálogo fora de período',()=>{const p=pessoa(),r=[linha(p.id),linha(p.id,'2025-01-02',40),linha(p.id,'2025-01-09',60,{exercicio:'Súpino'}),linha(p.id,'2025-01-09',40,{variante:'Inclinado'})],ant=linha(p.id,'2024-12-01',999,{exercicio:'Agachamento',grupo:'Quadríceps'}),ex=m.analisar(r,[...r,ant]),x=ex.find(x=>x.nome==='Supino'&&!x.variante);a.equal(ex.length,3);a.equal(x.primeira,50);a.equal(x.ultima,60);a.equal(x.delta,10);a.equal(x.percentual,20);a.equal(x.progressoes,1);a.equal(x.volume,4500);a.equal(ex.find(x=>x.nome==='Agachamento').maiorCarga,null);a.equal(m.resumo(r,ex).dias,2);a.equal(m.resumo(r,ex).series,12);});
+test('R94: homônimos, privacidade, integridade de vínculo, deduplicação',()=>{const p=pessoa(),q=pessoa(),x=linha(p.id),y=linha(q.id);a.equal(m.recorte([x,y],p.id,'2025-01-01','2025-01-31').length,1);a.equal(validarRegistros([p,q,x,y]).size,4);a.throws(()=>validarRegistros([q,x]));a.throws(()=>validarRegistros([p,{...x,dados:{...x.dados,volume:4}}]));a.deepEqual(dadosDoAvaliado([p,q,x,y],p.id).map(r=>r.id),[p.id,x.id]);a.equal(simularRestauracao([p,q,x,y],[p,x]).novos.length,0);});
+test('R94: gráfico semanal, períodos e PDF real',()=>{const p=pessoa(),x=linha(p.id,'2025-01-02'),y=linha(p.id,'2025-01-09');const w=m.semanas([x,y],'2025-01-10');a.equal(w.length,8);a.equal(w.at(-2).volume,1500);a.equal(w.at(-1).volume,1500);a.throws(()=>m.periodo('2025-02-01','2025-01-01','2025-01-10'));const pdf=pdfTreino('Fictício','2025-01-01','2025-01-10',[x,y],[x,y],'Parecer teste',true,{nome:'Avaliador teste',cref:'',estabelecimento:'',contato:'',cor:'#17568c',logo:''});a.ok(new TextDecoder().decode(pdf).startsWith('%PDF-1.4'));a.ok(pdf.length>1000);});
+test('R94: backup cifrado, adulteração, senha errada, UUID, deduplicação e recibo de reversão',async()=>{
+  const {exportarTreinos,prepararTreinos}=require('../src/estatistica/backup.cjs');
+  const p=pessoa(),q=pessoa(),x=linha(p.id),y=linha(q.id),senha='senha-ficticia-123456';
+  const pacote=await exportarTreinos([x,y],p.id,senha);
+  a.ok(!pacote.includes('Supino')&&!pacote.includes(p.id));
+  const plano=await prepararTreinos(pacote,senha,p.id,[p,q,y]);a.equal(plano.novos.length,1);a.equal(plano.novos[0].id,x.id);
+  const duplicado=await prepararTreinos(pacote,senha,p.id,[p,q,x,y]);a.equal(duplicado.novos.length,0);
+  await a.rejects(prepararTreinos(pacote,'senha-incorreta-1234',p.id,[p,q]));
+  await a.rejects(prepararTreinos(pacote,senha,q.id,[p,q]));
+  const adulterado=JSON.parse(pacote);adulterado.envelope.cifra=adulterado.envelope.cifra.replace(/^./,c=>c==='A'?'B':'A');await a.rejects(prepararTreinos(JSON.stringify(adulterado),senha,p.id,[p,q]));
+  const recibo={id:novoId(),tipo:'treino-importacao',rev:1,excluido:false,dados:m.reciboImportacao({avaliadoId:p.id,data:'2025-01-02',itens:[{id:x.id,rev:1}]})};
+  a.equal(validarRegistros([p,q,x,y,recibo]).size,5);
+  a.deepEqual(m.planoReversao(recibo,[p,q,x,y,recibo]).map(r=>r.id),[x.id,recibo.id]);
+  a.throws(()=>m.planoReversao(recibo,[p,q,{...x,rev:2},y,recibo]));
+  a.throws(()=>validarRegistros([p,q,x,y,{...recibo,dados:{...recibo.dados,itens:[{id:y.id,rev:1}]}}]));
+});

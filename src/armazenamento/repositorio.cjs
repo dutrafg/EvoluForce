@@ -12,7 +12,8 @@ const {equipamento}=require('../equipamentos/contrato.cjs');
 
 const {validarProfissional}=require('../preferencias/profissional.cjs');
 const {compromisso,meta:validarMeta}=require('../planejamento/contrato.cjs');
-const TIPOS=['avaliado','sessao','equipamento','preferencias','compromisso','meta'];
+const {treino,reciboImportacao}=require('../estatistica/motor.cjs');
+const TIPOS=['avaliado','sessao','equipamento','preferencias','compromisso','meta','treino','treino-importacao'];
 /** Compara estruturas JSON por valor sem gerar cópias canônicas ou strings gigantes.
  * A ordem de campos de objetos é irrelevante; a ordem de arrays é preservada.
  * @param {any} a @param {any} b @returns {boolean} */
@@ -55,6 +56,8 @@ function validarRegistros(itens) {
       if(item.tipo==='sessao'){const s=sessao(item.dados);exigir(iguais(s,item.dados),'REGISTRO','Sessão não canônica.');for(const id of [...Object.values(s.testeIds),...(s.muscular??[]).flatMap(t=>[t.id,...t.tentativas.map(a=>a.id)])]){exigir(!identidades.has(id),'IDENTIDADE','Identidade de teste duplicada.');identidades.add(id);}}
       if(item.tipo==='equipamento'){exigir(iguais(equipamento(item.dados),item.dados),'REGISTRO','Equipamento não canônico.');historicoEquipamento(item);}else exigir(item.historico===undefined,'REGISTRO','Histórico em tipo incompatível.');
       if(item.tipo==='compromisso')exigir(iguais(compromisso(item.dados),item.dados),'REGISTRO','Compromisso não canônico.');
+      if(item.tipo==='treino')exigir(iguais(treino(item.dados),item.dados),'REGISTRO','Treino não canônico.');
+      if(item.tipo==='treino-importacao')exigir(iguais(reciboImportacao(item.dados),item.dados),'REGISTRO','Recibo não canônico.');
       if(item.tipo==='meta')exigir(iguais(validarMeta(item.dados),item.dados),'REGISTRO','Meta não canônica.');
       if(item.tipo==='preferencias'){preferencias++;validarProfissional(item.dados);exigir(preferencias===1,'CONFLITO','Há mais de uma configuração profissional.');}
     }
@@ -84,8 +87,10 @@ function validarRegistros(itens) {
     for(const t of item.dados.muscular??[])if(t.equipamentoId)conferirEquipamento(t.equipamentoId,t.equipamento);
   }
   // Planejamento tem seu próprio UUID e não modifica sessões concluídas.
-  for(const item of itens)if(!item.excluido&&['compromisso','meta'].includes(item.tipo)){
-    const p=mapa.get(item.dados.avaliadoId);exigir(p&&p.tipo==='avaliado'&&!p.excluido,'VINCULO','Planejamento com avaliado inexistente.');
+  for(const item of itens)if(!item.excluido&&['compromisso','meta','treino','treino-importacao'].includes(item.tipo)){
+    const p=mapa.get(item.dados.avaliadoId);exigir(p&&p.tipo==='avaliado'&&!p.excluido,'VINCULO','Registro com avaliado inexistente.');
+    if(item.tipo==='treino-importacao')for(const x of item.dados.itens){const t=mapa.get(x.id);exigir(t&&t.tipo==='treino'&&t.rev>=x.rev&&(t.excluido||t.dados.avaliadoId===p.id),'VINCULO','Recibo de importação incoerente.');}
+    if(item.tipo==='treino')exigir(!p.dados.nascimento||item.dados.data>=p.dados.nascimento,'DATA','Treino anterior ao nascimento.');
   }
   const filhos=new Map(),visitados=new Set();
   for(const item of itens){
@@ -243,12 +248,14 @@ class Repositorio {
         exigir(!usados.has(m.id),'IDENTIDADE','Mudança repetida.');usados.add(m.id);
         exigir((!anterior&&m.rev===0&&!m.excluido)||(anterior&&!anterior.excluido&&anterior.rev===m.rev&&anterior.tipo===m.tipo),'CONFLITO','Registro alterado ou identidade reservada.');
         // Novas gravações não podem criar avaliações futuras; anulação/descartes legados continuam possíveis.
+        if(m.tipo==='treino-importacao')exigir(anterior&&m.excluido,'RETENCAO','Recibo imutável.');
         if(m.tipo==='sessao'&&['rascunho','concluida'].includes(m.dados?.estado))validarDataColeta(m.dados.data);
         if(!anterior&&m.tipo==='sessao')exigir(m.dados.estado!=='descartada','RETENCAO','Descartar exige um rascunho registrado.');
         if(anterior?.tipo==='avaliado'&&m.excluido)exigir(anterior.dados.arquivado===true,'RETENCAO','Arquive o cadastro antes da exclusão.');
-        if(['compromisso','meta'].includes(m.tipo)&&!m.excluido){
+        if(['compromisso','meta','treino'].includes(m.tipo)&&!m.excluido){
           if(anterior)exigir(m.dados.avaliadoId===anterior.dados.avaliadoId,'IDENTIDADE','O avaliado do planejamento não pode ser trocado.');
           const p=candidato.get(m.dados.avaliadoId);exigir(p&&p.tipo==='avaliado'&&!p.excluido&&(anterior||!p.dados.arquivado),'VINCULO','Selecione um avaliado ativo.');
+          if(m.tipo==='treino'){validarDataColeta(m.dados.data);exigir(!p.dados.nascimento||m.dados.data>=p.dados.nascimento,'DATA','Treino anterior ao nascimento.');}
         }
         if(anterior?.tipo==='sessao'){
           exigir(!m.excluido,'RETENCAO','Sessões devem ser anuladas, não excluídas.');
@@ -296,6 +303,15 @@ class Repositorio {
     const registro={dia,envelope:await cofre.cifrar(this.chaveAtiva(),{registros:this.exportar()},'snapshot:'+dia)};
     await this.io.gravarSnapshot(this.db,registro);this.avisoBackup=null;
   }
+  /** Cópia cifrada apenas dos registros de treinamento e respectivos vínculos. */
+  async snapshotTreino(){
+    const chave=this.chaveAtiva();exigir(!this.ocupado,'OCUPADO','Aguarde a gravação anterior.');
+    exigir(this.io.gravarSnapshotTreino,'BACKUP','Cópias de treinamento indisponíveis.');
+    const dia='treino-'+new Date().toISOString()+'-'+novoId(),todos=this.exportar(),ids=new Set(todos.filter(x=>x.tipo==='treino'&&!x.excluido).map(x=>x.dados.avaliadoId)),registros=todos.filter(x=>x.tipo==='treino'&&!x.excluido||x.tipo==='avaliado'&&ids.has(x.id));
+    validarRegistros(registros);
+    await this.io.gravarSnapshotTreino(this.db,{dia,envelope:await cofre.cifrar(chave,{registros},'snapshot:'+dia)});
+    return dia;
+  }
   /** @returns {Promise<string[]>} */
   async diasSnapshot(){this.chaveAtiva();return (this.io.chavesSnapshots?await this.io.chavesSnapshots(this.db):(await this.io.snapshots(this.db)).map(x=>x.dia)).sort().reverse();}
   /** Autentica e valida snapshot antes de permitir exportação externa.
@@ -334,6 +350,8 @@ class Repositorio {
       const anteriores=this.exportar(), plano=simularRestauracao(anteriores,itens);
       exigir(plano.conflitos.length===0,'CONFLITO','Há registros divergentes. Nenhum dado foi alterado.');
       if(!plano.novos.length)return {novos:0,iguais:plano.iguais};
+      const novosIds=new Set(plano.novos.map(x=>x.id));
+      for(const x of plano.novos)if(x.tipo==='treino-importacao'&&!x.excluido)exigir(x.dados.itens.every((/** @type {any} */ t)=>novosIds.has(t.id)),'CONFLITO','Recibo não pode atribuir registros preexistentes a uma importação.');
       const mapa=validarRegistros([...anteriores,...plano.novos]),segmentos=[];
       for(let i=0;i<plano.novos.length;i+=64){
         exigir(!cancelar(),'CANCELADO','Restauração cancelada antes do commit.');

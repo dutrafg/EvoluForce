@@ -101,4 +101,14 @@ async function gravarSnapshot(db,snapshot){
     await fim;
   }catch(e){try{tx.abort();}catch{} await fim.catch(()=>{});throw erroPersistencia(e);}
 }
-module.exports={BANCO,ESQUEMA,abrirBanco,ler,lerMeta,chavesSnapshots,lerSnapshot,gravar,snapshots,gravarSnapshot,erroPersistencia};
+/** Copia privada da Estatística: guarda cinco snapshots cifrados separados dos globais.
+ * @param {IDBDatabase} db @param {{dia:string,envelope:unknown}} snapshot */
+async function gravarSnapshotTreino(db,snapshot){
+  await verificarCapacidade([],null,snapshot);
+  const tx=db.transaction('snapshots','readwrite'),fim=confirmado(tx),store=tx.objectStore('snapshots');
+  try{const atuais=await pedido(store.getAllKeys());if(!atuais.includes(snapshot.dia))store.add(snapshot);
+    const chaves=[...new Set([...atuais.filter(k=>typeof k==='string'&&k.startsWith('treino-')),snapshot.dia])].sort();
+    for(const k of chaves.slice(0,-5))store.delete(k);await fim;
+  }catch(e){try{tx.abort();}catch{}await fim.catch(()=>{});throw erroPersistencia(e);}
+}
+module.exports={BANCO,ESQUEMA,abrirBanco,ler,lerMeta,chavesSnapshots,lerSnapshot,gravar,snapshots,gravarSnapshot,gravarSnapshotTreino,erroPersistencia};

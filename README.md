@@ -129,3 +129,6 @@ Base oficial: main `6ad9db4d50b86b9c6ff541f38ccdf091710d78ad`.
   constitui validação científica. A edição de avaliação concluída exige motivo.
 - A homologação física em Android/Windows e dos instrumentos, bem como
   validações independentes e legais, continuam fora dos testes automatizados.
+
+### R94 (candidata)
+Estatística de treinamento integrada, separada de avaliação muscular. Consulte docs/EVOLUFORCE-R94-ESTATISTICA.md. Não publicada na main.

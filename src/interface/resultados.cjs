@@ -74,7 +74,7 @@ function exemploResultados(){
 /** Exibe evolução, estatística e cobertura do mesmo indicador e recorte. */
 function resultados(){
   const pessoas=estadoApp.repositorio.listar('avaliado').sort((a,b)=>a.dados.nome.localeCompare(b.dados.nome,'pt-BR')||a.id.localeCompare(b.id));
-  if(!pessoas.length)return exemploResultados();
+  if(!pessoas.length)return el('div',{class:'pilha'},botao('Estatística de treinamento',()=>ir('treino-estatistica')),exemploResultados());
   const indicadores=[...TESTES,...INDICADORES];
   const inicio=campo('inicio','Início','','date'),fim=campo('fim','Fim','','date');
   const sufixo=require('../nucleo/usabilidade.cjs').sufixoHomonimos(pessoas);
@@ -140,6 +140,6 @@ function resultados(){
       pontos.length?el('div',{class:'linha'},botao('PDF do período',async()=>{try{const doc=planoPeriodo(p.dados.nome,a,b,[{...t,pontos,...c}],false,profissional(),{id:p.id,nascimento:p.dados.nascimento});await baixar(exportarPeriodo(doc,profissionalPdf()),'application/pdf','evolucao-periodo.pdf');}catch(e){avisar(mensagem(e),true);}},'primario')):null));
   }
   filtros.addEventListener('change',atualizarSerie);atualizarSerie();
-  return el('div',{class:'resultados-layout'},card('Filtros',filtros,atalhos,botao('Exportar relatórios',()=>ir('relatorios')),el('details',{},el('summary',{},'Indicadores favoritos'),favorito,atalhosFavoritos)),el('div',{class:'pilha'},el('div',{class:'filtro-ajustes abas-resultados',role:'group','aria-label':'Visualização dos resultados'},...botoes),saida));
+  return el('div',{class:'resultados-layout'},card('Filtros',botao('Estatística de treinamento',()=>ir('treino-estatistica')),filtros,atalhos,botao('Exportar relatórios',()=>ir('relatorios')),el('details',{},el('summary',{},'Indicadores favoritos'),favorito,atalhosFavoritos)),el('div',{class:'pilha'},el('div',{class:'filtro-ajustes abas-resultados',role:'group','aria-label':'Visualização dos resultados'},...botoes),saida));
 }
 module.exports={grafico,resultados,exemploResultados};

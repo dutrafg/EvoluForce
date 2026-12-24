@@ -153,7 +153,17 @@ async function gravarSnapshot(db,snapshot){
     await fim;
   }catch(e){try{tx.abort();}catch{} await fim.catch(()=>{});throw erroPersistencia(e);}
 }
-module.exports={BANCO,ESQUEMA,abrirBanco,ler,lerMeta,chavesSnapshots,lerSnapshot,gravar,snapshots,gravarSnapshot,erroPersistencia};
+/** Copia privada da Estatística: guarda cinco snapshots cifrados separados dos globais.
+ * @param {IDBDatabase} db @param {{dia:string,envelope:unknown}} snapshot */
+async function gravarSnapshotTreino(db,snapshot){
+  await verificarCapacidade([],null,snapshot);
+  const tx=db.transaction('snapshots','readwrite'),fim=confirmado(tx),store=tx.objectStore('snapshots');
+  try{const atuais=await pedido(store.getAllKeys());if(!atuais.includes(snapshot.dia))store.add(snapshot);
+    const chaves=[...new Set([...atuais.filter(k=>typeof k==='string'&&k.startsWith('treino-')),snapshot.dia])].sort();
+    for(const k of chaves.slice(0,-5))store.delete(k);await fim;
+  }catch(e){try{tx.abort();}catch{}await fim.catch(()=>{});throw erroPersistencia(e);}
+}
+module.exports={BANCO,ESQUEMA,abrirBanco,ler,lerMeta,chavesSnapshots,lerSnapshot,gravar,snapshots,gravarSnapshot,gravarSnapshotTreino,erroPersistencia};
 
 },
 "armazenamento/repositorio.cjs":function(module,exports,require){
@@ -171,7 +181,8 @@ const {equipamento}=require("equipamentos/contrato.cjs");
 
 const {validarProfissional}=require("preferencias/profissional.cjs");
 const {compromisso,meta:validarMeta}=require("planejamento/contrato.cjs");
-const TIPOS=['avaliado','sessao','equipamento','preferencias','compromisso','meta'];
+const {treino,reciboImportacao}=require("estatistica/motor.cjs");
+const TIPOS=['avaliado','sessao','equipamento','preferencias','compromisso','meta','treino','treino-importacao'];
 /** Compara estruturas JSON por valor sem gerar cópias canônicas ou strings gigantes.
  * A ordem de campos de objetos é irrelevante; a ordem de arrays é preservada.
  * @param {any} a @param {any} b @returns {boolean} */
@@ -214,6 +225,8 @@ function validarRegistros(itens) {
       if(item.tipo==='sessao'){const s=sessao(item.dados);exigir(iguais(s,item.dados),'REGISTRO','Sessão não canônica.');for(const id of [...Object.values(s.testeIds),...(s.muscular??[]).flatMap(t=>[t.id,...t.tentativas.map(a=>a.id)])]){exigir(!identidades.has(id),'IDENTIDADE','Identidade de teste duplicada.');identidades.add(id);}}
       if(item.tipo==='equipamento'){exigir(iguais(equipamento(item.dados),item.dados),'REGISTRO','Equipamento não canônico.');historicoEquipamento(item);}else exigir(item.historico===undefined,'REGISTRO','Histórico em tipo incompatível.');
       if(item.tipo==='compromisso')exigir(iguais(compromisso(item.dados),item.dados),'REGISTRO','Compromisso não canônico.');
+      if(item.tipo==='treino')exigir(iguais(treino(item.dados),item.dados),'REGISTRO','Treino não canônico.');
+      if(item.tipo==='treino-importacao')exigir(iguais(reciboImportacao(item.dados),item.dados),'REGISTRO','Recibo não canônico.');
       if(item.tipo==='meta')exigir(iguais(validarMeta(item.dados),item.dados),'REGISTRO','Meta não canônica.');
       if(item.tipo==='preferencias'){preferencias++;validarProfissional(item.dados);exigir(preferencias===1,'CONFLITO','Há mais de uma configuração profissional.');}
     }
@@ -243,8 +256,10 @@ function validarRegistros(itens) {
     for(const t of item.dados.muscular??[])if(t.equipamentoId)conferirEquipamento(t.equipamentoId,t.equipamento);
   }
   // Planejamento tem seu próprio UUID e não modifica sessões concluídas.
-  for(const item of itens)if(!item.excluido&&['compromisso','meta'].includes(item.tipo)){
-    const p=mapa.get(item.dados.avaliadoId);exigir(p&&p.tipo==='avaliado'&&!p.excluido,'VINCULO','Planejamento com avaliado inexistente.');
+  for(const item of itens)if(!item.excluido&&['compromisso','meta','treino','treino-importacao'].includes(item.tipo)){
+    const p=mapa.get(item.dados.avaliadoId);exigir(p&&p.tipo==='avaliado'&&!p.excluido,'VINCULO','Registro com avaliado inexistente.');
+    if(item.tipo==='treino-importacao')for(const x of item.dados.itens){const t=mapa.get(x.id);exigir(t&&t.tipo==='treino'&&t.rev>=x.rev&&(t.excluido||t.dados.avaliadoId===p.id),'VINCULO','Recibo de importação incoerente.');}
+    if(item.tipo==='treino')exigir(!p.dados.nascimento||item.dados.data>=p.dados.nascimento,'DATA','Treino anterior ao nascimento.');
   }
   const filhos=new Map(),visitados=new Set();
   for(const item of itens){
@@ -402,12 +417,14 @@ class Repositorio {
         exigir(!usados.has(m.id),'IDENTIDADE','Mudança repetida.');usados.add(m.id);
         exigir((!anterior&&m.rev===0&&!m.excluido)||(anterior&&!anterior.excluido&&anterior.rev===m.rev&&anterior.tipo===m.tipo),'CONFLITO','Registro alterado ou identidade reservada.');
         // Novas gravações não podem criar avaliações futuras; anulação/descartes legados continuam possíveis.
+        if(m.tipo==='treino-importacao')exigir(anterior&&m.excluido,'RETENCAO','Recibo imutável.');
         if(m.tipo==='sessao'&&['rascunho','concluida'].includes(m.dados?.estado))validarDataColeta(m.dados.data);
         if(!anterior&&m.tipo==='sessao')exigir(m.dados.estado!=='descartada','RETENCAO','Descartar exige um rascunho registrado.');
         if(anterior?.tipo==='avaliado'&&m.excluido)exigir(anterior.dados.arquivado===true,'RETENCAO','Arquive o cadastro antes da exclusão.');
-        if(['compromisso','meta'].includes(m.tipo)&&!m.excluido){
+        if(['compromisso','meta','treino'].includes(m.tipo)&&!m.excluido){
           if(anterior)exigir(m.dados.avaliadoId===anterior.dados.avaliadoId,'IDENTIDADE','O avaliado do planejamento não pode ser trocado.');
           const p=candidato.get(m.dados.avaliadoId);exigir(p&&p.tipo==='avaliado'&&!p.excluido&&(anterior||!p.dados.arquivado),'VINCULO','Selecione um avaliado ativo.');
+          if(m.tipo==='treino'){validarDataColeta(m.dados.data);exigir(!p.dados.nascimento||m.dados.data>=p.dados.nascimento,'DATA','Treino anterior ao nascimento.');}
         }
         if(anterior?.tipo==='sessao'){
           exigir(!m.excluido,'RETENCAO','Sessões devem ser anuladas, não excluídas.');
@@ -455,6 +472,15 @@ class Repositorio {
     const registro={dia,envelope:await cofre.cifrar(this.chaveAtiva(),{registros:this.exportar()},'snapshot:'+dia)};
     await this.io.gravarSnapshot(this.db,registro);this.avisoBackup=null;
   }
+  /** Cópia cifrada apenas dos registros de treinamento e respectivos vínculos. */
+  async snapshotTreino(){
+    const chave=this.chaveAtiva();exigir(!this.ocupado,'OCUPADO','Aguarde a gravação anterior.');
+    exigir(this.io.gravarSnapshotTreino,'BACKUP','Cópias de treinamento indisponíveis.');
+    const dia='treino-'+new Date().toISOString()+'-'+novoId(),todos=this.exportar(),ids=new Set(todos.filter(x=>x.tipo==='treino'&&!x.excluido).map(x=>x.dados.avaliadoId)),registros=todos.filter(x=>x.tipo==='treino'&&!x.excluido||x.tipo==='avaliado'&&ids.has(x.id));
+    validarRegistros(registros);
+    await this.io.gravarSnapshotTreino(this.db,{dia,envelope:await cofre.cifrar(chave,{registros},'snapshot:'+dia)});
+    return dia;
+  }
   /** @returns {Promise<string[]>} */
   async diasSnapshot(){this.chaveAtiva();return (this.io.chavesSnapshots?await this.io.chavesSnapshots(this.db):(await this.io.snapshots(this.db)).map(x=>x.dia)).sort().reverse();}
   /** Autentica e valida snapshot antes de permitir exportação externa.
@@ -493,6 +519,8 @@ class Repositorio {
       const anteriores=this.exportar(), plano=simularRestauracao(anteriores,itens);
       exigir(plano.conflitos.length===0,'CONFLITO','Há registros divergentes. Nenhum dado foi alterado.');
       if(!plano.novos.length)return {novos:0,iguais:plano.iguais};
+      const novosIds=new Set(plano.novos.map(x=>x.id));
+      for(const x of plano.novos)if(x.tipo==='treino-importacao'&&!x.excluido)exigir(x.dados.itens.every((/** @type {any} */ t)=>novosIds.has(t.id)),'CONFLITO','Recibo não pode atribuir registros preexistentes a uma importação.');
       const mapa=validarRegistros([...anteriores,...plano.novos]),segmentos=[];
       for(let i=0;i<plano.novos.length;i+=64){
         exigir(!cancelar(),'CANCELADO','Restauração cancelada antes do commit.');
@@ -855,6 +883,7 @@ const r45=require("diagnostico/regressoes-r45.cjs");
 const r60=require("diagnostico/regressoes-r60.cjs");
 const r75=require("diagnostico/regressoes-r75.cjs");
 const r91=require("diagnostico/regressoes-r91.cjs");
+const r94=require("diagnostico/regressoes-r94.cjs");
 const {sandbox,SENHA}=require("diagnostico/sandbox.cjs");
 const {VERSAO,REVISAO}=require("nucleo/versao.cjs");
  /** Cria medidas inteiramente fictícias para o diagnóstico, nunca a partir de um avaliado.
@@ -946,7 +975,7 @@ async function executar(modo,cancelar=()=>false,progresso=()=>{}){
     ['Entrada direta: chave local e reabertura',()=>sandbox(async(a,abrir)=>{const [p]=sinteticos(1);await a.restaurar([p]);const b=await abrir();return b.obter(p.id)?.id===p.id&&!b.chaveAtiva().extractable;},true),'Armazenamento','NATIVO','D-R21-01'],
     ['Migração autenticada de entrada legada',()=>sandbox(async(a)=>{const [p]=sinteticos(1);await a.restaurar([p]);a.bloquear();if(await a.abrirLocal()!=='senha-legada')return false;let recusada=false;try{await a.abrirLocal('senha-incorreta-sintetica');}catch{recusada=true;}if(!recusada)return false;await a.abrirLocal(SENHA);a.bloquear();await a.abrirLocal();return a.obter(p.id)?.id===p.id&&(await a.verificarIntegridade()).estado==='PASS';}),'Armazenamento','NATIVO','D-R21-02']);
   for(const [id,nome,modulo,verificar,natureza] of [...consolidacao.rapidos,...(modo==='rapido'?[]:consolidacao.completos)])testes.push([nome,verificar,modulo,natureza||'SINTETICO',id]);
-  for(const [id,nome,modulo,verificar,natureza] of [...r45.rapidos,...(modo==='rapido'?[]:r45.completos),...r60.rapidos,...(modo==='rapido'?[]:r60.completos),...r75.rapidos,...(modo==='rapido'?[]:r75.completos),...r91.rapidos])testes.push([nome,verificar,modulo,natureza||'SINTETICO',id]);
+  for(const [id,nome,modulo,verificar,natureza] of [...r45.rapidos,...(modo==='rapido'?[]:r45.completos),...r60.rapidos,...(modo==='rapido'?[]:r60.completos),...r75.rapidos,...(modo==='rapido'?[]:r75.completos),...r91.rapidos,...r94.rapidos])testes.push([nome,verificar,modulo,natureza||'SINTETICO',id]);
   /** @type {ResultadoDiagnostico[]} */ const resultados=[];
   for(const [nome,verificar,modulo,natureza,id] of testes){
     /** @type {ResultadoDiagnostico} */ const r={id:id||'D'+String(resultados.length+1).padStart(3,'0'),nome,modulo:modulo||moduloBase(nome),objetivo:'Verificar '+nome.toLowerCase()+'.',natureza:natureza||'SINTETICO',estado:'NAO_EXECUTADO',ms:0};
@@ -1352,6 +1381,27 @@ const rapidos=Object.freeze([
 module.exports={rapidos};
 
 },
+"diagnostico/regressoes-r94.cjs":function(module,exports,require){
+// @ts-check
+'use strict';
+const m=require("estatistica/motor.cjs");
+const {novoId}=require("nucleo/contratos.cjs");
+const {validarRegistros}=require("armazenamento/repositorio.cjs");
+const {dadosDoAvaliado}=require("privacidade/exportacao.cjs");
+const {sinteticos}=require("diagnostico/dados.cjs");
+const {pdfTreino}=require("estatistica/relatorio.cjs");
+/** @param {string} id @param {number} [carga] @param {string} [data] */
+function row(id,carga=50,data='2025-01-01'){return {id:novoId(),tipo:'treino',rev:1,excluido:false,dados:m.treino({avaliadoId:id,data,exercicio:'Supino sintético',variante:'',grupo:'Peito',series:3,repeticoes:10,carga})};}
+/** @type {ReadonlyArray<[string,string,string,()=>boolean,string?]>} */
+const rapidos=Object.freeze([
+ ['D-R94-01','Carga externa: volume e 1RM Epley','Estatística de treinamento',()=>{const t=row(novoId()).dados;return t.volume===1500&&m.epley(t)===66.67&&m.epley(row(novoId(),0).dados)===null;}],
+ ['D-R94-02','Recorde diário, variação e frequência','Estatística de treinamento',()=>{const id=novoId(),rows=[row(id,50),row(id,40),row(id,60,'2025-01-08')],x=m.analisar(rows)[0],r=m.resumo(rows);return x.primeira===50&&x.ultima===60&&x.percentual===20&&x.progressoes===1&&r.dias===2&&r.volume===4500;}],
+ ['D-R94-03','UUID: isolamento, backup individual e rejeição de vínculo ausente','Estatística de treinamento',()=>{const [p,q]=sinteticos(2),a=row(p.id),b=row(q.id),reg=[p,q,a,b];if(validarRegistros(reg).size!==4||m.recorte([a,b],p.id,'2025-01-01','2025-01-31').length!==1||dadosDoAvaliado(reg,p.id).some(r=>r.id===q.id||r.id===b.id))return false;const recibo={id:novoId(),tipo:'treino-importacao',rev:1,excluido:false,dados:m.reciboImportacao({avaliadoId:p.id,data:'2025-01-01',itens:[{id:a.id,rev:1}]})};if(m.planoReversao(recibo,[...reg,recibo]).map(x=>x.id).join()!==[a.id,recibo.id].join())return false;try{validarRegistros([p,b]);return false;}catch{return true;}}],
+ ['D-R94-04','PDF de treinamento: conteúdo e assinatura estruturada','Relatórios',()=>{const r=row(novoId()),pdf=pdfTreino('Fictício','2025-01-01','2025-01-01',[r],[r],'Parecer sintético',true,{nome:'Profissional fictício',cref:'',estabelecimento:'',contato:'',cor:'#17568c',logo:''});return pdf.length>1000&&new TextDecoder().decode(pdf).startsWith('%PDF-1.4');}]
+]);
+module.exports={rapidos};
+
+},
 "diagnostico/sandbox.cjs":function(module,exports,require){
 // @ts-check
 'use strict';
@@ -1392,6 +1442,152 @@ function equipamento(dados){
  * @param {{calibracao?:string,validadeCalibracao?:string}} dados @param {string} hoje */
 function estadoCalibracao(dados,hoje){dataCivil(hoje);if(dados.calibracao&&dados.calibracao>hoje)return 'Data futura — conferir';if(!dados.validadeCalibracao)return 'Validade não informada';return dados.validadeCalibracao<hoje?'Validade informada vencida':'Validade informada até '+dados.validadeCalibracao;}
 module.exports={equipamento,estadoCalibracao};
+
+},
+"estatistica/backup.cjs":function(module,exports,require){
+// @ts-check
+'use strict';
+const {exigir,idValido,objetoDados,copiar}=require("nucleo/contratos.cjs");
+const {novoSal,derivar,cifrar,abrir}=require("seguranca/cofre.cjs");
+const {validarRegistros,simularRestauracao}=require("armazenamento/repositorio.cjs");
+const FORMATO='evoluforce-estatistica-treino',VERSAO=1,LIMITE=25000000;
+/** Backup portátil e cifrado de registros de treino de um UUID, sem cadastro ou dados de outra pessoa.
+ * @param {import('./motor.cjs').RegistroTreino[]} registros @param {string} id @param {string} senha */
+async function exportarTreinos(registros,id,senha){
+  exigir(idValido(id),'VINCULO','Selecione um avaliado válido.');
+  const dados=registros.filter(r=>r.tipo==='treino'&&r.dados.avaliadoId===id).map(copiar);
+  const sal=novoSal(),chave=await derivar(senha,sal),envelope=await cifrar(chave,{avaliadoId:id,registros:dados},FORMATO+':'+VERSAO);
+  const pacote=JSON.stringify({formato:FORMATO,versao:VERSAO,sal,envelope});exigir(pacote.length<=LIMITE,'LIMITE','Backup de treino excede 25 MB.');return pacote;
+}
+/** Autentica e prepara somente registros do avaliado escolhido; nenhuma escrita.
+ * @param {string} conteudo @param {string} senha @param {string} id @param {unknown[]} atuais */
+async function prepararTreinos(conteudo,senha,id,atuais){
+  exigir(typeof conteudo==='string'&&conteudo.length<=LIMITE,'LIMITE','Backup de treino excede 25 MB.');
+  let pacote;try{pacote=JSON.parse(conteudo);}catch{throw Error('Arquivo de treinamento inválido.');}
+  exigir(objetoDados(pacote)&&pacote.formato===FORMATO&&pacote.versao===VERSAO&&typeof pacote.sal==='string'&&objetoDados(pacote.envelope)&&Object.keys(pacote).length===4,'FORMATO','Backup de treinamento incompatível.');
+  const payload=await abrir(await derivar(senha,pacote.sal),/** @type {{v:number,iv:string,cifra:string}} */(pacote.envelope),FORMATO+':'+VERSAO);
+  exigir(payload&&payload.avaliadoId===id&&Array.isArray(payload.registros)&&payload.registros.length<=50000,'VINCULO','Arquivo pertence a outro avaliado ou está inválido.');
+  const base=validarRegistros(atuais),p=base.get(id);exigir(p&&p.tipo==='avaliado'&&!p.excluido,'VINCULO','Avaliado não encontrado.');
+  exigir(payload.registros.every((/** @type {any} */ r)=>r&&r.tipo==='treino'&&!r.excluido&&r.dados?.avaliadoId===id),'VINCULO','Arquivo contém registros fora do avaliado selecionado.');
+  const plano=simularRestauracao(atuais,[p,...payload.registros]);return plano;
+}
+module.exports={exportarTreinos,prepararTreinos};
+
+},
+"estatistica/motor.cjs":function(module,exports,require){
+// @ts-check
+'use strict';
+const {exigir,objetoDados,idValido,dataCivil,decimal,texto}=require("nucleo/contratos.cjs");
+const {hojeCivil}=require("nucleo/data-coleta.cjs");
+const {somarDias}=require("planejamento/contrato.cjs");
+/** Grupos e limites equivalentes ao motor P2 do EvoluFísico2, main fde999a. */
+const GRUPOS=Object.freeze(['Peito','Costas','Ombros','Bíceps','Tríceps','Quadríceps','Posteriores','Glúteos','Panturrilhas','Abdômen','Outros']);
+/** @param {number} n */
+const arredondar=n=>Math.round(n*100)/100;
+/** @param {string} s */
+const chaveTexto=s=>s.trim().replace(/\s+/g,' ').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR');
+/** Registra carga externa, nunca medidas de avaliação. Dados canônicos e vínculo UUID.
+ * @param {unknown} entrada */
+function treino(entrada){
+  exigir(objetoDados(entrada)&&idValido(entrada.avaliadoId),'VINCULO','Selecione um avaliado válido.');
+  const exercicio=texto(entrada.exercicio,100,true).replace(/\s+/g,' '),variante=texto(entrada.variante??'',80).replace(/\s+/g,' ');
+  exigir(exercicio.length>=2,'TREINO','Informe o exercício (2 a 100 caracteres).');
+  const grupo=entrada.grupo;exigir(typeof grupo==='string'&&GRUPOS.includes(grupo),'TREINO','Selecione o grupo muscular.');
+  const data=dataCivil(entrada.data),series=decimal(entrada.series),repeticoes=decimal(entrada.repeticoes),carga=decimal(entrada.carga);
+  exigir(series!==null&&Number.isInteger(series)&&series>=1&&series<=30,'TREINO','Séries devem estar entre 1 e 30.');
+  exigir(repeticoes!==null&&Number.isInteger(repeticoes)&&repeticoes>=1&&repeticoes<=100,'TREINO','Repetições devem estar entre 1 e 100.');
+  exigir(carga!==null&&carga>=0&&carga<=1000,'TREINO','Informe uma carga entre 0 e 1000 kg; zero é permitido.');
+  const resultado={avaliadoId:entrada.avaliadoId,data,exercicio,variante,grupo,series,repeticoes,carga};
+  return {...resultado,volume:volume(resultado)};
+}
+/** @typedef {ReturnType<typeof treino>} Treino */
+/** @typedef {{id:string,rev:number,tipo:string,dados:Treino}} RegistroTreino */
+/** Volume externo; zero preservado. @param {{series:number,repeticoes:number,carga:number}} t */
+function volume(t){return arredondar(t.series*t.repeticoes*t.carga);}
+/** Epley conforme origem: não extrapolar >12 reps ou carga zero. @param {Treino} t */
+function epley(t){return t.carga>0&&t.repeticoes<=12?(t.repeticoes===1?t.carga:arredondar(t.carga*(1+t.repeticoes/30))):null;}
+/** Identidade por exercício, grupo e variante, sem acentos. @param {Treino} t */
+function chaveExercicio(t){return JSON.stringify([chaveTexto(t.exercicio),t.grupo,chaveTexto(t.variante)]);}
+/** Intervalo restrito à data civil local, sem dados futuros. @param {string} inicio @param {string} fim @param {string} [referencia] */
+function periodo(inicio,fim,referencia=hojeCivil()){const a=dataCivil(inicio),b=dataCivil(fim);exigir(a<=b&&b<=referencia,'DATA','Informe um período válido, sem datas futuras.');return {inicio:a,fim:b};}
+/** Nunca agrega dados de pessoas diferentes. @param {RegistroTreino[]} registros @param {string} id @param {string} inicio @param {string} fim @param {string} grupo */
+function recorte(registros,id,inicio,fim,grupo='todos'){return registros.filter(r=>r.dados.avaliadoId===id&&r.dados.data>=inicio&&r.dados.data<=fim&&(grupo==='todos'||r.dados.grupo===grupo)).sort((a,b)=>a.dados.data.localeCompare(b.dados.data)||a.id.localeCompare(b.id));}
+/** @typedef {{chave:string,nome:string,grupo:string,variante:string,registros:number,series:number,volume:number,maiorCarga:number|null,dataRecorde:string|null,maiorVolume:number|null,maior1RM:number|null,pontos:{data:string,carga:number,volume:number}[],primeira:number|null,ultima:number|null,delta:number|null,percentual:number|null,progressoes:number}} Exercicio */
+/** Consolida catálogo histórico e análise do período; histórico fora do recorte não entra em indicadores.
+ * @param {RegistroTreino[]} registros @param {RegistroTreino[]} catalogo */
+function analisar(registros,catalogo=registros){
+  /** @type {Map<string,Exercicio>} */const mapa=new Map();
+  /** @type {Map<string,Map<string,{data:string,carga:number,volume:number}>>} */const diarios=new Map();
+  for(const r of [...catalogo,...registros]){const t=r.dados,k=chaveExercicio(t);if(!mapa.has(k)){mapa.set(k,{chave:k,nome:t.exercicio,grupo:t.grupo,variante:t.variante,registros:0,series:0,volume:0,maiorCarga:null,dataRecorde:null,maiorVolume:null,maior1RM:null,pontos:[],primeira:null,ultima:null,delta:null,percentual:null,progressoes:0});diarios.set(k,new Map());}}
+  for(const r of registros){const t=r.dados,k=chaveExercicio(t),x=mapa.get(k),d=diarios.get(k);if(!x||!d)continue;
+    x.registros++;x.series+=t.series;x.volume=arredondar(x.volume+volume(t));
+    if(x.maiorCarga===null||t.carga>x.maiorCarga||t.carga===x.maiorCarga&&t.data<(x.dataRecorde||'')){x.maiorCarga=t.carga;x.dataRecorde=t.data;}
+    x.maiorVolume=Math.max(x.maiorVolume??0,volume(t));const rm=epley(t);if(rm!==null)x.maior1RM=Math.max(x.maior1RM??0,rm);
+    const anterior=d.get(t.data);if(!anterior||t.carga>anterior.carga||t.carga===anterior.carga&&volume(t)>anterior.volume)d.set(t.data,{data:t.data,carga:t.carga,volume:volume(t)});
+  }
+  for(const [k,x] of mapa){x.pontos=[...(diarios.get(k)?.values()||[])].sort((a,b)=>a.data.localeCompare(b.data));if(!x.pontos.length)continue;
+    x.primeira=x.pontos[0].carga;x.ultima=x.pontos.at(-1)?.carga??null;
+    if(x.pontos.length>=2&&x.ultima!==null){x.delta=arredondar(x.ultima-x.primeira);x.percentual=x.primeira>0?arredondar(x.delta/x.primeira*100):null;}
+    let pico=-1;x.pontos.forEach((p,i)=>{if(p.carga>pico){if(i)x.progressoes++;pico=p.carga;}});
+  }
+  return [...mapa.values()].sort((a,b)=>(b.maiorCarga??-1)-(a.maiorCarga??-1)||b.volume-a.volume||a.nome.localeCompare(b.nome,'pt-BR'));
+}
+/** Totais, distribuição muscular e frequência observada (dias, não sessões inferidas).
+ * @param {RegistroTreino[]} registros @param {Exercicio[]} exercicios */
+function resumo(registros,exercicios=analisar(registros)){
+  const grupos=GRUPOS.map(grupo=>({grupo,series:0,volume:0})),porGrupo=new Map(grupos.map(g=>[g.grupo,g])),dias=new Set();
+  let series=0,repeticoes=0,total=0;
+  for(const r of registros){const t=r.dados,v=volume(t),g=porGrupo.get(t.grupo);series+=t.series;repeticoes+=t.series*t.repeticoes;total+=v;dias.add(t.data);if(g){g.series+=t.series;g.volume=arredondar(g.volume+v);}}
+  return {registros:registros.length,series,repeticoes,volume:arredondar(total),dias:dias.size,exercicios:exercicios.filter(x=>x.registros).length,progressoes:exercicios.reduce((s,x)=>s+x.progressoes,0),grupos:grupos.filter(g=>g.series).sort((a,b)=>b.series-a.series)};
+}
+/** Oito semanas civis, segunda a domingo, incluindo semana parcial; independente do filtro temporal.
+ * @param {RegistroTreino[]} registros @param {string} referencia */
+function semanas(registros,referencia){const d=new Date(referencia+'T12:00:00Z'),segunda=somarDias(referencia,-(d.getUTCDay()+6)%7),blocos=Array.from({length:8},(_,i)=>({data:somarDias(segunda,(i-7)*7),volume:0,series:0}));
+  for(const r of registros){const t=r.dados;if(t.data<blocos[0].data||t.data>referencia)continue;for(let i=7;i>=0;i--)if(t.data>=blocos[i].data){blocos[i].volume=arredondar(blocos[i].volume+volume(t));blocos[i].series+=t.series;break;}}return blocos;}
+/** Recibo cifrado de importação, apenas identidades novas e revisões iniciais.
+ * @param {unknown} entrada */
+function reciboImportacao(entrada){
+  exigir(objetoDados(entrada)&&idValido(entrada.avaliadoId)&&Array.isArray(entrada.itens)&&entrada.itens.length>0&&entrada.itens.length<=50000,'BACKUP','Recibo de importação inválido.');
+  const data=dataCivil(entrada.data);const ids=new Set();
+  const itens=entrada.itens.map(x=>{exigir(objetoDados(x)&&idValido(x.id)&&typeof x.rev==='number'&&Number.isSafeInteger(x.rev)&&x.rev>=1&&!ids.has(x.id),'BACKUP','Identidade de importação inválida.');ids.add(x.id);return {id:x.id,rev:x.rev};});
+  return {avaliadoId:entrada.avaliadoId,data,itens};
+}
+/** Reverte exclusivamente registros novos da importação não modificados. CAS impede alterações concorrentes.
+ * @param {any} recibo @param {any[]} registros */
+function planoReversao(recibo,registros){
+  exigir(recibo?.tipo==='treino-importacao'&&!recibo.excluido,'BACKUP','Importação não localizada.');
+  const dados=reciboImportacao(recibo.dados),mapa=new Map(registros.map(r=>[r.id,r]));
+  const itens=dados.itens.map(x=>mapa.get(x.id));
+  exigir(itens.every((x,i)=>x&&!x.excluido&&x.tipo==='treino'&&x.dados.avaliadoId===dados.avaliadoId&&x.rev===dados.itens[i].rev),'CONFLITO','Há registros importados alterados ou excluídos. Reversão não executada.');
+  return [...itens.map(x=>({id:x.id,tipo:x.tipo,rev:x.rev,dados:null,excluido:true})),{id:recibo.id,tipo:recibo.tipo,rev:recibo.rev,dados:null,excluido:true}];
+}
+module.exports={GRUPOS,treino,volume,epley,chaveExercicio,periodo,recorte,analisar,resumo,semanas,reciboImportacao,planoReversao};
+
+},
+"estatistica/relatorio.cjs":function(module,exports,require){
+// @ts-check
+'use strict';
+const {gerar}=require("relatorios/render-pdf.cjs");
+const {analisar,resumo,semanas}=require("estatistica/motor.cjs");
+const {dataBr}=require("nucleo/usabilidade.cjs");
+const {hojeCivil}=require("nucleo/data-coleta.cjs");
+/** @param {number|null} n */
+const kg=n=>n===null?'—':n.toLocaleString('pt-BR',{maximumFractionDigits:2})+' kg';
+/** Relatório local baseado nos mesmos registros e filtros da tela. @param {string} nome @param {string} inicio @param {string} fim @param {import('./motor.cjs').RegistroTreino[]} registros @param {import('./motor.cjs').RegistroTreino[]} catalogo @param {string} parecer @param {boolean} historico @param {Parameters<typeof gerar>[1]} perfil */
+function pdfTreino(nome,inicio,fim,registros,catalogo,parecer,historico,perfil){
+  if(historico&&registros.length>10000)throw Error('Reduza o período ou desmarque o histórico detalhado (limite de 10.000 registros).');
+  const ex=analisar(registros,catalogo),r=resumo(registros,ex),w=semanas(catalogo,hojeCivil()),maxSemana=Math.max(1,...w.map(x=>x.volume));
+  /** @type {import('../relatorios/render-pdf.cjs').SecaoPdf[]} */
+  const secoes=[{titulo:'Identificação e período',linhas:['Avaliado: '+nome,'Período: '+(inicio==='1900-01-01'?'Todo o histórico até '+dataBr(fim):dataBr(inicio)+' a '+dataBr(fim)),'Carga externa de treinamento, independente das avaliações musculares.']},
+    {titulo:'Resumo do treinamento',linhas:['Registros: '+r.registros+' | Dias com registro: '+r.dias,'Séries: '+r.series+' | Repetições: '+r.repeticoes+' | Volume externo: '+kg(r.volume),'Exercícios no período: '+r.exercicios+' | Progressões de recorde: '+r.progressoes]},
+    {titulo:'Séries por grupo muscular',linhas:['Distribuição percentual por séries; valores absolutos em cada rótulo.'],barras:r.grupos.map(g=>({rotulo:g.grupo+' · '+g.series+' séries',valor:r.series?g.series/r.series*100:0}))},
+    {titulo:'Volume semanal',linhas:['Últimas oito semanas até hoje, independente do filtro de período. Barras relativas à maior semana; carga absoluta indicada.'],barras:w.map(x=>({rotulo:dataBr(x.data)+' · '+kg(x.volume),valor:x.volume/maxSemana*100}))},
+    {titulo:'Exercícios, evolução e recordes',linhas:['1RM estimado por Epley para 1–12 repetições e carga positiva. Ausência não significa zero.'],tabela:{cabecalho:['Exercício / variante / grupo','Primeira → última','Δ carga / %','Recorde / 1RM','Situação'],pesos:[.29,.19,.16,.19,.17],linhas:ex.map(x=>[[x.nome,x.variante,x.grupo].filter(Boolean).join(' · '),kg(x.primeira)+' → '+kg(x.ultima),kg(x.delta)+' / '+(x.percentual===null?'—':x.percentual+'%'),kg(x.maiorCarga)+' / '+kg(x.maior1RM),!x.registros?'Sem registros':x.delta===null?'Uma data':x.delta===0?'Sem progressão':x.delta>0?'Progrediu':'Redução'])}}];
+  if(historico)secoes.push({titulo:'Histórico detalhado',linhas:[],tabela:{cabecalho:['Data','Exercício / variante','Séries × reps','Carga','Volume'],pesos:[.16,.35,.17,.16,.16],linhas:registros.map(r=>[dataBr(r.dados.data),[r.dados.exercicio,r.dados.variante,r.dados.grupo].filter(Boolean).join(' · '),r.dados.series+' × '+r.dados.repeticoes,kg(r.dados.carga),kg(r.dados.volume)])}});
+  if(parecer.trim())secoes.push({titulo:'Parecer do profissional',linhas:[parecer.trim()]});
+  return gerar({titulo:'Estatística de treinamento',subtitulo:nome,compacto:true,rodape:'EvoluForce',secoes},perfil);
+}
+module.exports={pdfTreino};
 
 },
 "funcional/classificacao.cjs":function(module,exports,require){
@@ -2013,7 +2209,7 @@ function perfil(){
   const sufixo=require("nucleo/usabilidade.cjs").sufixoHomonimos(pessoas);
   const {historico:sessoes,rascunhos,ultima,naUltimaData}=resumirPerfil(estadoApp.repositorio.listarSessoes(p.id),p.id);
   const anteriores=superadas(sessoes),rascunho=rascunhos[0];
-  const temPlanejamento=['compromisso','meta'].some(tipo=>estadoApp.repositorio.listar(tipo).some(r=>r.dados.avaliadoId===p.id));
+  const temPlanejamento=['compromisso','meta','treino','treino-importacao'].some(tipo=>estadoApp.repositorio.listar(tipo).some(r=>r.dados.avaliadoId===p.id));
   const abrirNova=()=>{estadoApp.pessoaId=p.id;editarSessao(null);};
   const idade=p.dados.provisorio?'Nascimento não informado':p.dados.nascimento>hoje()?'Nascimento posterior à data atual':idadeEm(p.dados.nascimento,hoje())+' anos';
   const primeiraAcao=p.dados.arquivado?null:rascunho?botao('Retomar rascunho',()=>editarSessao(rascunho.id),'primario'):!p.dados.arquivado?botao('Nova avaliação',abrirNova,'primario'):null;
@@ -2025,7 +2221,7 @@ function perfil(){
       el('div',{},el('dt',{},'Última avaliação concluída'),el('dd',{},ultima?dataBr(ultima.dados.data)+' · '+(naUltimaData.length===1?rotuloModelo(ultima.dados.modelo):naUltimaData.length+' avaliações nesta data'):'Ainda não realizada'),naUltimaData.some(s=>temForcaInferiorExperimental(s.dados))?el('small',{class:'aviso-experimental'},naUltimaData.length===1?AVISO_EXPERIMENTAL:'Há registro de força inferior nesta data. '+AVISO_EXPERIMENTAL):null),
       el('div',{},el('dt',{},'Rascunho em andamento'),el('dd',{},rascunho?dataBr(rascunho.dados.data)+' · '+rotuloModelo(rascunho.dados.modelo):'Nenhum rascunho'),rascunhos.length>1?el('small',{class:'muted'},rascunhos.length+' rascunhos no histórico'):null)),
     ultimasMedidas.length&&ultima?el('details',{},el('summary',{},'Medições da última avaliação'),...ultimasMedidas.map(t=>vazio(t.nome+': '+ultima.dados.resultados[t.id]+' '+t.unidade))):null,
-    el('div',{class:'linha perfil-acoes'},primeiraAcao,p.dados.provisorio?botao('Salvar como avaliado',()=>editarPessoa(p),'primario'):null,rascunho&&!p.dados.arquivado?botao('Nova avaliação',abrirNova):null,!p.dados.arquivado?botao('Agendar reavaliação',()=>ir('agenda')):null,botao('Metas individuais',()=>ir('metas')),ultima&&naUltimaData.length===1&&!p.dados.arquivado&&!sessoes.some(x=>x.dados.revisaoDe===ultima.id&&x.dados.estado!=='descartada')?botao('Editar última avaliação',()=>editarSessao(ultima.id,true)):null,botao('Ver evolução',()=>{estadoApp.pessoaId=p.id;ir('resultados');}),botao('Gerar relatórios PDF',()=>{estadoApp.pessoaId=p.id;ir('relatorios');})),
+    el('div',{class:'linha perfil-acoes'},primeiraAcao,p.dados.provisorio?botao('Salvar como avaliado',()=>editarPessoa(p),'primario'):null,rascunho&&!p.dados.arquivado?botao('Nova avaliação',abrirNova):null,!p.dados.arquivado?botao('Agendar reavaliação',()=>ir('agenda')):null,botao('Metas individuais',()=>ir('metas')),ultima&&naUltimaData.length===1&&!p.dados.arquivado&&!sessoes.some(x=>x.dados.revisaoDe===ultima.id&&x.dados.estado!=='descartada')?botao('Editar última avaliação',()=>editarSessao(ultima.id,true)):null,botao('Ver evolução',()=>{estadoApp.pessoaId=p.id;ir('resultados');}),botao('Estatística de treino',()=>{estadoApp.pessoaId=p.id;ir('treino-estatistica');}),botao('Gerar relatórios PDF',()=>{estadoApp.pessoaId=p.id;ir('relatorios');})),
     el('details',{class:'acoes-perfil'},el('summary',{},'Dados e gerenciamento do cadastro'),
       el('p',{},p.dados.observacoes||'Sem informações complementares.'),vazio('ID '+p.id.slice(-8)),
       el('div',{class:'linha'},botao('Editar cadastro',()=>editarPessoa(p)),botao('Trocar avaliado',()=>ir('avaliados')),
@@ -2954,8 +3150,8 @@ function inicio(){
     card('Avaliados ativos',el('p',{class:'num'},pessoas.filter(p=>!p.dados.arquivado).length)),
     card('Rascunhos',el('p',{class:'num'},rascunhos.length)),
     card('Avaliações concluídas',numero,contagemExperimental,el('label',{class:'campo largo'},'Período',periodo))):null,
-    el('div',{class:'linha atalhos-inicio'},botao('Agenda',()=>ir('agenda')),botao('Metas',()=>ir('metas')),botao('Ferramentas',()=>ir('ferramentas'))),
-    primeiros,lembrete,pessoas.length?card('Buscar avaliado',el('label',{class:'campo'},'Buscar pelo nome',busca),achados):null,
+    el('div',{class:'linha atalhos-inicio'},botao('Agenda',()=>ir('agenda')),botao('Metas',()=>ir('metas')),botao('Ferramentas',()=>ir('ferramentas')),botao('Estatística de treinamento',()=>ir('treino-estatistica'))),
+    pessoas.length?card('Treinamento registrado',el('p',{class:'num'},estadoApp.repositorio.listar('treino').filter(r=>r.dados.data>=somarDias(hoje(),-29)&&r.dados.data<=hoje()).length),vazio('Registros de carga nos últimos 30 dias'),botao('Consultar estatística',()=>ir('treino-estatistica'))):null,primeiros,lembrete,pessoas.length?card('Buscar avaliado',el('label',{class:'campo'},'Buscar pelo nome',busca),achados):null,
     card('Próximas avaliações',pendencias.length?el('div',{class:'pilha'},...pendencias.slice(0,5).map(r=>el('div',{class:'linha linha-registro'},el('strong',{},r.dados.titulo),vazio((porId.get(r.dados.avaliadoId)?.dados.nome||'Avaliado')+' · '+dataBr(r.dados.data))))):vazio('Nenhum agendamento pendente nos próximos sete dias.'),botao('Abrir agenda',()=>ir('agenda'))),
     card('Avaliações recentes',recentes.length?el('div',{class:'pilha'},...recentes.map(s=>el('div',{class:'linha linha-registro'},el('div',{class:'texto-registro'},el('strong',{},porId.get(s.dados.avaliadoId)?.dados.nome||'Avaliado'),vazio(dataBr(s.dados.data)+' · '+rotuloModelo(s.dados.modelo||'')),s.dados.forcaInferiorExperimental?el('span',{class:'aviso-experimental'},ROTULO_EXPERIMENTAL):null),botao('Consultar',()=>editarSessao(s.id))))):vazio('Nenhuma avaliação concluída.')),
     card('Retomar avaliação',rascunhos.length?paginado(rascunhos,s=>el('div',{class:'linha'},el('strong',{},porId.get(s.dados.avaliadoId)?.dados.nome||'Avaliado'),el('span',{class:'muted'},dataBr(s.dados.data)),selo('rascunho'),botao('Retomar',()=>editarSessao(s.id))),15):vazio('Nenhum rascunho. Comece uma avaliação quando quiser.')));
@@ -3297,7 +3493,7 @@ function exemploResultados(){
 /** Exibe evolução, estatística e cobertura do mesmo indicador e recorte. */
 function resultados(){
   const pessoas=estadoApp.repositorio.listar('avaliado').sort((a,b)=>a.dados.nome.localeCompare(b.dados.nome,'pt-BR')||a.id.localeCompare(b.id));
-  if(!pessoas.length)return exemploResultados();
+  if(!pessoas.length)return el('div',{class:'pilha'},botao('Estatística de treinamento',()=>ir('treino-estatistica')),exemploResultados());
   const indicadores=[...TESTES,...INDICADORES];
   const inicio=campo('inicio','Início','','date'),fim=campo('fim','Fim','','date');
   const sufixo=require("nucleo/usabilidade.cjs").sufixoHomonimos(pessoas);
@@ -3363,7 +3559,7 @@ function resultados(){
       pontos.length?el('div',{class:'linha'},botao('PDF do período',async()=>{try{const doc=planoPeriodo(p.dados.nome,a,b,[{...t,pontos,...c}],false,profissional(),{id:p.id,nascimento:p.dados.nascimento});await baixar(exportarPeriodo(doc,profissionalPdf()),'application/pdf','evolucao-periodo.pdf');}catch(e){avisar(mensagem(e),true);}},'primario')):null));
   }
   filtros.addEventListener('change',atualizarSerie);atualizarSerie();
-  return el('div',{class:'resultados-layout'},card('Filtros',filtros,atalhos,botao('Exportar relatórios',()=>ir('relatorios')),el('details',{},el('summary',{},'Indicadores favoritos'),favorito,atalhosFavoritos)),el('div',{class:'pilha'},el('div',{class:'filtro-ajustes abas-resultados',role:'group','aria-label':'Visualização dos resultados'},...botoes),saida));
+  return el('div',{class:'resultados-layout'},card('Filtros',botao('Estatística de treinamento',()=>ir('treino-estatistica')),filtros,atalhos,botao('Exportar relatórios',()=>ir('relatorios')),el('details',{},el('summary',{},'Indicadores favoritos'),favorito,atalhosFavoritos)),el('div',{class:'pilha'},el('div',{class:'filtro-ajustes abas-resultados',role:'group','aria-label':'Visualização dos resultados'},...botoes),saida));
 }
 module.exports={grafico,resultados,exemploResultados};
 
@@ -3476,7 +3672,7 @@ async function reiniciarSessao(){
 function area(titulo,conteudo,detalhes={}){
   document.title=titulo+' · EvoluForce';nav.registrar({rota:estadoApp.tela,pessoaId:estadoApp.pessoaId,...detalhes});
   /** Seleciona a seção principal também nas telas internas de cada módulo. */
-  const rotaAtiva=['ferramentas','agenda','metas','busca','avisos'].includes(estadoApp.tela)?'inicio':['perfil','cadastro','coleta','selecionar-avaliado'].includes(estadoApp.tela)?'avaliados':['equipamento','historico-equipamento'].includes(estadoApp.tela)?'ajustes':estadoApp.tela;
+  const rotaAtiva=['ferramentas','agenda','metas','busca','avisos'].includes(estadoApp.tela)?'inicio':estadoApp.tela==='treino-estatistica'?'resultados':['perfil','cadastro','coleta','selecionar-avaliado'].includes(estadoApp.tela)?'avaliados':['equipamento','historico-equipamento'].includes(estadoApp.tela)?'ajustes':estadoApp.tela;
   const menu=rotas.map(([id,n])=>el('button',{type:'button','aria-label':n,title:n,class:'botao nav-item'+(rotaAtiva===id?' ativo':''),'aria-current':rotaAtiva===id?'page':null,onclick:()=>{if(estadoApp.executando&&!estadoApp.auditoriaAtiva){avisar('Aguarde a operação atual.');return;}ir(id);}},el('span',{class:'icone-nav','aria-hidden':'true','data-icone':id}),el('span',{},n)));
   // DS03: um único menu sem duplicar comandos; CSS adapta sidebar desktop e barra inferior mobile.
   liberarTela(root);
@@ -3494,7 +3690,7 @@ function area(titulo,conteudo,detalhes={}){
 }
 
 /** Renderiza destino sem duplicar motores de domínio. */
-function renderizar(){switch(estadoApp.tela){case 'selecionar-avaliado':area('Nova avaliação',require("interface/avaliados.cjs").selecionarAvaliado());break;case 'avaliados':area('Avaliados',require("interface/avaliados.cjs").avaliados());break;case 'perfil':area('Perfil do avaliado',require("interface/avaliados.cjs").perfil());break;case 'resultados':area('Resultados',require("interface/resultados.cjs").resultados());break;case 'relatorios':area('Relatórios PDF',require("interface/relatorios.cjs").relatorios());break;case 'agenda':area('Agenda',require("interface/planejamento.cjs").agenda());break;case 'metas':area('Metas',require("interface/planejamento.cjs").metas());break;case 'busca':area('Busca',require("interface/operacao.cjs").buscaGlobal());break;case 'avisos':area('Avisos',require("interface/operacao.cjs").avisos());break;case 'ferramentas':area('Ferramentas',require("interface/ferramentas.cjs").ferramentas());break;case 'ajustes':area('Ajustes',require("interface/ajustes.cjs").ajustes());break;default:area('Início',require("interface/inicio.cjs").inicio());}}
+function renderizar(){switch(estadoApp.tela){case 'selecionar-avaliado':area('Nova avaliação',require("interface/avaliados.cjs").selecionarAvaliado());break;case 'avaliados':area('Avaliados',require("interface/avaliados.cjs").avaliados());break;case 'perfil':area('Perfil do avaliado',require("interface/avaliados.cjs").perfil());break;case 'resultados':area('Resultados',require("interface/resultados.cjs").resultados());break;case 'treino-estatistica':area('Estatística de treinamento',require("interface/treino-estatistica.cjs").estatisticaTreino());break;case 'relatorios':area('Relatórios PDF',require("interface/relatorios.cjs").relatorios());break;case 'agenda':area('Agenda',require("interface/planejamento.cjs").agenda());break;case 'metas':area('Metas',require("interface/planejamento.cjs").metas());break;case 'busca':area('Busca',require("interface/operacao.cjs").buscaGlobal());break;case 'avisos':area('Avisos',require("interface/operacao.cjs").avisos());break;case 'ferramentas':area('Ferramentas',require("interface/ferramentas.cjs").ferramentas());break;case 'ajustes':area('Ajustes',require("interface/ajustes.cjs").ajustes());break;default:area('Início',require("interface/inicio.cjs").inicio());}}
 module.exports={iniciarAvaliacao,reiniciarSessao,avisoInspecao,ir,abrirEntrada,area,renderizar};
 
 
@@ -3523,6 +3719,120 @@ function temporizadorTeste(teste,entrada){
   vincular(painel,parar);return painel;
 }
 module.exports={temporizadorTeste};
+
+},
+"interface/treino-estatistica.cjs":function(module,exports,require){
+// @ts-check
+'use strict';
+const {estadoApp,hoje,profissionalPdf}=require("interface/contexto.cjs");
+const {el,card,campo,seletor,botao,formulario,paginado,vazio,avisar,mensagem,confirmarAcao}=require("interface/componentes.cjs");
+const {seletorPesquisa}=require("interface/selecao.cjs");
+const {ir}=require("interface/shell.cjs");
+const {dataBr,sufixoHomonimos}=require("nucleo/usabilidade.cjs");
+const {GRUPOS,treino,periodo,recorte,analisar,resumo,semanas,epley,chaveExercicio,reciboImportacao,planoReversao}=require("estatistica/motor.cjs");
+const {grafico}=require("interface/resultados.cjs");
+const {pdfTreino}=require("estatistica/relatorio.cjs");
+const {exportarTreinos,prepararTreinos}=require("estatistica/backup.cjs");
+const {baixar,limparDownloads}=require("interface/arquivos.cjs");
+/** @param {number|null} n */
+const kg=n=>n===null?'—':n.toLocaleString('pt-BR',{maximumFractionDigits:2})+' kg';
+/** @param {import('../estatistica/motor.cjs').RegistroTreino} r */
+const nomeEx=r=>[r.dados.exercicio,r.dados.variante,r.dados.grupo].filter(Boolean).join(' · ');
+/** @param {string} titulo @param {string|number} valor */
+const kpi=(titulo,valor)=>el('div',{class:'metrica'},el('dt',{},titulo),el('dd',{},valor));
+/** Estatística independente das avaliações; os controles usam os mesmos componentes do Design System. */
+function estatisticaTreino(){
+  const repo=estadoApp.repositorio,pessoas=repo.listar('avaliado').sort((a,b)=>a.dados.nome.localeCompare(b.dados.nome,'pt-BR')||a.id.localeCompare(b.id)),sufixo=sufixoHomonimos(pessoas);
+  if(!pessoas.length)return card('Estatística de treinamento',vazio('Cadastre um avaliado para registrar cargas de treinamento.'),botao('Cadastrar avaliado',()=>ir('avaliados'),'primario'),botao('Resultados de avaliações',()=>ir('resultados')));
+  const referencia=hoje(),pessoa=seletorPesquisa('treino-pessoa','Avaliado',pessoas.some(p=>p.id===estadoApp.pessoaId)?String(estadoApp.pessoaId):'',pessoas.map(p=>[p.id,p.dados.nome+' · '+dataBr(p.dados.nascimento)+sufixo(p)]),'Selecione o avaliado').elemento;
+  const grupo=seletor('treino-grupo','Grupo muscular','todos',[['todos','Todos'],...GRUPOS.map(g=>[g,g])]),p=seletor('treino-periodo','Período','mes',[['mes','Mês atual'],['6m','Últimos 6 meses'],['12m','Últimos 12 meses'],['todos','Todo o histórico'],['personalizado','Personalizado']]);
+  const inicio=campo('treino-inicio','Data inicial',referencia.slice(0,7)+'-01','date'),fim=campo('treino-fim','Data final',referencia,'date');
+  const filtros=el('div',{class:'formgrade'},pessoa,grupo,p,inicio,fim),saida=el('div',{class:'pilha'}),editor=el('div',{class:'pilha'});
+  /** @param {string} n */
+  const ler=n=>/** @type {HTMLInputElement|HTMLSelectElement|null} */(filtros.querySelector('[name="'+n+'"]'))?.value||'';
+  /** @param {string} n @param {string} v */
+  function definir(n,v){const c=/** @type {HTMLInputElement|HTMLSelectElement|null} */(filtros.querySelector('[name="'+n+'"]'));if(c)c.value=v;}
+  /** @type {import('../estatistica/motor.cjs').RegistroTreino|null} */ let edicao=null;
+  let selecionado=ler('treino-pessoa');
+  const chaveOpt='evoluforce-r94-copias-treino';
+  const copiaAuto=()=>{try{return localStorage.getItem(chaveOpt)==='1';}catch{return false;}};
+  async function autoSnapshot(){if(copiaAuto())try{await repo.snapshotTreino();}catch{repo.avisoBackup='Cópia privada de treinamento indisponível. Exporte um backup.';}}
+  /** @param {any[]} novos @param {string} id */
+  async function mesclarTreinos(novos,id){
+    if(ler('treino-pessoa')!==id)throw Error('Avaliado alterado. Confira novamente.');
+    if(!await confirmarAcao('Importar '+novos.length+' registros novos de treinamento? Nenhum registro existente será sobrescrito.',{titulo:'Prévia da importação',confirmarTexto:'Importar'}))return false;
+    await autoSnapshot();
+    const recibo={id:repo.gerarId(),tipo:'treino-importacao',rev:1,excluido:false,dados:reciboImportacao({avaliadoId:id,data:referencia,itens:novos.map(x=>({id:x.id,rev:x.rev}))})};
+    await repo.restaurar([repo.obter(id),...novos,recibo]);estadoApp.coletaAlterada=false;abrirEditor();render();avisar('Backup de treino importado.');return true;
+  }
+
+  async function podeDescartar(){return !estadoApp.coletaAlterada||await confirmarAcao('Descartar alterações do registro de treinamento?',{titulo:'Alterações não salvas',confirmarTexto:'Descartar',perigo:true});}
+  /** @param {import('../estatistica/motor.cjs').RegistroTreino|null} [registro] */
+  function abrirEditor(registro=null){
+    edicao=registro;editor.replaceChildren();const pessoaAtual=pessoas.find(q=>q.id===selecionado);if(!pessoaAtual||pessoaAtual.dados.arquivado)return;
+    const t=registro?.dados,opcoes=[...new Set(repo.listar('treino').filter(r=>r.dados.avaliadoId===selecionado).map(r=>String(r.dados.exercicio)))].sort();
+    const exercicio=campo('exercicio','Exercício',t?.exercicio||'','text',true);exercicio.querySelector('input')?.setAttribute('list','treino-catalogo');
+    const form=formulario(async v=>{
+      const id=selecionado;if(!id||id!==ler('treino-pessoa'))throw Error('Escolha o avaliado novamente.');
+      const dados=treino({...v,avaliadoId:id});await autoSnapshot();await repo.salvar([{id:edicao?.id||repo.gerarId(),tipo:'treino',rev:edicao?.rev||0,dados}]);estadoApp.coletaAlterada=false;abrirEditor();render();avisar('Registro de treinamento salvo.');
+    },registro?'Salvar edição':'Salvar registro',campo('data','Data do treino',t?.data||referencia,'date',true),exercicio,el('datalist',{id:'treino-catalogo'},...opcoes.map(x=>el('option',{value:x}))),campo('variante','Variante (opcional)',t?.variante||''),seletor('grupo','Grupo muscular',t?.grupo||'',[['','Selecione'],...GRUPOS.map(g=>[g,g])]),campo('series','Séries',String(t?.series??''),'number',true),campo('repeticoes','Repetições',String(t?.repeticoes??''),'number',true),campo('carga','Carga externa (kg)',String(t?.carga??''),'text',true));
+    form.addEventListener('input',()=>{estadoApp.coletaAlterada=true;});
+    for(const [n,min,max] of [['series','1','30'],['repeticoes','1','100']]){const c=form.querySelector('[name="'+n+'"]');c?.setAttribute('min',min);c?.setAttribute('max',max);}
+    form.append(botao('Cancelar',async()=>{if(estadoApp.executando||!await podeDescartar())return;estadoApp.coletaAlterada=false;abrirEditor();}));
+    editor.append(card(registro?'Editar registro':'Registrar exercício',vazio('Registre séries com as mesmas repetições e carga. Para cargas diferentes, crie um registro por série. Carga 0 é válida e não representa medida de força.'),form));
+  }
+  /** Recalcula com o UUID e período selecionados, nunca com nomes. */
+  function render(){
+    limparDownloads();saida.replaceChildren();const id=ler('treino-pessoa'),q=pessoas.find(x=>x.id===id);if(!q){saida.append(vazio('Selecione um avaliado.'));return;}
+    estadoApp.pessoaId=id;
+    try{
+      const intervalo=periodo(ler('treino-inicio'),ler('treino-fim')),g=ler('treino-grupo'),todos=/** @type {import('../estatistica/motor.cjs').RegistroTreino[]} */(repo.listar('treino')),catalogo=recorte(todos,id,'1900-01-01',referencia,g),rows=recorte(todos,id,intervalo.inicio,intervalo.fim,g),ex=analisar(rows,catalogo),r=resumo(rows,ex),w=semanas(catalogo,referencia);
+      const distribuicao=card('Séries por grupo muscular',r.grupos.length?el('div',{class:'pilha'},...r.grupos.map(x=>el('div',{class:'linha linha-registro'},el('strong',{},x.grupo),el('span',{},x.series+' séries · '+kg(x.volume)),el('meter',{min:0,max:Math.max(1,...r.grupos.map(j=>j.series)),value:x.series,'aria-label':'Séries de '+x.grupo})))):vazio('Sem registros no período.'));
+      const top=card('Exercícios com maior volume',...ex.filter(x=>x.registros).sort((a,b)=>b.volume-a.volume).slice(0,10).map(x=>el('div',{class:'linha linha-registro'},el('strong',{},x.nome+' '+x.variante),el('span',{},kg(x.volume)))));
+      const escolha=seletor('treino-exercicio','Exercício',ex[0]?.chave||'',ex.map(x=>[x.chave,[x.nome,x.variante,x.grupo].filter(Boolean).join(' · ')])),indicador=seletor('treino-indicador','Indicador','carga',[['carga','Carga externa'],['volume','Volume externo'],['rm','1RM estimado'],['recorde','Maior carga diária']]),graf=el('div',{class:'pilha'});
+      function desenhar(){const item=ex.find(x=>x.chave===escolha.querySelector('select')?.value),metrica=indicador.querySelector('select')?.value;if(!item||!item.registros){graf.replaceChildren(vazio('Sem registros no período.'));return;}const pontos=metrica==='recorde'?item.pontos.map(z=>({data:z.data,valor:z.carga})):rows.filter(z=>chaveExercicio(z.dados)===item.chave).flatMap(z=>{const valor=metrica==='volume'?z.dados.volume:metrica==='rm'?epley(z.dados):z.dados.carga;return valor===null?[]:[{data:z.dados.data,valor}];});graf.replaceChildren(el('dl',{class:'metricas-resultados'},kpi('Primeira carga',kg(item.primeira)),kpi('Última carga',kg(item.ultima)),kpi('Variação',kg(item.delta)),kpi('Recorde',kg(item.maiorCarga)),kpi('1RM estimado',kg(item.maior1RM))),pontos.length?grafico(pontos,'kg'):vazio('Sem valores válidos para o indicador.'),vazio((item.percentual===null?'Sem percentual comparável':item.percentual+'% de variação')+' · '+item.progressoes+' progressões de recorde'),el('details',{},el('summary',{},'Valores do gráfico'),paginado(pontos,x=>el('div',{class:'linha'},dataBr(x.data),kg(x.valor)),60)));}
+      escolha.addEventListener('change',desenhar);indicador.addEventListener('change',desenhar);desenhar();
+      const prInicio=campo('treino-pr-inicio','Início dos recordes',intervalo.inicio,'date'),prFim=campo('treino-pr-fim','Fim dos recordes',intervalo.fim,'date'),prResultado=el('div',{class:'pilha'});
+      function prRender(){try{const a=periodo(prInicio.querySelector('input')?.value||'',prFim.querySelector('input')?.value||''),lista=analisar(recorte(todos,id,a.inicio,a.fim,g),catalogo);
+        prResultado.replaceChildren(paginado(lista,x=>el('div',{class:'linha linha-registro'},el('strong',{},[x.nome,x.variante,x.grupo].filter(Boolean).join(' · ')),vazio(!x.registros?'Sem registros':kg(x.maiorCarga)+' · '+(x.dataRecorde?dataBr(x.dataRecorde):'—')+' · 1RM '+kg(x.maior1RM)+' · Volume recorde '+kg(x.maiorVolume)+' · Δ '+kg(x.delta)+' / '+(x.percentual===null?'—':x.percentual+'%'))),30));
+      }catch(e){prResultado.replaceChildren(vazio(mensagem(e)));}}
+      prInicio.addEventListener('change',prRender);prFim.addEventListener('change',prRender);prRender();
+      const marcas=card('Melhores marcas · período independente',el('div',{class:'formgrade'},prInicio,prFim),prResultado);
+      const parecer=campo('treino-parecer','Parecer profissional (opcional)','','textarea'),check=el('input',{type:'checkbox',checked:true,'aria-label':'Incluir histórico detalhado'});parecer.querySelector('textarea')?.setAttribute('maxlength','3000');
+      const copia=formulario(async v=>{if(!await confirmarAcao('Exportar somente os registros de treinamento deste avaliado em arquivo cifrado?',{titulo:'Backup de treino',confirmarTexto:'Exportar'}))return;await baixar(await exportarTreinos(todos,id,v.senha),'application/json','evoluforce-treino-'+id.slice(-8)+'.json');},'Exportar backup de treino',campo('senha','Senha do backup (12 caracteres ou mais)','','password',true));
+      const arquivo=el('input',{type:'file',accept:'.json,application/json','aria-label':'Arquivo de backup de treino'}),senha=campo('senha-importar','Senha do arquivo','','password',true);
+      const importar=botao('Conferir e importar backup',async()=>{try{
+        if(estadoApp.executando||!await podeDescartar())return;estadoApp.executando=true;
+        if(q.dados.arquivado)throw Error('Reative o avaliado antes de importar.');
+        const f=arquivo.files?.[0];if(!f||f.size>25000000)throw Error('Escolha um backup de treinamento de até 25 MB.');
+        const plano=await prepararTreinos(await f.text(),senha.querySelector('input')?.value||'',id,repo.exportar());
+        if(plano.conflitos.length)throw Error('Conflito de identidade: nenhum registro foi importado.');
+        if(!plano.novos.length){avisar('Todos os registros já estão neste aparelho. Nenhuma duplicação.');return;}
+        await mesclarTreinos(plano.novos,id);
+      }catch(e){avisar(mensagem(e),true);}finally{estadoApp.executando=false;}},'primario');
+      const opt=el('input',{type:'checkbox',checked:copiaAuto(),'aria-label':'Cópias privadas automáticas de treinamento'}),listaCopias=el('div',{class:'pilha'});
+      opt.addEventListener('change',()=>{try{localStorage.setItem(chaveOpt,opt.checked?'1':'0');avisar(opt.checked?'Cópias privadas ativadas.':'Cópias privadas desativadas.');}catch(e){opt.checked=copiaAuto();avisar(mensagem(e),true);}});
+      repo.diasSnapshot().then(dias=>{if(!listaCopias.isConnected)return;listaCopias.replaceChildren(...dias.filter(d=>d.startsWith('treino-')).slice(0,5).map(d=>el('div',{class:'linha linha-registro'},vazio('Cópia '+d.slice(7,23).replace('T',' ')),botao('Conferir cópia',async()=>{if(estadoApp.executando||!await podeDescartar())return;estadoApp.executando=true;try{if(q.dados.arquivado)throw Error('Reative o avaliado antes de importar.');const registros=(await repo.abrirSnapshot(d)).filter((/** @type {any} */ x)=>x.tipo==='treino'&&x.dados.avaliadoId===id),plano=require("armazenamento/repositorio.cjs").simularRestauracao(repo.exportar(),[repo.obter(id),...registros]);if(plano.conflitos.length)throw Error('Há registros divergentes. Nenhum dado foi alterado.');if(!plano.novos.length){avisar('Nenhum registro novo nesta cópia.');return;}await mesclarTreinos(plano.novos,id);}catch(e){avisar(mensagem(e),true);}finally{estadoApp.executando=false;}}))));}).catch(()=>listaCopias.replaceChildren(vazio('Cópias locais indisponíveis.')));
+      const copiasPrivadas=el('details',{},el('summary',{},'Cópias privadas locais (até cinco)'),el('label',{class:'linha'},opt,'Criar cópia cifrada antes de alterações de treino'),botao('Criar cópia privada agora',async()=>{if(estadoApp.executando)return;estadoApp.executando=true;try{await repo.snapshotTreino();render();avisar('Cópia privada criada.');}catch(e){avisar(mensagem(e),true);}finally{estadoApp.executando=false;}}),listaCopias);
+      const backups=card('Cópias de segurança',vazio('O backup completo e os snapshots cifrados do aplicativo também incluem todos os registros de treinamento. A cópia individual preserva somente este UUID.'),el('details',{},el('summary',{},'Backup individual de treino'),copia,el('div',{class:'pilha'},el('label',{class:'campo'},'Arquivo de backup de treino',arquivo),senha,importar)),copiasPrivadas,...repo.listar('treino-importacao').filter(x=>x.dados.avaliadoId===id).map(x=>el('div',{class:'linha linha-registro'},vazio('Importação '+dataBr(x.dados.data)+' · '+x.dados.itens.length+' registros'),botao('Desfazer importação',async()=>{if(estadoApp.executando||!await podeDescartar())return;if(!await confirmarAcao('Desfazer somente os registros novos desta importação? Se algum foi editado, a reversão será bloqueada.',{titulo:'Desfazer importação',confirmarTexto:'Desfazer',perigo:true}))return;estadoApp.executando=true;try{await autoSnapshot();await repo.salvar(planoReversao(x,repo.exportar()));estadoApp.coletaAlterada=false;abrirEditor();render();avisar('Importação desfeita. Registros anteriores preservados.');}catch(e){avisar(mensagem(e),true);}finally{estadoApp.executando=false;}},'perigo'))));
+      const relatorio=card('Relatório PDF',vazio('O relatório inclui os exercícios do avaliado, inclusive os sem registros no período.'),parecer,el('label',{class:'linha'},check,'Incluir histórico detalhado'),botao('Gerar PDF de treinamento',async()=>{try{await baixar(pdfTreino(q.dados.nome,intervalo.inicio,intervalo.fim,rows,catalogo,parecer.querySelector('textarea')?.value||'',check.checked,profissionalPdf()),'application/pdf','estatistica-treinamento.pdf');}catch(e){avisar(mensagem(e),true);}},'primario'));
+      saida.append(card('Resumo de treinamento',el('dl',{class:'metricas-resultados'},kpi('Registros',r.registros),kpi('Séries',r.series),kpi('Volume externo',kg(r.volume)),kpi('Dias com treino',r.dias),kpi('Repetições',r.repeticoes),kpi('Progressões de recorde',r.progressoes))),card('Volume semanal · últimas 8 semanas',vazio('Inclui a semana atual parcial, independentemente do período escolhido.'),grafico(w.map(x=>({data:x.data,valor:x.volume})),'kg')),distribuicao,top,card('Evolução por exercício',el('div',{class:'formgrade'},escolha,indicador),graf),marcas,card('Catálogo e recordes do avaliado',ex.length?paginado(ex,x=>el('div',{class:'linha linha-registro'},el('strong',{},[x.nome,x.variante,x.grupo].filter(Boolean).join(' · ')),el('span',{},!x.registros?'Sem registros no período':kg(x.primeira)+' → '+kg(x.ultima)+' · Recorde '+kg(x.maiorCarga)+' · 1RM '+kg(x.maior1RM))),30):vazio('Nenhum exercício registrado.')),card('Histórico de treinos',rows.length?paginado([...rows].reverse(),z=>el('div',{class:'linha linha-registro'},el('div',{class:'pilha texto-registro'},el('strong',{},nomeEx(z)),vazio(dataBr(z.dados.data)+' · '+z.dados.series+' × '+z.dados.repeticoes+' × '+kg(z.dados.carga)+' · Volume '+kg(z.dados.volume)+' · 1RM '+kg(epley(z.dados)))),!q.dados.arquivado?botao('Editar registro',async()=>{if(estadoApp.executando||!await podeDescartar())return;estadoApp.coletaAlterada=false;abrirEditor(z);editor.scrollIntoView({block:'start'});}):null,botao('Excluir registro',async()=>{if(estadoApp.executando||!await podeDescartar())return;if(await confirmarAcao('Excluir este registro de treinamento? O UUID ficará reservado.',{titulo:'Excluir registro',confirmarTexto:'Excluir',perigo:true})){estadoApp.executando=true;try{await autoSnapshot();await repo.salvar([{id:z.id,tipo:'treino',rev:z.rev,dados:null,excluido:true}]);estadoApp.coletaAlterada=false;abrirEditor();render();avisar('Registro excluído.');}catch(e){avisar(mensagem(e),true);}finally{estadoApp.executando=false;}}},'perigo')),30):vazio('Nenhum registro no período.')),relatorio,backups);
+    }catch(e){saida.append(vazio(mensagem(e)));}
+  }
+  filtros.addEventListener('change',async e=>{
+    if(estadoApp.executando&&ler('treino-pessoa')!==selecionado){definir('treino-pessoa',selecionado);avisar('Aguarde a operação atual para trocar o avaliado.');return;}
+    if(ler('treino-pessoa')!==selecionado){
+      if(estadoApp.coletaAlterada&&!await confirmarAcao('Descartar alterações do registro de treinamento?',{titulo:'Trocar avaliado',confirmarTexto:'Descartar',perigo:true})){definir('treino-pessoa',selecionado);return;}
+      selecionado=ler('treino-pessoa');estadoApp.coletaAlterada=false;abrirEditor();
+    }
+    if(e.target===p.querySelector('select')){const v=ler('treino-periodo');if(v!=='personalizado'){let a=referencia.slice(0,7)+'-01';if(v==='todos')a='1900-01-01';else if(v!=='mes'){const d=new Date(a+'T12:00:00Z');d.setUTCMonth(d.getUTCMonth()-(v==='6m'?5:11));a=d.toISOString().slice(0,10);}definir('treino-inicio',a);definir('treino-fim',referencia);}}
+    else if(e.target===inicio.querySelector('input')||e.target===fim.querySelector('input'))definir('treino-periodo','personalizado');
+    render();
+  });
+  abrirEditor();render();
+  return el('div',{class:'pilha'},card('Treinamento · acompanhamento complementar',vazio('Cargas externas, séries e repetições registradas separadamente dos testes musculares.'),botao('Resultados de avaliações',()=>ir('resultados')),filtros),editor,saida);
+}
+module.exports={estatisticaTreino};
 
 },
 "longitudinal/amostragem.cjs":function(module,exports,require){
@@ -4011,7 +4321,7 @@ module.exports={sufixoHomonimos,rotuloPeriodo,normalizarBusca,dataBr,periodoDias
 'use strict';
 // Revisão de inspeção independente da versão do esquema do banco e do backup.
 const VERSAO='2.0.0-beta.2';
-const REVISAO='beta.2-r93';
+const REVISAO='beta.2-r94';
 module.exports={VERSAO,REVISAO};
 
 
@@ -4118,7 +4428,7 @@ function dadosDoAvaliado(registros,avaliadoId){
   exigir(p&&p.tipo==='avaliado'&&!p.excluido,'IDENTIDADE','Avaliado não encontrado.');
   const sessoes=[...base.values()].filter(r=>r.tipo==='sessao'&&!r.excluido&&r.dados.avaliadoId===avaliadoId);
   const referencias=new Set();for(const r of sessoes){if(r.dados.equipamentoId)referencias.add(r.dados.equipamentoId);for(const t of r.dados.muscular??[])if(t.equipamentoId)referencias.add(t.equipamentoId);}
-  const planejamento=[...base.values()].filter(r=>['compromisso','meta'].includes(r.tipo)&&!r.excluido&&r.dados.avaliadoId===avaliadoId);
+  const planejamento=[...base.values()].filter(r=>['compromisso','meta','treino'].includes(r.tipo)&&!r.excluido&&r.dados.avaliadoId===avaliadoId);
   const selecionados=[p,...sessoes,...planejamento,...[...referencias].map(id=>base.get(id))];
   validarRegistros(selecionados);return copiar(selecionados);
 }

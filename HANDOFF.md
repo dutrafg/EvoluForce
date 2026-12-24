@@ -1,2 +1,3 @@
 # Continuidade
-R93 candidata validada tecnicamente. Base R92 5145e76c1468c11d7dc63a3d0b89320fb34469b6. Relatório docs/EVOLUFORCE-R93-VALIDACAO-MUSCULAR.md. Publicação main autorizada posteriormente e condicionada à aprovação. Preservar recuperação R92, sem force push. Próximo trabalho independente: EvoluGym R216 apenas PDF de aderência.
+R94 candidata integrada. Antes de publicar, verificar novamente a main, revisar a matriz, testar no dispositivo físico e obter autorização específica. Nenhuma ação de publicação nesta rodada. Manter EvoluFísico2 intacto.
+Autorização específica à main da R94 recebida às 09:52. Verificar commit e deploy antes de informar publicação.
