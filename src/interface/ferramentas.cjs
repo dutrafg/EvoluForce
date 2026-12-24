@@ -63,7 +63,7 @@ function ferramentas(){
   const blocoAntropo=el('div',{class:'pilha'},el('div',{class:'formgrade'},peso,altura,cintura,quadril),resAntropo,vazio('Cálculo auxiliar sem classificação clínica ou gravação no histórico.'));
   blocoAntropo.addEventListener('input',calcAntropo);
 
-  return el('div',{class:'pilha'},
+  return el('div',{class:'pilha ferramentas-layout'},
     vazio('Uso auxiliar, sem salvar resultados ou substituir o protocolo de avaliação.'),
     el('div',{class:'grade'},
       card('Cronômetro e temporizador',painel),

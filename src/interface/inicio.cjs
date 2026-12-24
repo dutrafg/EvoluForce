@@ -40,11 +40,13 @@ function inicio(){
     contagemExperimental.hidden=!n;
   }
   periodo.addEventListener('change',atualizarContagem);atualizarContagem();
-  return el('div',{class:'pilha dashboard-inicio'},primeiros,lembrete,pessoas.length?card('Buscar avaliado',el('label',{class:'campo'},'Buscar pelo nome',busca),achados):null,(pessoas.length||sessoes.length)?el('div',{class:'grade indicadores-inicio'},
+  // DS05: a visão operacional começa pelas métricas e atalhos existentes; onboarding e backup não desaparecem.
+  return el('div',{class:'pilha dashboard-inicio'},(pessoas.length||sessoes.length)?el('div',{class:'grade indicadores-inicio'},
     card('Avaliados ativos',el('p',{class:'num'},pessoas.filter(p=>!p.dados.arquivado).length)),
     card('Rascunhos',el('p',{class:'num'},rascunhos.length)),
     card('Avaliações concluídas',numero,contagemExperimental,el('label',{class:'campo largo'},'Período',periodo))):null,
     el('div',{class:'linha atalhos-inicio'},botao('Agenda',()=>ir('agenda')),botao('Metas',()=>ir('metas')),botao('Ferramentas',()=>ir('ferramentas'))),
+    primeiros,lembrete,pessoas.length?card('Buscar avaliado',el('label',{class:'campo'},'Buscar pelo nome',busca),achados):null,
     card('Próximas avaliações',pendencias.length?el('div',{class:'pilha'},...pendencias.slice(0,5).map(r=>el('div',{class:'linha linha-registro'},el('strong',{},r.dados.titulo),vazio((porId.get(r.dados.avaliadoId)?.dados.nome||'Avaliado')+' · '+dataBr(r.dados.data))))):vazio('Nenhum agendamento pendente nos próximos sete dias.'),botao('Abrir agenda',()=>ir('agenda'))),
     card('Avaliações recentes',recentes.length?el('div',{class:'pilha'},...recentes.map(s=>el('div',{class:'linha linha-registro'},el('div',{class:'texto-registro'},el('strong',{},porId.get(s.dados.avaliadoId)?.dados.nome||'Avaliado'),vazio(dataBr(s.dados.data)+' · '+rotuloModelo(s.dados.modelo||'')),s.dados.forcaInferiorExperimental?el('span',{class:'aviso-experimental'},ROTULO_EXPERIMENTAL):null),botao('Consultar',()=>editarSessao(s.id))))):vazio('Nenhuma avaliação concluída.')),
     card('Retomar avaliação',rascunhos.length?paginado(rascunhos,s=>el('div',{class:'linha'},el('strong',{},porId.get(s.dados.avaliadoId)?.dados.nome||'Avaliado'),el('span',{class:'muted'},dataBr(s.dados.data)),selo('rascunho'),botao('Retomar',()=>editarSessao(s.id))),15):vazio('Nenhum rascunho. Comece uma avaliação quando quiser.')));

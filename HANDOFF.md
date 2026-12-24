@@ -1,0 +1,2 @@
+# Continuidade R92
+DS01–DS10 finalizados tecnicamente. Consultar STATE.md e docs/EVOLUFORCE-R92-HOMOLOGACAO-DS10.md. Main anterior R91 31bbe08eaedc69438eb92988274c70af84a937e7. Referência visual R210 EvoluGym branch de estabilização, não modificada. Autorização específica para main EvoluForce após conclusão. Preservar recuperação R91; sem force push. Não declarar homologação científica/real quando depende de validação externa.

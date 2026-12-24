@@ -30,16 +30,16 @@ function grafico(pontos,unidade){
   const x=(/** @type {number} */ i)=>primeira===ultima?320:74+(datas[i]-primeira)/(ultima-primeira)*484;
   const y=(/** @type {number} */ v)=>max===min?110:190-(v-min)/(max-min)*140;
   const fmt=(/** @type {number} */ v)=>v.toLocaleString('pt-BR',{maximumFractionDigits:2});
-  desenhar('line',{x1:74,y1:190,x2:558,y2:190,stroke:'currentColor','stroke-opacity':.3});
-  desenhar('text',{x:74,y:18,fill:'currentColor','font-size':15},unidade);
+  desenhar('line',{x1:74,y1:190,x2:558,y2:190,stroke:'var(--evolu-secundario)','stroke-opacity':.4});
+  desenhar('text',{x:74,y:18,fill:'var(--evolu-secundario)','font-size':15},unidade);
   // Escala explícita e linhas guias, sem sugerir melhoria clínica.
   const marcas=min===max?[min]:[min,min+(max-min)/2,max];
-  for(const v of marcas){desenhar('line',{x1:74,x2:558,y1:y(v),y2:y(v),stroke:'currentColor','stroke-opacity':.18,'stroke-dasharray':'4 4'});desenhar('text',{x:68,y:y(v)+4,fill:'currentColor','font-size':15,'text-anchor':'end'},fmt(v));}
-  if(new Set(datas).size===datas.length&&pontos.length>1)desenhar('polyline',{points:indices.map(i=>x(i)+','+y(pontos[i].valor)).join(' '),fill:'none',stroke:'currentColor','stroke-width':2});
+  for(const v of marcas){desenhar('line',{x1:74,x2:558,y1:y(v),y2:y(v),stroke:'var(--evolu-secundario)','stroke-opacity':.25,'stroke-dasharray':'4 4'});desenhar('text',{x:68,y:y(v)+4,fill:'var(--evolu-secundario)','font-size':15,'text-anchor':'end'},fmt(v));}
+  if(new Set(datas).size===datas.length&&pontos.length>1)desenhar('polyline',{points:indices.map(i=>x(i)+','+y(pontos[i].valor)).join(' '),fill:'none',stroke:'currentColor','stroke-width':3,'stroke-linejoin':'round','stroke-linecap':'round'});
   for(const i of indices){const p=pontos[i],no=desenhar('circle',{cx:x(i),cy:y(p.valor),r:pontos.length>1200?2:4,fill:'currentColor'});const titulo=document.createElementNS(ns,'title');titulo.textContent=p.data+' · '+fmt(p.valor)+' '+unidade;no.append(titulo);}
   if(indices.length<pontos.length)desenhar('text',{x:558,y:20,fill:'currentColor','font-size':16,'text-anchor':'end'},'Amostra visual: '+indices.length+' / '+pontos.length);
-  desenhar('text',{x:74,y:215,fill:'currentColor','font-size':15},dataBr(pontos[0].data));
-  if(primeira!==ultima)desenhar('text',{x:558,y:215,fill:'currentColor','font-size':15,'text-anchor':'end'},dataBr(pontos[pontos.length-1].data));
+  desenhar('text',{x:74,y:215,fill:'var(--evolu-secundario)','font-size':15},dataBr(pontos[0].data));
+  if(primeira!==ultima)desenhar('text',{x:558,y:215,fill:'var(--evolu-secundario)','font-size':15,'text-anchor':'end'},dataBr(pontos[pontos.length-1].data));
   return svg;
 }
 
@@ -78,7 +78,7 @@ function resultados(){
   const indicadores=[...TESTES,...INDICADORES];
   const inicio=campo('inicio','Início','','date'),fim=campo('fim','Fim','','date');
   const sufixo=require('../nucleo/usabilidade.cjs').sufixoHomonimos(pessoas);
-  const filtros=el('div',{class:'formgrade'},seletorPesquisa('pessoa','Avaliado',pessoas.some(p=>p.id===estadoApp.pessoaId)?String(estadoApp.pessoaId):'',pessoas.map(p=>[p.id,p.dados.nome+' · '+dataBr(p.dados.nascimento)+sufixo(p)]),'Selecione o avaliado').elemento,
+  const filtros=el('div',{class:'formgrade resultados-filtros'},seletorPesquisa('pessoa','Avaliado',pessoas.some(p=>p.id===estadoApp.pessoaId)?String(estadoApp.pessoaId):'',pessoas.map(p=>[p.id,p.dados.nome+' · '+dataBr(p.dados.nascimento)+sufixo(p)]),'Selecione o avaliado').elemento,
     seletor('protocolo','Indicador',indicadores[0].id,indicadores.map(t=>[t.id,t.nome])),inicio,fim);
   const saida=el('div',{class:'pilha'});
   // Preferências guardam somente IDs de indicadores, nunca pessoas ou medições.
@@ -107,7 +107,7 @@ function resultados(){
     const i=inicio.querySelector('input'),f=fim.querySelector('input');
     if(i&&f){i.value=a;f.value=b;}atualizarSerie();
   }
-  const atalhos=el('div',{class:'linha'},...[7,30,90,180].map(d=>botao(d+' dias',()=>{const p=periodoDias(hoje(),d);aplicarPeriodo(p.inicio,p.fim);})),botao('Todo o histórico',()=>aplicarPeriodo('','')));
+  const atalhos=el('div',{class:'linha resultados-periodos'},...[7,30,90,180].map(d=>botao(d+' dias',()=>{const p=periodoDias(hoje(),d);aplicarPeriodo(p.inicio,p.fim);})),botao('Todo o histórico',()=>aplicarPeriodo('','')));
   /** Atualiza as visualizações sem misturar pessoas, métodos ou versões. */
   function atualizarSerie(){
     renderFavoritos();

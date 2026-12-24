@@ -77,7 +77,7 @@ function area(titulo,conteudo,detalhes={}){
   /** Seleciona a seção principal também nas telas internas de cada módulo. */
   const rotaAtiva=['ferramentas','agenda','metas','busca','avisos'].includes(estadoApp.tela)?'inicio':['perfil','cadastro','coleta','selecionar-avaliado'].includes(estadoApp.tela)?'avaliados':['equipamento','historico-equipamento'].includes(estadoApp.tela)?'ajustes':estadoApp.tela;
   const menu=rotas.map(([id,n])=>el('button',{type:'button','aria-label':n,title:n,class:'botao nav-item'+(rotaAtiva===id?' ativo':''),'aria-current':rotaAtiva===id?'page':null,onclick:()=>{if(estadoApp.executando&&!estadoApp.auditoriaAtiva){avisar('Aguarde a operação atual.');return;}ir(id);}},el('span',{class:'icone-nav','aria-hidden':'true','data-icone':id}),el('span',{},n)));
-  // Uma única barra superior para todos os dispositivos, sem duplicação de botões ou espaço lateral reservado.
+  // DS03: um único menu sem duplicar comandos; CSS adapta sidebar desktop e barra inferior mobile.
   liberarTela(root);
   root.replaceChildren(el('div',{class:'shell'},
     el('header',{class:'topo-app'},el('div',{class:'topo-identidade'},marca(),el('small',{class:'versao-app'},REVISAO)),

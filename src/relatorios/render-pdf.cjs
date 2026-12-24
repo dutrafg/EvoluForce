@@ -2,6 +2,7 @@
 // @ts-check
 'use strict';
 const {indicesGrafico}=require('../longitudinal/amostragem.cjs');
+const {COR_RELATORIO,tintaPdf}=require('../preferencias/identidade-visual.cjs');
 
 const fonteUnicode=require('./recurso-fonte.cjs');
 // PDF 1.4 com fontes padrão e codificação WinAnsi. O conteúdo é gerado localmente.
@@ -103,10 +104,10 @@ function gerar(dados,profissional){
   /** @type {Map<number,number>} */ const glifosUsados=new Map();
   /** @param {string} texto @param {number} largura @param {number} tamanho */
   const quebrarRel=(texto,largura,tamanho)=>quebrarOriginal(texto,largura,tamanho,!!dados.compacto);
-  const cor=/^#[0-9a-fA-F]{6}$/.test(profissional.cor)?profissional.cor:'#17568c';
+  const cor=/^#[0-9a-fA-F]{6}$/.test(profissional.cor)?profissional.cor:COR_RELATORIO;
   const rgb=[1,3,5].map(i=>parseInt(cor.slice(i,i+2),16)/255).join(' ');
   /** @param {string} t @param {number} x @param {number} pos @param {number} tamanho @param {boolean} [negrito] @param {string} [tinta] */
-  function escrever(t,x,pos,tamanho,negrito=false,tinta="0.12 0.17 0.22"){
+  function escrever(t,x,pos,tamanho,negrito=false,tinta=tintaPdf.texto){
     // Fonte local CID preserva visualmente símbolos fora do WinAnsi.
     // Um caractere ausente continua com o fallback explícito já existente.
     if(textoImprimivel(t)!==t&&Array.from(t).every(c=>Object.hasOwn(fonteUnicode.glifos,String(c.codePointAt(0))))){
@@ -136,7 +137,7 @@ function gerar(dados,profissional){
     y=Math.min(y-8,profissional.logo?730:765);
     for(const l of limitarCabecalho(quebrarRel(dados.titulo,515,16),3)){escrever(l,36,y,16,true);y-=21;}
     const identificacao=limitarCabecalho(quebrarRel(dados.subtitulo,499,10),8),h=identificacao.length*14+12;
-    comandos.push(`0.95 0.97 0.98 rg 36 ${y-h} 523 ${h} re f`,`${rgb} rg 36 ${y-h} 3 ${h} re f`);
+    comandos.push(`${tintaPdf.fundo} rg 36 ${y-h} 523 ${h} re f`,`${rgb} rg 36 ${y-h} 3 ${h} re f`);
     identificacao.forEach((l,i)=>escrever(l,46,y-14-i*14,10,true));y-=h+18;
   }
   /** @param {number} h */
@@ -148,17 +149,17 @@ function gerar(dados,profissional){
     const cards=indicadores.slice(i,i+3),w=(523-16)/3;
     const linhas=cards.map(c=>({r:quebrarRel(c.rotulo,w-20,9),v:quebrarRel(c.valor,w-20,14)}));
     const h=Math.max(58,...linhas.map(c=>c.r.length*12+c.v.length*18+20));espaco(h+8);
-    linhas.forEach((c,j)=>{const x=36+j*(w+8);comandos.push(`0.97 0.98 0.99 rg ${x} ${y-h} ${w} ${h} re f`,`0.84 0.88 0.91 RG ${x} ${y-h} ${w} ${h} re S`,`${rgb} rg ${x} ${y-h} 3 ${h} re f`);c.r.forEach((l,k)=>escrever(l,x+10,y-15-k*12,9));c.v.forEach((l,k)=>escrever(l,x+10,y-20-c.r.length*12-k*18,14,true));});y-=h+14;
+    linhas.forEach((c,j)=>{const x=36+j*(w+8);comandos.push(`${tintaPdf.elemento} rg ${x} ${y-h} ${w} ${h} re f`,`${tintaPdf.borda} RG ${x} ${y-h} ${w} ${h} re S`,`${rgb} rg ${x} ${y-h} 3 ${h} re f`);c.r.forEach((l,k)=>escrever(l,x+10,y-15-k*12,9));c.v.forEach((l,k)=>escrever(l,x+10,y-20-c.r.length*12-k*18,14,true));});y-=h+14;
   }
   for(const s of dados.secoes){
     const titulos=quebrarRel(s.titulo,515,12);
     espaco(Math.min(150,titulos.length*17+36));
-    for(const titulo of titulos){espaco(22);comandos.push(`0.94 0.96 0.98 rg 36 ${y-17} 523 22 re f`,`${rgb} rg 36 ${y-17} 3 22 re f`);escrever(titulo,45,y-9,12,true);y-=22;}
+    for(const titulo of titulos){espaco(22);comandos.push(`${tintaPdf.secao} rg 36 ${y-17} 523 22 re f`,`${rgb} rg 36 ${y-17} 3 22 re f`);escrever(titulo,45,y-9,12,true);y-=22;}
     y-=10;
     const partesDestaque=s.destaque?s.linhas.flatMap(l=>quebrarRel(l,499,10)):[];
     if(s.destaque&&partesDestaque.length<=22){
       const h=partesDestaque.length*13+16;espaco(h);
-      comandos.push(`0.94 0.98 0.97 rg 36 ${y-h} 523 ${h} re f`,`${rgb} rg 36 ${y-h} 3 ${h} re f`);
+      comandos.push(`${tintaPdf.fundo} rg 36 ${y-h} 523 ${h} re f`,`${rgb} rg 36 ${y-h} 3 ${h} re f`);
       partesDestaque.forEach((l,i)=>escrever(l,46,y-13-i*13,10));y-=h;
     }
     for(const l of (s.destaque&&partesDestaque.length<=22?[]:s.linhas))for(const parte of quebrarRel(l,515,10)){
@@ -176,9 +177,9 @@ function gerar(dados,profissional){
       const x=(/** @type {number} */ i)=>a===b?297:86+(datas[i]-a)/(b-a)*451;
       const escala=Math.max(Math.abs(min),Math.abs(max),1);
       const yv=(/** @type {number} */ v)=>max===min?y-66:y-105+(v/escala-min/escala)/(max/escala-min/escala)*75;
-      comandos.push(`0.97 0.98 0.99 rg 36 ${y-132} 523 142 re f`,`0.84 0.88 0.91 RG 36 ${y-132} 523 142 re S`);
+      comandos.push(`${tintaPdf.elemento} rg 36 ${y-132} 523 142 re f`,`${tintaPdf.borda} RG 36 ${y-132} 523 142 re S`);
       escrever('Série temporal ('+unidade+')',46,y-8,10,true);
-      for(const dy of [30,68,105])comandos.push(`0.86 0.89 0.92 RG 86 ${y-dy} m 537 ${y-dy} l S`);
+      for(const dy of [30,68,105])comandos.push(`${tintaPdf.separador} RG 86 ${y-dy} m 537 ${y-dy} l S`);
       // Não conecta pontos que compartilham a mesma data; preserva a regra de comparação.
       if(new Set(datas).size===datas.length&&pontos.length>1)comandos.push(`${rgb} RG `+indices.map((i,j)=>x(i).toFixed(2)+' '+yv(pontos[i].valor).toFixed(2)+' '+(j?'l':'m')).join(' ')+' S');
       indices.forEach(i=>{comandos.push(`${rgb} rg ${(x(i)-2).toFixed(2)} ${(yv(pontos[i].valor)-2).toFixed(2)} 4 4 re f`);});
@@ -197,7 +198,7 @@ function gerar(dados,profissional){
       const alturaCab=Math.max(...cab.map(l=>l.length))*12+10;
       function cabecalho(){
         espaco(alturaCab+18);
-        comandos.push(`0.89 0.92 0.94 rg 36 ${y-alturaCab} 523 ${alturaCab} re f`);
+        comandos.push(`${tintaPdf.secao} rg 36 ${y-alturaCab} 523 ${alturaCab} re f`);
         cab.forEach((ls,i)=>ls.forEach((l,j)=>escrever(l,xs[i]+6,y-12-j*12,9,true)));
         y-=alturaCab;
       }
@@ -209,7 +210,7 @@ function gerar(dados,profissional){
         const percentual=tabela.barras?.[ri];
         const temBarra=typeof percentual==='number'&&Number.isFinite(percentual)&&percentual>=0&&percentual<=100;
         const reserva=temBarra&&total<2?10:0;
-        const estado=tabela.estados?.[ri],tinta=estado==='bom'?'0.02 0.47 0.34':estado==='atencao'?'0.60 0.25 0.04':'0.12 0.17 0.22';
+        const estado=tabela.estados?.[ri],tinta=estado==='bom'?tintaPdf.sucesso:estado==='atencao'?tintaPdf.alerta:tintaPdf.texto;
         const alturaTotal=total*12+8+reserva;
         if(alturaTotal<=360&&y-alturaTotal<55){pagina();cabecalho();}
         let inicio=0;
@@ -217,14 +218,14 @@ function gerar(dados,profissional){
           if(y-22-reserva<55){pagina();cabecalho();}
           const quantidade=Math.min(total-inicio,Math.max(1,Math.floor((y-65-reserva)/12)));
           const altura=quantidade*12+8+(inicio+quantidade===total?reserva:0);
-          if(ri%2===1)comandos.push(`0.96 0.97 0.98 rg 36 ${y-altura} 523 ${altura} re f`);
+          if(ri%2===1)comandos.push(`${tintaPdf.elemento} rg 36 ${y-altura} 523 ${altura} re f`);
           celulas.forEach((ls,i)=>ls.slice(inicio,inicio+quantidade).forEach((l,j)=>{
             const medida=Array.from(textoImprimivel(l)).reduce((a,c)=>a+(dados.compacto?larguraCompacta(c):larguraGlifo(c))*9,0);
             const x=tabela.alinhar?.includes(i)?Math.max(xs[i]+6,xs[i]+larguras[i]-6-medida):xs[i]+6;
             escrever(l,x,y-12-j*12,9,i===tabela.colunaEstado,i===tabela.colunaEstado?tinta:undefined);
           }));
-          if(temBarra&&inicio+quantidade===total){const bx=xs[cols-1]+6,bw=larguras[cols-1]-12,by=inicio===0?Math.max(y-altura+4,y-25):y-altura+4;comandos.push(`0.89 0.92 0.94 rg ${bx} ${by} ${bw} 5 re f`,`${estado==='neutro'?rgb:tinta} rg ${bx} ${by} ${(bw*percentual/100).toFixed(2)} 5 re f`);}
-          comandos.push(`0.85 0.88 0.91 RG 36 ${y-altura} m 559 ${y-altura} l S`);
+          if(temBarra&&inicio+quantidade===total){const bx=xs[cols-1]+6,bw=larguras[cols-1]-12,by=inicio===0?Math.max(y-altura+4,y-25):y-altura+4;comandos.push(`${tintaPdf.secao} rg ${bx} ${by} ${bw} 5 re f`,`${estado==='neutro'?rgb:tinta} rg ${bx} ${by} ${(bw*percentual/100).toFixed(2)} 5 re f`);}
+          comandos.push(`${tintaPdf.borda} RG 36 ${y-altura} m 559 ${y-altura} l S`);
           y-=altura;inicio+=quantidade;
           if(inicio<total){pagina();cabecalho();}
         }
@@ -236,14 +237,14 @@ function gerar(dados,profissional){
       if(!Number.isFinite(barra.valor)||barra.valor<0||barra.valor>100)continue;
       const rotulos=quebrarRel(barra.rotulo,515,9);espaco(rotulos.length*12+22);
       for(const rotulo of rotulos){espaco(12);escrever(rotulo,38,y,9);y-=12;}espaco(22);
-      comandos.push(`0.89 0.92 0.94 rg 38 ${y-8} 440 8 re f`);
+      comandos.push(`${tintaPdf.secao} rg 38 ${y-8} 440 8 re f`);
       comandos.push(`${rgb} rg 38 ${y-8} ${(440*barra.valor/100).toFixed(2)} 8 re f`);
       escrever(barra.valor.toLocaleString('pt-BR')+'%',488,y-7,9,true);y-=20;
     }
     y-=10;
   }
   if(comandos.length)paginas.push(comandos);
-  paginas.forEach((p,i)=>{comandos=p;comandos.push('0.83 0.87 0.90 RG 36 44 m 559 44 l S');escrever(dados.rodape?(quebrarRel(dados.rodape,405,9)[0]+(quebrarRel(dados.rodape,405,9).length>1?'…':'')):'EvoluForce',36,28,9);escrever('Página '+(i+1)+' de '+paginas.length,478,28,9);});
+  paginas.forEach((p,i)=>{comandos=p;comandos.push(`${tintaPdf.borda} RG 36 44 m 559 44 l S`);escrever(dados.rodape?(quebrarRel(dados.rodape,405,9)[0]+(quebrarRel(dados.rodape,405,9).length>1?'…':'')):'EvoluForce',36,28,9);escrever('Página '+(i+1)+' de '+paginas.length,478,28,9);});
   const objetos=['','', '/Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding',
     '/Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding'];
   let fonteId=0;

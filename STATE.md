@@ -1,0 +1,2 @@
+# Estado R92
+Base EvoluForce R91 31bbe08eaedc69438eb92988274c70af84a937e7; referência visual EvoluGym R210 b31edb12f43d214c54b90b5d273bae2d1605aabd, intocada. DS01–DS10 tecnicamente completos. Consulte docs/EVOLUFORCE-R92-HOMOLOGACAO-DS10.md. 190 unitários, 26 scripts de navegação, 544 verificações de layout, 68 auditorias axe. Limitações externas mantidas. Publicação na main EvoluForce autorizada após validação; referência de recuperação R91 e fast-forward sem sobrescrever história.

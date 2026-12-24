@@ -1,6 +1,7 @@
 // @ts-check
 'use strict';
 const {exigir,objetoDados}=require('../nucleo/contratos.cjs');
+const {COR_RELATORIO}=require('./identidade-visual.cjs');
 /** Valida perfil do relatório, aceitando registros legados com apenas profissional.
  * Campos opcionais não são inventados em backups antigos e continuam cifrados.
  * @param {unknown} dados */
@@ -13,5 +14,5 @@ function validarProfissional(dados){
 }
 /** Transforma configuração local em dados de cabeçalho para o motor HOM35.
  * @param {any} dados */
-function perfilPdf(dados){return {nome:typeof dados?.profissional==='string'?dados.profissional:'',cref:dados?.cref||'',estabelecimento:dados?.estabelecimento||'EVOLUFORCE',contato:dados?.contato||'',cor:'#17568c',logo:''};}
+function perfilPdf(dados){return {nome:typeof dados?.profissional==='string'?dados.profissional:'',cref:dados?.cref||'',estabelecimento:dados?.estabelecimento||'EVOLUFORCE',contato:dados?.contato||'',cor:COR_RELATORIO,logo:''};}
 module.exports={validarProfissional,perfilPdf};

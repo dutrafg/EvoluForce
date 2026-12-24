@@ -9,6 +9,7 @@ const {idadeEm,exigir}=require('../nucleo/contratos.cjs');
 const {resumo}=require('../muscular/preensao.cjs');
 const {analisar}=require('../longitudinal/motor.cjs');
 const {gerar}=require('./render-pdf.cjs');
+const {COR_RELATORIO}=require('../preferencias/identidade-visual.cjs');
 const {testesDoModelo,rotuloModelo}=require('../sessoes/modelos.cjs');
 const {classificarResultado,FONTE_SFT,FONTE_COOPER}=require('../funcional/classificacao.cjs');
 /** Compõe conteúdo do relatório diretamente da sessão e pessoa.
@@ -100,7 +101,7 @@ function modeloRelatorio(linhas,grafico){
  * @param {string[]} linhas @param {{pontos:{data:string,valor:number}[],unidade:string}} [grafico] @param {ReturnType<typeof import('../preferencias/profissional.cjs').perfilPdf>} [perfil] */
 function gerarPdf(linhas,grafico,perfil){
   const {profissional,...modelo}=modeloRelatorio(linhas,grafico);
-  return gerar(modelo,perfil||{nome:profissional,cref:'',estabelecimento:'EVOLUFORCE',contato:'',cor:'#17568c',logo:''});
+  return gerar(modelo,perfil||{nome:profissional,cref:'',estabelecimento:'EVOLUFORCE',contato:'',cor:COR_RELATORIO,logo:''});
 }
 /** CSV com escape de aspas e proteção contra fórmulas em planilhas.
  * @param {string[]} linhas */

@@ -1,4 +1,4 @@
-"""R62: uma única navegação superior e módulos com largura integral."""
+"""DS03/R92: menu único, sidebar desktop/barra inferior móvel, área útil preservada."""
 import os,pathlib,http.server,threading
 from functools import partial
 from playwright.sync_api import sync_playwright,expect
@@ -25,12 +25,16 @@ with sync_playwright() as p:
             expect(menu.locator('[aria-current=page]')).to_have_count(1)
             assert page.evaluate("""() => {
                 const main=document.querySelector('main.principal').getBoundingClientRect(),nav=document.querySelector('.menu-superior').getBoundingClientRect();
-                return main.x===0 && Math.abs(main.width-innerWidth)<2 && nav.bottom<=main.top+2 &&
+                const mobile=innerWidth<768;
+                const sidebar=document.querySelector('.topo-app').getBoundingClientRect();
+                const adaptado=mobile?main.x===0&&Math.abs(main.width-innerWidth)<2&&Math.abs(nav.bottom-innerHeight)<2:
+                  Math.abs(main.x-sidebar.width)<2&&Math.abs(main.width-(innerWidth-sidebar.width))<2&&nav.right<=main.left+2;
+                return adaptado &&
                 document.documentElement.scrollWidth<=innerWidth && document.querySelectorAll('nav.menu-superior').length===1 &&
                 [...document.querySelectorAll('.menu-superior button')].every(b=>b.offsetHeight>=44 && b.lastElementChild.scrollWidth<=b.clientWidth);
             }"""),(width,name)
             assert page.locator('.lateral,.mobile,.nav-toggle').count()==0
-        print(f'PASS {width}px: 5 destinos, 100% largura, menu no topo e alvos de toque',flush=True)
+        print(f'PASS {width}px: 5 destinos, área útil integral, menu adaptativo único e alvos de toque',flush=True)
     page.set_viewport_size({'width':1440,'height':900})
     menu.get_by_role('button',name='Início').click()
     caps=os.environ.get('EF_CAPTURAS')

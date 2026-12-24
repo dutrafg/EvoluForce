@@ -8,7 +8,7 @@ class Servidor(http.server.SimpleHTTPRequestHandler):
 server=http.server.ThreadingHTTPServer(("127.0.0.1",0),partial(Servidor,directory=str(ROOT/"dist")))
 threading.Thread(target=server.serve_forever,daemon=True).start()
 url=f"http://127.0.0.1:{server.server_address[1]}/"
-out=ROOT/"evidencias"/"r91";out.mkdir(parents=True,exist_ok=True)
+out=ROOT/"ds-evidence"/"r92";out.mkdir(parents=True,exist_ok=True)
 checks=[]
 def ok(text): checks.append(text);print("PASS",text,flush=True)
 with sync_playwright() as p:
